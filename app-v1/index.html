@@ -115,6 +115,16 @@ table.hist td{padding:8px; border-bottom:1px solid #e4edf1;}
 .memo-form{display:flex; gap:8px; margin-top:12px;}
 .memo-form textarea{flex:1; font-size:16px; padding:10px; border:1.5px solid var(--line); border-radius:10px; min-height:52px; font-family:inherit;}
 .backbtn{border:1px solid var(--line); background:#fff; border-radius:10px; font-size:17px; padding:10px 18px; min-height:48px; margin-bottom:14px;}
+/* カルテ項目の設定 */
+.chart-flow{column-count:2; column-gap:14px;}
+.chart-flow .panel{break-inside:avoid; -webkit-column-break-inside:avoid;}
+.chart-toprow{display:flex; gap:10px; align-items:flex-start;}
+.chart-toprow .spacer{flex:1;}
+#chart-settings-btn{border-color:var(--blue); color:var(--blue-dark); font-weight:700;}
+.set-row{display:flex; align-items:center; gap:10px; border:1.5px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:10px; background:#fff; flex-wrap:wrap;}
+.set-row .nm{font-size:20px; font-weight:800; min-width:128px;}
+.set-row .mvbtn{min-height:52px; font-size:17px; padding:10px 14px;}
+.set-row .vis-toggle{min-height:52px; font-size:17px; font-weight:700;}
 /* モーダル・予約登録 */
 .overlay{position:fixed; inset:0; background:rgba(24,38,47,.45); z-index:50; display:none; overflow-y:auto;}
 .overlay.open{display:block;}
@@ -159,6 +169,7 @@ footer .note{margin-bottom:10px; line-height:1.6;}
 @media (max-width:760px){
   .days2{grid-template-columns:1fr;}
   .chart-grid{grid-template-columns:1fr;}
+  .chart-flow{column-count:1;}
   .cal-cell{min-height:84px;}
   header .hdate{font-size:21px;}
   #btn-entry{font-size:19px; padding:12px 18px;}
@@ -215,7 +226,11 @@ footer .note{margin-bottom:10px; line-height:1.6;}
 
   <!-- 患者カルテ -->
   <section id="view-chart" style="display:none">
-    <button class="backbtn" type="button" id="chart-back">‹ 戻る</button>
+    <div class="chart-toprow">
+      <button class="backbtn" type="button" id="chart-back">‹ 戻る</button>
+      <span class="spacer"></span>
+      <button class="backbtn" type="button" id="chart-settings-btn">項目の設定</button>
+    </div>
     <div id="chart-body"></div>
   </section>
 </main>
@@ -229,6 +244,11 @@ footer .note{margin-bottom:10px; line-height:1.6;}
 <!-- 予約の詳細モーダル -->
 <div class="overlay" id="booking-modal">
   <div class="modal-card" id="booking-modal-body"></div>
+</div>
+
+<!-- カルテ項目の設定モーダル -->
+<div class="overlay" id="chart-settings">
+  <div class="modal-card" style="max-width:740px;" id="chart-settings-body"></div>
 </div>
 
 <!-- 予約登録オーバーレイ -->
@@ -469,55 +489,116 @@ function renderPatients() {
 $('patient-search').addEventListener('input', renderPatients);
 
 /* ---------- 患者カルテ ---------- */
-function openChart(pid, from) {
-  ui.chartPatient = pid; ui.chartFrom = from || 'patients';
-  var p = patientOf(state, pid);
-  if (!p) return;
-  var nb = nextBookingOf(pid);
+function chartSectionsHTML(p) {
   var histRows = (p.history || []).map(function (h) {
     return '<tr><td>' + dShort(h.date) + '</td><td>' + esc(h.time) + '</td><td>' + esc(h.from) + ' → ' + esc(h.to) + '</td><td>' + esc(h.driver) + '</td><td>' + esc(p.billing.type.indexOf('生活保護') >= 0 ? '別請求' : '現金') + '</td></tr>';
   }).join('');
   var memoRows = (p.memos || []).map(function (m) {
     return '<div class="memo-item"><div class="mh">' + dLabel(m.date) + '　記入：' + esc(m.author) + '</div>' + esc(m.body) + '</div>';
   }).join('');
-  $('chart-body').innerHTML =
-    '<div class="chart-head"><div><div class="nm">' + esc(p.name) + ' 様</div><div class="kn">' + esc(p.kana) + '　' + esc(p.age) + '・電話 ' + esc(p.tel) + '</div></div>' +
-    '<div class="next"><div class="lb">次回予定</div><div class="vl">' + (nb ? dLabel(nb.date) + ' ' + esc(nb.time) + '<br>' + esc(nb.from) + ' → ' + esc(nb.to) : 'なし') + '</div></div>' +
-    '<div class="billbadge"><div class="lb">請求区分</div><div class="vl">' + esc(p.billing.type) + '</div></div></div>' +
-    '<div class="chart-grid"><div>' +
-    '<div class="panel"><h4>基本情報</h4><div class="kv">' +
+  var s = {};
+  s.basic = '<div class="panel"><h4>基本情報</h4><div class="kv">' +
     '<span class="k">氏名</span><span>' + esc(p.name) + '（' + esc(p.kana) + '）</span>' +
     '<span class="k">患者番号</span><span>' + esc(p.id) + '</span>' +
     '<span class="k">電話</span><span>' + esc(p.tel) + '</span>' +
     '<span class="k">住所</span><span>' + esc(p.addr) + '</span>' +
     '<span class="k">建物</span><span>' + esc(p.building) + '</span>' +
-    '<span class="k">緊急連絡先</span><span>' + esc(p.emergency.name) + '（' + esc(p.emergency.rel) + '） ' + esc(p.emergency.tel) + '</span></div></div>' +
-    '<div class="panel"><h4>請求について</h4><div class="kv">' +
+    '<span class="k">緊急連絡先</span><span>' + esc(p.emergency.name) + '（' + esc(p.emergency.rel) + '） ' + esc(p.emergency.tel) + '</span></div></div>';
+  s.billing = '<div class="panel"><h4>請求について</h4><div class="kv">' +
     '<span class="k">請求区分</span><span>' + esc(p.billing.type) + '</span>' +
     '<span class="k">請求先</span><span>' + esc(p.billing.to) + '</span>' +
-    '<span class="k">支払方法</span><span>' + esc(p.billing.method) + '</span></div></div>' +
-    '<div class="panel"><h4>資機材</h4><div style="font-size:17px; font-weight:600;">' + esc(p.equip.join('・')) + '</div></div>' +
-    '</div><div>' +
-    '<div class="panel"><h4>現場情報</h4><div class="kv2">' +
+    '<span class="k">支払方法</span><span>' + esc(p.billing.method) + '</span></div></div>';
+  s.equip = '<div class="panel"><h4>資機材</h4><div style="font-size:17px; font-weight:600;">' + esc(p.equip.join('・')) + '</div></div>';
+  s.site = '<div class="panel"><h4>現場情報</h4><div class="kv2">' +
     '<div><div class="k">迎え場所</div><div class="v">' + esc(p.pickup) + '</div></div>' +
     '<div><div class="k">駐車場所</div><div class="v">' + esc(p.parking) + '</div></div>' +
     '<div><div class="k">エレベーター</div><div class="v">' + esc(p.elevator) + '</div></div>' +
     '<div><div class="k">階段</div><div class="v">' + esc(p.stairs) + '</div></div>' +
-    '<div><div class="k">キーボックス</div><div class="v">' + esc(p.keybox) + '</div></div></div></div>' +
-    '<div class="panel caution-panel"><h4>注意事項</h4><div style="font-size:16.5px; line-height:1.65;">' + esc(p.caution) + '</div></div>' +
-    '<div class="panel"><h4>申し送り</h4>' + (memoRows || '<div class="empty-note">申し送りはありません</div>') +
-    '<div class="memo-form"><textarea id="memo-text" placeholder="申し送りを書く"></textarea><button type="button" class="btn primary" id="memo-add">追加</button></div></div>' +
-    '<div class="panel"><h4>搬送履歴</h4><table class="hist"><tr><th>日付</th><th>時刻</th><th>区間</th><th>担当</th><th>請求</th></tr>' + histRows + '</table></div>' +
-    '</div></div>';
-  showView('chart');
-  $('memo-add').addEventListener('click', function () {
+    '<div><div class="k">キーボックス</div><div class="v">' + esc(p.keybox) + '</div></div></div></div>';
+  s.caution = '<div class="panel caution-panel"><h4>注意事項</h4><div style="font-size:16.5px; line-height:1.65;">' + esc(p.caution) + '</div></div>';
+  s.memo = '<div class="panel"><h4>申し送り</h4>' + (memoRows || '<div class="empty-note">申し送りはありません</div>') +
+    '<div class="memo-form"><textarea id="memo-text" placeholder="申し送りを書く"></textarea><button type="button" class="btn primary" id="memo-add">追加</button></div></div>';
+  s.history = '<div class="panel"><h4>搬送履歴</h4><table class="hist"><tr><th>日付</th><th>時刻</th><th>区間</th><th>担当</th><th>請求</th></tr>' + histRows + '</table></div>';
+  return s;
+}
+function renderChartBody(p) {
+  var nb = nextBookingOf(p.id);
+  var sections = chartSectionsHTML(p);
+  var ordered = chartItems(state).filter(function (it) { return it.visible; })
+    .map(function (it) { return sections[it.id] || ''; }).join('');
+  $('chart-body').innerHTML =
+    '<div class="chart-head"><div><div class="nm">' + esc(p.name) + ' 様</div><div class="kn">' + esc(p.kana) + '　' + esc(p.age) + '・電話 ' + esc(p.tel) + '</div></div>' +
+    '<div class="next"><div class="lb">次回予定</div><div class="vl">' + (nb ? dLabel(nb.date) + ' ' + esc(nb.time) + '<br>' + esc(nb.from) + ' → ' + esc(nb.to) : 'なし') + '</div></div>' +
+    '<div class="billbadge"><div class="lb">請求区分</div><div class="vl">' + esc(p.billing.type) + '</div></div></div>' +
+    '<div class="chart-flow">' + ordered + '</div>';
+  var memoAdd = $('memo-add');
+  if (memoAdd) memoAdd.addEventListener('click', function () {
     var v = $('memo-text').value.trim();
     if (!v) return;
     p.memos.unshift({ date: dFmt(dToday()), author: '事務所', body: v });
-    saveState(state); openChart(pid, ui.chartFrom);
+    saveState(state); renderChartBody(p);
   });
 }
+function openChart(pid, from) {
+  ui.chartPatient = pid; ui.chartFrom = from || 'patients';
+  var p = patientOf(state, pid);
+  if (!p) return;
+  renderChartBody(p);
+  showView('chart');
+}
 $('chart-back').addEventListener('click', function () { showView(ui.chartFrom === 'calendar' ? 'calendar' : 'patients'); });
+
+/* ---------- カルテ項目の設定（表示の選択と順番） ---------- */
+function saveChartItems(items) {
+  state.chartItems = items;
+  saveState(state);
+  var p = ui.chartPatient ? patientOf(state, ui.chartPatient) : null;
+  if (p) renderChartBody(p);
+}
+function renderChartSettings() {
+  var items = chartItems(state);
+  var rows = items.map(function (it, idx) {
+    var def = chartSectionDef(it.id);
+    var visPart = '<button type="button" class="btn vis-toggle" data-idx="' + idx + '">' + (it.visible ? '表示しない' : '表示する') + '</button>';
+    return '<div class="set-row"><span class="nm">' + esc(def.label) + '</span>' +
+      (it.visible ? '<span class="chip">表示中</span>' : '<span class="chip gray">非表示</span>') +
+      '<span style="flex:1"></span>' + visPart +
+      '<button type="button" class="btn mvbtn mv-up" data-idx="' + idx + '"' + (idx === 0 ? ' disabled' : '') + '>↑ 上へ</button>' +
+      '<button type="button" class="btn mvbtn mv-dn" data-idx="' + idx + '"' + (idx === items.length - 1 ? ' disabled' : '') + '>↓ 下へ</button></div>';
+  }).join('');
+  $('chart-settings-body').innerHTML =
+    '<h3>カルテの項目の設定</h3>' +
+    '<p style="color:#47606e; line-height:1.65; margin:6px 0 14px;">カルテに表示する項目と、その順番を選べます。変えた内容は、その場でカルテに反映され、この端末に保存されます。</p>' +
+    rows +
+    '<div style="margin-top:14px;"><button type="button" class="btn blue" id="chart-settings-close" style="min-height:54px; font-size:18px; padding:12px 30px;">閉じる</button></div>';
+  document.querySelectorAll('#chart-settings-body .vis-toggle').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var items2 = chartItems(state);
+      var it = items2[+(btn.getAttribute('data-idx'))];
+      if (!it) return;
+      it.visible = !it.visible;
+      saveChartItems(items2); renderChartSettings();
+    });
+  });
+  document.querySelectorAll('#chart-settings-body .mv-up').forEach(function (btn) {
+    btn.addEventListener('click', function () { moveChartItem(+(btn.getAttribute('data-idx')), -1); });
+  });
+  document.querySelectorAll('#chart-settings-body .mv-dn').forEach(function (btn) {
+    btn.addEventListener('click', function () { moveChartItem(+(btn.getAttribute('data-idx')), 1); });
+  });
+  $('chart-settings-close').addEventListener('click', closeChartSettings);
+}
+function moveChartItem(idx, dir) {
+  var items = chartItems(state);
+  var j = idx + dir;
+  if (j < 0 || j >= items.length) return;
+  var tmp = items[idx]; items[idx] = items[j]; items[j] = tmp;
+  saveChartItems(items); renderChartSettings();
+}
+function openChartSettings() { renderChartSettings(); $('chart-settings').classList.add('open'); }
+function closeChartSettings() { $('chart-settings').classList.remove('open'); }
+$('chart-settings-btn').addEventListener('click', openChartSettings);
+$('chart-settings').addEventListener('click', function (e) { if (e.target === this) closeChartSettings(); });
 
 /* ---------- 協力業者の管理 ---------- */
 function renderVendors() {

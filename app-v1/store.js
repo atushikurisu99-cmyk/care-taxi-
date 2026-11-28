@@ -247,7 +247,7 @@ function buildSeed() {
   }
   bookings.sort(function (a, b) { return (a.date + a.time) < (b.date + b.time) ? -1 : 1; });
 
-  return { version: 1, seededAt: todayStr, vendors: vendors, accounts: accounts, patients: patients, bookings: bookings };
+  return { version: 1, seededAt: todayStr, vendors: vendors, accounts: accounts, patients: patients, bookings: bookings, chartItems: defaultChartItems() };
 }
 
 /* ---------- 保存・読み込み ---------- */
@@ -340,6 +340,38 @@ function forecasts(state) {
   out.sort(function (a, b) { return a.callDiff - b.callDiff; });
   return out;
 }
+/* ---------- カルテ項目の設定（表示する項目の選択と順番） ---------- */
+/* カルテのセクション定義。全項目とも表示／非表示と順番を自由に選べる
+   （どの項目が欠かせないかは、現場の元請けさんが決める）。 */
+var CHART_SECTION_DEFS = [
+  { id: 'basic', label: '基本情報' },
+  { id: 'billing', label: '請求について' },
+  { id: 'equip', label: '資機材' },
+  { id: 'site', label: '現場情報' },
+  { id: 'caution', label: '注意事項' },
+  { id: 'memo', label: '申し送り' },
+  { id: 'history', label: '搬送履歴' }
+];
+function chartSectionDef(id) { return CHART_SECTION_DEFS.filter(function (d) { return d.id === id; })[0] || null; }
+function defaultChartItems() { return CHART_SECTION_DEFS.map(function (d) { return { id: d.id, visible: true }; }); }
+/* 保存済みの設定を正規化して返す：未知の項目は捨て、定義にあって保存に無い項目は末尾に足す。
+   表示／非表示は保存値をそのまま使う（旧版で locked 前提だった保存値でも壊れない）。 */
+function chartItems(state) {
+  var saved = (state && state.chartItems) || [];
+  var out = [];
+  saved.forEach(function (it) {
+    if (!it) return;
+    var def = chartSectionDef(it.id);
+    if (!def) return;
+    if (out.some(function (o) { return o.id === def.id; })) return;
+    out.push({ id: def.id, visible: it.visible !== false });
+  });
+  CHART_SECTION_DEFS.forEach(function (d) {
+    if (!out.some(function (o) { return o.id === d.id; })) out.push({ id: d.id, visible: true });
+  });
+  return out;
+}
+
 /* 日付候補（いつも○日前だから、の連鎖用） */
 function dateCandidates(p, state) {
   var today = dToday();
