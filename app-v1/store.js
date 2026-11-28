@@ -1,5 +1,8 @@
 /* 介護タクシーアプリ試作品 v1 — 共通データ層
-   データはブラウザ内（localStorage）にだけ保存される。端末間では共有されない。 */
+   「仮の接続」：状態はサーバー（caretaxi-sync Worker）と同期し、端末間で共有される。
+   localStorage はこの端末の控え（オフライン時・起動直後の表示用）。
+   起動時はサーバーが正。保存はローカルへ即書き＋サーバーへ版数付きで送る。
+   競合（他の端末が先に更新）したら黙って潰さず、状態を「conflict」にして再読み込みを促す。 */
 'use strict';
 
 var LS_KEY = 'caretaxi_v1_state_v1';
@@ -139,14 +142,16 @@ function vendorSeeds() {
 }
 function accountSeeds() {
   /* lineLinked：元請け用LINE公式アカウントを友だち追加済みかどうか（振り分け通知の届け先）。
-     試作品では状態の記録だけ。LINEへの送信そのものはサーバー段階で実装する。 */
+     試作品では状態の記録だけ。LINEへの送信そのものはサーバー段階で実装する。
+     password：アカウントごとのパスワード（試作品の初期値。発行時に元請けが決める形で、
+     ここでは種データとして固定値を入れている）。 */
   return [
-    { id: 'AC-01', loginId: 'jisha01', vendorId: 'self', person: '事務所（元請け）', active: true, lineLinked: true },
-    { id: 'AC-02', loginId: 'aoba01', vendorId: 'aoba', person: '青葉さん', active: true, lineLinked: true },
-    { id: 'AC-03', loginId: 'aoba02', vendorId: 'aoba', person: '青葉（2号車）', active: true, lineLinked: false },
-    { id: 'AC-04', loginId: 'mirai01', vendorId: 'mirai', person: '未来さん', active: true, lineLinked: true },
-    { id: 'AC-05', loginId: 'sakura01', vendorId: 'sakura', person: '桜さん', active: true, lineLinked: false },
-    { id: 'AC-06', loginId: 'chuo01', vendorId: 'chuo', person: '中央さん', active: false, lineLinked: false }
+    { id: 'AC-01', loginId: 'jisha01', password: 'jisha-pass', vendorId: 'self', person: '事務所（元請け）', active: true, lineLinked: true },
+    { id: 'AC-02', loginId: 'aoba01', password: 'aoba-pass1', vendorId: 'aoba', person: '青葉さん', active: true, lineLinked: true },
+    { id: 'AC-03', loginId: 'aoba02', password: 'aoba-pass2', vendorId: 'aoba', person: '青葉（2号車）', active: true, lineLinked: false },
+    { id: 'AC-04', loginId: 'mirai01', password: 'mirai-pass', vendorId: 'mirai', person: '未来さん', active: true, lineLinked: true },
+    { id: 'AC-05', loginId: 'sakura01', password: 'sakura-pass', vendorId: 'sakura', person: '桜さん', active: true, lineLinked: false },
+    { id: 'AC-06', loginId: 'chuo01', password: 'chuo-pass', vendorId: 'chuo', person: '中央さん', active: false, lineLinked: false }
   ];
 }
 
@@ -247,21 +252,178 @@ function buildSeed() {
   }
   bookings.sort(function (a, b) { return (a.date + a.time) < (b.date + b.time) ? -1 : 1; });
 
-  return { version: 1, seededAt: todayStr, vendors: vendors, accounts: accounts, patients: patients, bookings: bookings, chartItems: defaultChartItems() };
+  return { version: 2, seededAt: todayStr, vendors: vendors, accounts: accounts, patients: patients, bookings: bookings, chartItems: defaultChartItems() };
 }
 
-/* ---------- 保存・読み込み ---------- */
-function loadState() {
+/* ---------- 保存・読み込み（ローカル控え＋サーバー同期） ---------- */
+function readLocalState() {
   try {
     var raw = localStorage.getItem(LS_KEY);
-    if (raw) { var s = JSON.parse(raw); if (s && s.version === 1) return s; }
-  } catch (e) { /* 壊れていたら作り直す */ }
+    if (!raw) return null;
+    var s = JSON.parse(raw);
+    return (s && s.version === 2) ? s : null;
+  } catch (e) { return null; }
+}
+function writeLocalState(s) { try { localStorage.setItem(LS_KEY, JSON.stringify(s)); } catch (e) {} }
+function loadState() {
+  var s = readLocalState();
+  if (s) return s;
   var seed = buildSeed();
   saveState(seed);
   return seed;
 }
-function saveState(s) { try { localStorage.setItem(LS_KEY, JSON.stringify(s)); } catch (e) {} }
-function resetState() { try { localStorage.removeItem(LS_KEY); } catch (e) {} return loadState(); }
+function saveState(s) { writeLocalState(s); localDirty = true; schedulePush(); }
+function resetState() {
+  try { localStorage.removeItem(LS_KEY); } catch (e) {}
+  var seed = buildSeed();
+  writeLocalState(seed);
+  forcePush(seed);
+  return seed;
+}
+
+/* ---------- 仮の接続（サーバー同期） ---------- */
+var API_BASE = 'https://caretaxi-sync.atushi-works.workers.dev';
+var SYNC_LS_KEY = 'caretaxi_v1_sync_v1';
+var syncReady = false;      /* 起動時の読み合わせが終わるまで送信しない */
+var localDirty = false;     /* ローカルに未送信の変更があるか（サーバー取り込み直後は false） */
+var pushTimer = null, pushInFlight = false, pushPending = false;
+var syncListeners = [];
+
+function syncMeta() {
+  try { var m = JSON.parse(localStorage.getItem(SYNC_LS_KEY)); if (m && typeof m.rev === 'number') return m; } catch (e) {}
+  return { rev: 0, status: 'unknown' };
+}
+function setSyncMeta(m) { try { localStorage.setItem(SYNC_LS_KEY, JSON.stringify(m)); } catch (e) {} }
+function setSyncStatus(status, rev) {
+  var m = syncMeta();
+  m.status = status;
+  if (rev != null) m.rev = rev;
+  m.lastAt = tNow();
+  setSyncMeta(m);
+  syncListeners.forEach(function (f) { try { f(m); } catch (e) {} });
+}
+function onSyncChange(fn) { syncListeners.push(fn); }
+function syncStatusLabel(m) {
+  m = m || syncMeta();
+  if (m.status === 'online') return '接続中';
+  if (m.status === 'offline') return '未接続（この端末の控えを表示中）';
+  if (m.status === 'conflict') return '他の端末で更新されました（再読み込みしてください）';
+  return '接続を確認中…';
+}
+function apiFetch(path, method, bodyObj) {
+  var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 9000) : null;
+  var opt = { method: method || 'GET', headers: { 'Content-Type': 'application/json' } };
+  if (bodyObj !== undefined) opt.body = JSON.stringify(bodyObj);
+  if (ctrl) opt.signal = ctrl.signal;
+  return fetch(API_BASE + path, opt).then(function (r) {
+    if (timer) clearTimeout(timer);
+    return r.json().catch(function () { return null; }).then(function (j) { return { status: r.status, json: j }; });
+  });
+}
+function adoptRemote(remoteState, rev) {
+  writeLocalState(remoteState);
+  var m = syncMeta(); m.rev = rev; setSyncMeta(m);
+  /* サーバーを取り込んだ時点でローカルはサーバーと一致している。未送信扱いを消し、
+     起動時の種データ保存などで予約された送信が、後からサーバーを古い内容で上書きしないようにする。 */
+  localDirty = false;
+  pushPending = false;
+  if (pushTimer) { clearTimeout(pushTimer); pushTimer = null; }
+}
+function schedulePush() {
+  if (pushTimer) return;
+  pushTimer = setTimeout(doPush, 350);
+}
+function doPush() {
+  pushTimer = null;
+  if (!syncReady) { pushTimer = setTimeout(doPush, 600); return; }
+  if (syncMeta().status === 'conflict') return; /* 競合中は黙って潰さない。再読み込みで解消する */
+  if (!localDirty) return; /* サーバーと一致している時は送らない（無駄な版数増加と上書き事故の防止） */
+  if (pushInFlight) { pushPending = true; return; }
+  var s = readLocalState();
+  if (!s) return;
+  localDirty = false; /* ここで読んだ分は送信対象。送信中の追加保存は saveState が再び dirty にする */
+  pushInFlight = true;
+  apiFetch('/state', 'PUT', { baseRev: syncMeta().rev, state: s }).then(function (res) {
+    pushInFlight = false;
+    if (res.status === 200 && res.json && res.json.ok) setSyncStatus('online', res.json.rev);
+    else if (res.status === 409) { localDirty = true; setSyncStatus('conflict', res.json ? res.json.rev : null); }
+    else { localDirty = true; setSyncStatus('offline'); }
+    if (pushPending) { pushPending = false; schedulePush(); }
+  }).catch(function () {
+    pushInFlight = false;
+    localDirty = true;
+    setSyncStatus('offline');
+    if (pushPending) { pushPending = false; schedulePush(); }
+  });
+}
+function forcePush(s) {
+  localDirty = false;
+  apiFetch('/state', 'PUT', { force: true, state: s }).then(function (res) {
+    if (res.status === 200 && res.json && res.json.ok) setSyncStatus('online', res.json.rev);
+    else setSyncStatus('offline');
+  }).catch(function () { setSyncStatus('offline'); });
+}
+/* 起動時：サーバーが正。サーバーに有れば取り込み、空ならローカルを初回として送る。 */
+function initSync(done) {
+  apiFetch('/state').then(function (res) {
+    var j = res.json;
+    if (res.status === 200 && j && j.exists && j.state) {
+      adoptRemote(j.state, j.rev);
+      setSyncStatus('online', j.rev);
+    } else if (res.status === 200 && j) {
+      setSyncStatus('online', 0);
+      syncReady = true;
+      schedulePush();
+      if (done) done();
+      return;
+    } else {
+      setSyncStatus('offline');
+    }
+    syncReady = true;
+    if (done) done();
+  }).catch(function () {
+    setSyncStatus('offline');
+    syncReady = true;
+    if (done) done();
+  });
+}
+/* 再表示時などの取り直し。版が進んでいたらサーバーを取り込む。done(changed) を呼ぶ。 */
+function refreshFromServer(done) {
+  /* 未送信の変更がある時は、取り込みで消さないよう先に送信を試みて今回は取り込まない（競合中は例外：取り込みが解消手段） */
+  if (localDirty && syncMeta().status !== 'conflict') { schedulePush(); if (done) done(false); return; }
+  apiFetch('/state').then(function (res) {
+    var j = res.json, changed = false;
+    if (res.status === 200 && j && j.exists && j.state) {
+      var m = syncMeta();
+      if (j.rev !== m.rev || m.status === 'conflict') { adoptRemote(j.state, j.rev); changed = true; }
+      setSyncStatus('online', j.rev);
+    } else if (res.status === 200 && j) {
+      setSyncStatus('online', syncMeta().rev);
+    } else {
+      setSyncStatus('offline');
+    }
+    if (done) done(changed);
+  }).catch(function () { setSyncStatus('offline'); if (done) done(false); });
+}
+/* ログイン照合：サーバー側の発行済みアカウントで照合する。
+   サーバーに届かない時だけ、この端末の控えで照合する（未接続の表示は別途出る）。 */
+function remoteLogin(loginId, password) {
+  return apiFetch('/login', 'POST', { loginId: loginId, password: password }).then(function (res) {
+    var j = res.json || {};
+    if (res.status === 200 && j.ok) return { ok: true, account: j.account };
+    if (res.status === 403) return { ok: false, reason: 'inactive' };
+    if (res.status === 503) return { ok: false, reason: 'no-state' };
+    return { ok: false, reason: 'bad-credentials' };
+  }).catch(function () {
+    var s = loadState();
+    var a = s.accounts.filter(function (x) { return x.loginId === loginId; })[0];
+    if (!a || a.password !== password) return { ok: false, reason: 'bad-credentials', offline: true };
+    if (!a.active) return { ok: false, reason: 'inactive', offline: true };
+    setSyncStatus('offline');
+    return { ok: true, account: a, offline: true };
+  });
+}
 
 /* ---------- 参照ヘルパー ---------- */
 function vendorOf(state, vendorId) { return state.vendors.filter(function (v) { return v.id === vendorId; })[0] || null; }

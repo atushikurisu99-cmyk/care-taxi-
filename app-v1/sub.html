@@ -7,57 +7,77 @@
 <style>
 :root{
   --blue:#3d7ca3; --blue-dark:#2f6487; --ink:#22303a; --bg:#eef3f6;
-  --green:#7cb342; --line:#c9d6de; --amber-bg:#fdf6dd;
+  --green:#7cb342; --line:#c9d6de; --amber-bg:#fdf6dd; --red:#c0392b;
 }
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
-html,body{margin:0; padding:0;}
-body{font-family:-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif; background:var(--bg); color:var(--ink); font-size:17px;}
+/* スクロール禁止：画面は常に1画面に収める */
+html,body{margin:0; padding:0; height:100dvh; overflow:hidden; overscroll-behavior:none;}
+body{font-family:-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif; background:var(--bg); color:var(--ink); font-size:17px; display:flex; flex-direction:column;}
 button{font-family:inherit; cursor:pointer;}
-.wrap{max-width:560px; margin:0 auto; padding:0 14px 40px;}
-header{background:var(--blue); color:#fff; padding:14px 16px; border-radius:0 0 16px 16px; margin:0 -14px 14px;}
-header .vn{font-size:23px; font-weight:800;}
-header .sub2{font-size:15px; opacity:.92; margin-top:3px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
-.lifechip{border:1.5px solid #fff; border-radius:999px; padding:2px 12px; font-size:13.5px; font-weight:700;}
-.logout{margin-left:auto; background:transparent; color:#fff; border:1.5px solid #fff; border-radius:9px; font-size:14.5px; padding:7px 14px; min-height:40px;}
-h2.sec{font-size:21px; margin:16px 0 10px;}
-.login-card{display:block; width:100%; background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:16px; margin-bottom:12px; text-align:left;}
-.login-card .vn2{font-size:21px; font-weight:800;}
-.login-card .per{color:#47606e; font-size:15.5px; margin-top:3px;}
-.login-card .lid{font-family:ui-monospace,Menlo,monospace; color:var(--blue-dark); font-weight:700;}
-.login-card.stopped{opacity:.55;}
-.note{color:#47606e; font-size:14.5px; line-height:1.65; margin:12px 2px;}
-.datetabs{display:flex; gap:8px; margin-bottom:12px;}
-.datetabs button{flex:1; border:1px solid var(--line); background:#fff; border-radius:11px; font-size:18px; padding:11px; min-height:50px;}
+input{font-family:inherit;}
+.wrap{flex:1; min-height:0; width:100%; max-width:560px; margin:0 auto; padding:0 12px 8px; display:flex; flex-direction:column;}
+header{background:var(--blue); color:#fff; padding:9px 14px; border-radius:0 0 14px 14px; margin:0 -12px 10px; flex:0 0 auto;}
+header .vn{font-size:20px; font-weight:800;}
+header .sub2{font-size:13.5px; opacity:.95; margin-top:2px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+.lifechip{border:1.5px solid #fff; border-radius:999px; padding:1px 10px; font-size:12.5px; font-weight:700;}
+.syncchip{border-radius:999px; padding:1px 10px; font-size:12.5px; font-weight:700; background:#e3eef5; color:var(--blue-dark); border:1px solid #bcd4e2;}
+.syncchip.off{background:#fdecea; color:var(--red); border-color:#e0b4ae;}
+.syncchip.conf{background:#fdf0d5; color:#8a5f06; border-color:#ecd29a;}
+.logout{margin-left:auto; background:transparent; color:#fff; border:1.5px solid #fff; border-radius:9px; font-size:14px; padding:6px 10px; min-height:38px; white-space:nowrap;}
+h2.sec{font-size:18px; margin:2px 0 8px;}
+.note{color:#47606e; font-size:14px; line-height:1.55; margin:8px 2px;}
+/* ログイン */
+.login-form{background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:16px; margin-top:6px;}
+.login-form label{display:block; font-size:14.5px; font-weight:700; color:var(--blue-dark); margin:0 0 5px;}
+.login-form input{width:100%; font-size:17px; padding:12px; border:1.5px solid var(--line); border-radius:10px; min-height:52px; margin-bottom:14px; background:#fff; color:var(--ink);}
+.login-error{background:#fdecea; border:1.5px solid #e0b4ae; color:var(--red); border-radius:10px; padding:9px 12px; font-size:14.5px; font-weight:700; margin-bottom:12px; line-height:1.5;}
+.login-btn{display:block; width:100%; border:none; border-radius:12px; font-size:19px; font-weight:800; padding:14px; min-height:56px; color:#fff; background:var(--blue);}
+.linkrow{margin-top:14px;}
+.linkrow a{color:var(--blue-dark); font-weight:700; font-size:15px;}
+/* 案件一覧 */
+.datetabs{display:flex; gap:8px; margin-bottom:9px; flex:0 0 auto;}
+.datetabs button{flex:1; border:1px solid var(--line); background:#fff; border-radius:11px; font-size:17px; padding:9px; min-height:46px;}
 .datetabs button.on{background:var(--blue); color:#fff; border-color:var(--blue); font-weight:700;}
-.case-card{display:block; width:100%; background:#fff; border:1px solid var(--line); border-left:7px solid var(--green); border-radius:13px; padding:14px 16px; margin-bottom:12px; text-align:left;}
+.case-list{display:flex; flex-direction:column; gap:8px;}
+.case-card{display:block; width:100%; background:#fff; border:1px solid var(--line); border-left:7px solid var(--green); border-radius:12px; padding:9px 12px; text-align:left;}
 .case-card.done{border-left-color:#b9c6cd; opacity:.75;}
-.case-card .t{color:var(--blue-dark); font-weight:800; font-size:19px;}
-.case-card .nm{font-size:24px; font-weight:800; margin:2px 0;}
-.case-card .rt{color:#47606e; font-size:16px;}
-.chip{border-radius:999px; padding:3px 13px; font-size:14px; font-weight:700; background:#eef6e0; color:#4d6b1f; border:1px solid #cfe0ae; float:right;}
+.case-card .t{color:var(--blue-dark); font-weight:800; font-size:17px;}
+.case-card .nm{font-size:21px; font-weight:800; margin-left:8px;}
+.case-card .rt{color:#47606e; font-size:15px; margin-top:2px;}
+.chip{border-radius:999px; padding:2px 11px; font-size:13px; font-weight:700; background:#eef6e0; color:#4d6b1f; border:1px solid #cfe0ae; float:right;}
 .chip.gray{background:#eef1f3; color:#5c6d77; border-color:#d3dde2;}
 .chip.blue{background:#e3eef5; color:var(--blue-dark); border-color:#bcd4e2;}
-.panel{background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:14px;}
-.panel h4{margin:0 0 10px; color:var(--blue-dark); font-size:16.5px;}
-.route .fromto{font-size:20px; font-weight:800;}
-.route .addr{color:#47606e; font-size:15px; margin:2px 0 8px;}
-.route .arrow{color:var(--blue); font-size:18px; margin:4px 0 4px 6px;}
-.tag{display:inline-block; border-radius:7px; padding:2px 10px; font-size:13.5px; font-weight:700; color:#fff; background:var(--blue); margin-right:8px; vertical-align:2px;}
+.foot-note{color:#7b8f9a; font-size:12.5px; line-height:1.5; margin-top:auto; padding-top:8px;}
+.empty-note{color:#7b8f9a; font-size:16px; padding:14px 4px;}
+/* 案件の詳細 */
+.detail{display:flex; flex-direction:column; gap:7px; flex:1; min-height:0;}
+.panel{background:#fff; border:1px solid var(--line); border-radius:13px; padding:9px 11px;}
+.panel h4{margin:0 0 4px; color:var(--blue-dark); font-size:15px;}
+.route .rhead{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;}
+.route .pname{font-size:21px; font-weight:800;}
+.route .ptime{font-size:16.5px; font-weight:700; color:var(--blue-dark);}
+.route .rline{display:flex; align-items:baseline; gap:8px; margin-top:5px; flex-wrap:wrap;}
+.route .fromto{font-size:18px; font-weight:800;}
+.route .addr{color:#47606e; font-size:13.5px;}
+.route .arrow{color:var(--blue); font-size:12px; margin:0 0 0 8px; line-height:1;}
+.tag{display:inline-block; border-radius:7px; padding:1px 9px; font-size:13px; font-weight:700; color:#fff; background:var(--blue); vertical-align:2px;}
 .tag.g{background:var(--green);}
-.kv2{display:grid; grid-template-columns:1fr 1fr; column-gap:16px; row-gap:10px; font-size:16px;}
-.kv2 .k{color:#7b8f9a; font-size:13.5px;}
-.kv2 .v{font-weight:600;}
+.kv2{display:grid; grid-template-columns:1fr 1fr; column-gap:14px; row-gap:4px; font-size:14.5px;}
+.kv2 .k{color:#7b8f9a; font-size:11.5px;}
+.kv2 .v{font-weight:600; line-height:1.15;}
 .caution-panel{background:#fffbe9; border:1.5px solid #e3cf7a;}
 .caution-panel h4{color:#8a5f06;}
-.gps-box{background:#eef4f8; border:1.5px dashed #9db8c7; border-radius:12px; padding:12px 14px; font-size:15px; color:#33505f; line-height:1.6; margin-bottom:14px;}
-.life-box{background:#fdf6dd; border:1.5px solid #e3cf7a; border-radius:12px; padding:12px 14px; font-size:15px; line-height:1.6; margin-bottom:14px;}
-.bigbtn{display:block; width:100%; border:none; border-radius:14px; font-size:21px; font-weight:800; padding:17px; min-height:64px; margin-bottom:12px; color:#fff; background:var(--blue);}
+.caution-panel .ctext{font-size:14.5px; line-height:1.4;}
+.memo-panel .mtext{font-size:14.5px; line-height:1.4;}
+.memo-panel .mmeta{color:#7b8f9a; font-size:13px; margin-top:4px;}
+.gps-box{background:#eef4f8; border:1.5px dashed #9db8c7; border-radius:11px; padding:7px 11px; font-size:12.5px; color:#33505f; line-height:1.42;}
+.life-box{background:#fdf6dd; border:1.5px solid #e3cf7a; border-radius:11px; padding:6px 11px; font-size:13px; line-height:1.4;}
+.detail-actions{margin-top:auto; display:flex; flex-direction:column; gap:6px;}
+.bigbtn{display:block; width:100%; border:none; border-radius:13px; font-size:18px; font-weight:800; padding:10px; min-height:48px; color:#fff; background:var(--blue);}
 .bigbtn.green{background:var(--green);}
 .bigbtn.gray{background:#8fa3ae;}
 .bigbtn:disabled{opacity:.5;}
-.backbtn{border:1px solid var(--line); background:#fff; border-radius:10px; font-size:17px; padding:10px 18px; min-height:48px; margin-bottom:14px;}
-.foot-note{color:#7b8f9a; font-size:14px; line-height:1.65; margin-top:18px;}
-.empty-note{color:#7b8f9a; font-size:16px; padding:16px 4px;}
+.act-note{text-align:center; color:#47606e; font-size:13px;}
 </style>
 </head>
 <body>
@@ -68,8 +88,23 @@ h2.sec{font-size:21px; margin:16px 0 10px;}
 'use strict';
 var state = loadState();
 var LOGIN_KEY = 'caretaxi_v1_sub_login';
-var ui = { accountId: null, dayOff: 0, detailId: null };
+var ui = { accountId: null, dayOff: 0, detailId: null, loginError: '', loginBusy: false };
 try { ui.accountId = localStorage.getItem(LOGIN_KEY) || null; } catch (e) {}
+
+/* ---------- 同期状態の表示 ---------- */
+function syncChipHTML() {
+  var m = syncMeta();
+  var cls = m.status === 'offline' ? ' off' : (m.status === 'conflict' ? ' conf' : '');
+  return '<span class="syncchip' + cls + '" data-syncchip>' + esc(syncStatusLabel(m)) + '</span>';
+}
+function updateSyncChips() {
+  var m = syncMeta();
+  document.querySelectorAll('[data-syncchip]').forEach(function (el) {
+    el.textContent = syncStatusLabel(m);
+    el.className = 'syncchip' + (m.status === 'offline' ? ' off' : (m.status === 'conflict' ? ' conf' : ''));
+  });
+}
+onSyncChange(function () { updateSyncChips(); });
 
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function $(id) { return document.getElementById(id); }
@@ -87,31 +122,43 @@ function render() {
   if (ui.detailId) renderDetail(a); else renderList(a);
 }
 
-/* ---------- ログイン（試作品：発行済みアカウントから選んで入る） ---------- */
+/* ---------- ログイン（自分のアカウントのIDとパスワードで入る通常の形） ---------- */
 function renderLogin() {
-  var cards = state.accounts.map(function (a) {
-    var v = vendorOf(state, a.vendorId);
-    if (!a.active) {
-      return '<div class="login-card stopped"><div class="vn2">' + esc(v ? v.full : '') + '</div>' +
-        '<div class="per">' + esc(a.person) + '　<span class="lid">' + esc(a.loginId) + '</span></div>' +
-        '<div class="per" style="color:#c0392b; font-weight:700;">停止中（ログインできません）</div></div>';
-    }
-    return '<button type="button" class="login-card" data-acct="' + a.id + '"><div class="vn2">' + esc(v ? v.full : '') + '</div>' +
-      '<div class="per">' + esc(a.person) + '　<span class="lid">ID：' + esc(a.loginId) + '</span></div>' +
-      '<div class="per" style="color:var(--blue-dark); font-weight:700;">このアカウントでログイン ›</div></button>';
-  }).join('');
   $('app').innerHTML =
-    '<header><div class="vn">下請けアプリ</div><div class="sub2">協力業者さん用</div></header>' +
+    '<header><div class="vn">下請けアプリ</div><div class="sub2">協力業者さん用 ' + syncChipHTML() + '</div></header>' +
     '<h2 class="sec">ログイン</h2>' +
-    '<p class="note">元請けさんから発行されたアカウントでログインします。自分のアカウントに振り分けられた案件だけが見えます。</p>' +
-    cards +
-    '<p class="note">※試作品のため、選ぶだけの簡単なログインです。本物の認証（パスワード等）は次の段階で入れます。</p>' +
-    '<div class="linkrow" style="margin-top:16px;"><a href="index.html" style="color:var(--blue-dark); font-weight:700;">元請けアプリを開く ›</a></div>';
-  document.querySelectorAll('[data-acct]').forEach(function (el) {
-    el.addEventListener('click', function () {
-      ui.accountId = el.getAttribute('data-acct'); ui.detailId = null; ui.dayOff = 0;
-      try { localStorage.setItem(LOGIN_KEY, ui.accountId); } catch (e) {}
-      render();
+    '<form class="login-form" id="login-form">' +
+    (ui.loginError ? '<div class="login-error">' + esc(ui.loginError) + '</div>' : '') +
+    '<label for="login-id">ログインID</label>' +
+    '<input type="text" id="login-id" autocomplete="username" placeholder="例：aoba01">' +
+    '<label for="login-pw">パスワード</label>' +
+    '<input type="password" id="login-pw" autocomplete="current-password" placeholder="パスワード">' +
+    '<button type="submit" class="login-btn">ログイン</button>' +
+    '</form>' +
+    '<p class="note">元請けさんから発行された、自分のアカウントのIDとパスワードでログインします。パスワードはアカウントごとに違います。自分のアカウントに振り分けられた案件だけが見えます。</p>' +
+    '<p class="note">データはサーバーと同期されます。接続できていない時は、この端末に残っている控えが表示されます（上の「未接続」の表示が目印です）。</p>' +
+    '<div class="linkrow"><a href="index.html">元請けアプリを開く ›</a></div>';
+  $('login-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (ui.loginBusy) return;
+    var id = $('login-id').value.trim();
+    var pw = $('login-pw').value;
+    ui.loginBusy = true;
+    var btn = document.querySelector('#login-form .login-btn');
+    if (btn) { btn.disabled = true; btn.textContent = 'ログイン中…'; }
+    remoteLogin(id, pw).then(function (res) {
+      ui.loginBusy = false;
+      if (!res.ok) {
+        ui.loginError = res.reason === 'inactive' ? 'このアカウントは停止中です。元請けさんへお問い合わせください。'
+          : res.reason === 'no-state' ? 'サーバーにデータがまだありません。元請けアプリを先に開いてください。'
+          : 'IDまたはパスワードが違います。';
+        renderLogin();
+        return;
+      }
+      ui.loginError = '';
+      ui.accountId = res.account.id; ui.detailId = null; ui.dayOff = 0;
+      try { localStorage.setItem(LOGIN_KEY, ui.accountId); } catch (e2) {}
+      refreshFromServer(function () { render(); });
     });
   });
 }
@@ -135,16 +182,17 @@ function renderList(a) {
     var p = patientOf(state, b.patientId);
     return '<button type="button" class="case-card' + (b.status === '完了' ? ' done' : '') + '" data-bid="' + b.id + '">' +
       caseChip(b) + '<span class="t">' + esc(b.time) + '</span>' +
-      '<div class="nm">' + esc(p ? p.short : '') + '様</div>' +
+      '<span class="nm">' + esc(p ? p.short : '') + '様</span>' +
       '<div class="rt">' + esc(b.from) + ' → ' + esc(b.to) + '</div></button>';
   }).join('') : '<div class="empty-note">この日の担当案件はありません</div>';
   $('app').innerHTML =
     '<header><div class="vn">' + esc(v ? v.full : '') + '</div>' +
-    '<div class="sub2"><span>' + esc(a.person) + '（' + esc(a.loginId) + '）</span><span class="lifechip">生活道路通知：入</span>' +
+    '<div class="sub2"><span>' + esc(a.person) + '（' + esc(a.loginId) + '）</span><span class="lifechip">生活道路通知：入</span>' + syncChipHTML() +
     '<button type="button" class="logout" id="btn-logout">ログアウト</button></div></header>' +
     '<div class="datetabs"><button type="button" data-off="0" class="' + (ui.dayOff === 0 ? 'on' : '') + '">今日 ' + dShort(dFmt(dToday())) + '</button>' +
     '<button type="button" data-off="1" class="' + (ui.dayOff === 1 ? 'on' : '') + '">明日 ' + dShort(dFmt(dAdd(dToday(), 1))) + '</button></div>' +
-    '<h2 class="sec">' + (ui.dayOff === 0 ? '今日' : '明日') + 'の担当案件　' + list.length + '件</h2>' + cards +
+    '<h2 class="sec">' + (ui.dayOff === 0 ? '今日' : '明日') + 'の担当案件　' + list.length + '件</h2>' +
+    '<div class="case-list">' + cards + '</div>' +
     '<div class="foot-note">自分に振り分けられた案件だけが表示されます。他の業者さんの案件は表示されません。</div>';
   $('btn-logout').addEventListener('click', function () {
     ui.accountId = null; ui.detailId = null;
@@ -164,31 +212,29 @@ function renderDetail(a) {
   var b = state.bookings.filter(function (x) { return x.id === ui.detailId && x.accountId === a.id; })[0];
   if (!b) { ui.detailId = null; renderList(a); return; }
   var p = patientOf(state, b.patientId);
-  var v = vendorOf(state, a.vendorId);
   var actions = '';
   if (b.status === '配車済' || b.status === '調整中') {
     actions = '<button type="button" class="bigbtn" id="act-depart">迎車に出発</button>';
   } else if (b.status === '迎車') {
-    actions = '<div class="gps-box">お迎え場所への<b>到着は、GPSで自動的に記録</b>されます（ボタンは押しません）。<br>※試作品ではGPS記録はまだ動きません。</div>' +
+    actions = '<div class="gps-box">お迎え場所への<b>到着は、GPSで自動的に記録</b>されます（ボタンは押しません）。※試作品ではGPS記録はまだ動きません。</div>' +
       '<button type="button" class="bigbtn green" id="act-meet">合流</button>' +
-      '<div class="note" style="text-align:center;">患者さんと合流したら押してください</div>';
+      '<div class="act-note">患者さんと合流したら押してください</div>';
   } else if (b.status === '合流') {
-    actions = '<div class="gps-box"><b>合流しました' + (b.meetAt ? '（' + esc(b.meetAt) + '）' : '') + '</b>　搬送中です。<br>到着先への到着も、GPSで自動的に記録されます。※試作品ではGPS記録はまだ動きません。</div>' +
+    actions = '<div class="gps-box"><b>合流しました' + (b.meetAt ? '（' + esc(b.meetAt) + '）' : '') + '</b>　搬送中です。到着先への到着もGPSで自動記録されます。※試作品ではGPS記録はまだ動きません。</div>' +
       '<button type="button" class="bigbtn gray" id="act-done">完了</button>';
   } else if (b.status === '完了') {
     actions = '<div class="gps-box"><b>完了しています</b>' + (b.meetAt ? '　合流 ' + esc(b.meetAt) : '') + '</div>';
   }
   $('app').innerHTML =
-    '<header><div class="vn">‹ 案件の詳細</div>' +
-    '<div class="sub2"><span>' + dLabel(b.date) + '</span><span class="lifechip">生活道路通知：入</span></div></header>' +
-    '<button type="button" class="backbtn" id="btn-back">‹ 一覧に戻る</button>' +
+    '<header><div class="sub2" style="margin-top:0;"><span style="font-size:17px; font-weight:800;">案件の詳細</span><span>' + dLabel(b.date) + '</span>' + syncChipHTML() +
+    '<button type="button" class="logout" id="btn-back">‹ 戻る</button></div></header>' +
+    '<div class="detail">' +
     '<div class="panel route">' + caseChip(b) +
-    '<div style="font-size:27px; font-weight:800;">' + esc(p ? p.name : '') + '様</div>' +
-    '<div style="font-size:19px; margin:6px 0 12px;">お迎え ' + esc(b.time) + '</div>' +
-    '<div><span class="tag">出発</span><span class="fromto">' + esc(b.from) + '</span><div class="addr">' + esc(b.fromAddr) + '</div></div>' +
+    '<div class="rhead"><span class="pname">' + esc(p ? p.name : '') + '様</span><span class="ptime">お迎え ' + esc(b.time) + '</span></div>' +
+    '<div class="rline"><span class="tag">出発</span><span class="fromto">' + esc(b.from) + '</span><span class="addr">' + esc(b.fromAddr) + '</span></div>' +
     '<div class="arrow">▼</div>' +
-    '<div><span class="tag g">到着</span><span class="fromto">' + esc(b.to) + '</span><div class="addr">' + esc(b.toAddr) + '</div></div></div>' +
-    '<div class="life-box"><b>生活道路通知：入</b>　生活道路に入ると、音と表示でお知らせします。<br>※試作品では、通知の判定はまだ行いません（枠だけ先に用意しています）。</div>' +
+    '<div class="rline"><span class="tag g">到着</span><span class="fromto">' + esc(b.to) + '</span><span class="addr">' + esc(b.toAddr) + '</span></div></div>' +
+    '<div class="life-box"><b>生活道路通知：入</b>　生活道路に入ると、音と表示でお知らせします。※試作品では判定はまだ行いません。</div>' +
     '<div class="panel"><h4>現場情報</h4><div class="kv2">' +
     '<div><div class="k">迎え場所</div><div class="v">' + esc(p.pickup) + '</div></div>' +
     '<div><div class="k">駐車場所</div><div class="v">' + esc(p.parking) + '</div></div>' +
@@ -196,11 +242,11 @@ function renderDetail(a) {
     '<div><div class="k">階段</div><div class="v">' + esc(p.stairs) + '</div></div>' +
     '<div><div class="k">キーボックス</div><div class="v">' + esc(p.keybox) + '</div></div>' +
     '<div><div class="k">資機材</div><div class="v">' + esc(p.equip.join('・')) + '</div></div></div></div>' +
-    '<div class="panel caution-panel"><h4>注意事項</h4><div style="line-height:1.65;">' + esc(p.caution) + '</div></div>' +
+    '<div class="panel caution-panel"><h4>注意事項</h4><div class="ctext">' + esc(p.caution) + '</div></div>' +
     (p.memos && p.memos.length ?
-      '<div class="panel"><h4>申し送り（最新）</h4><div style="line-height:1.65;">' + esc(p.memos[0].body) + '</div><div style="color:#7b8f9a; font-size:14px; margin-top:6px;">' + dShort(p.memos[0].date) + '　記入：' + esc(p.memos[0].author) + '</div></div>' : '') +
-    actions +
-    '<div class="foot-note">到着の時刻はGPSで自動記録する設計です（ボタンはありません）。この画面に金額や請求の情報は出ません。</div>';
+      '<div class="panel memo-panel"><h4>申し送り（最新）</h4><div class="mtext">' + esc(p.memos[0].body) + '</div><div class="mmeta">' + dShort(p.memos[0].date) + '　記入：' + esc(p.memos[0].author) + '</div></div>' : '') +
+    '<div class="detail-actions">' + actions + '</div>' +
+    '</div>';
   $('btn-back').addEventListener('click', function () { ui.detailId = null; render(); });
   function setStatus(st, extra) {
     var fresh = loadState();
@@ -214,6 +260,17 @@ function renderDetail(a) {
 }
 
 render();
+
+/* ---------- 起動時の同期と、再表示時の取り直し ---------- */
+initSync(function () {
+  updateSyncChips();
+  if (ui.accountId) render();
+});
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'visible' && ui.accountId) {
+    refreshFromServer(function (changed) { updateSyncChips(); if (changed) render(); });
+  }
+});
 </script>
 </body>
 </html>
