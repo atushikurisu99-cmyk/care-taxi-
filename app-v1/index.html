@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>介護タクシー（元請け）試作品 v1</title>
+<style>
+:root{
+  --blue:#3d7ca3; --blue-dark:#2f6487; --ink:#22303a; --bg:#eef3f6;
+  --green:#7cb342; --green-dark:#63922f; --line:#c9d6de; --amber:#b8860b;
+  --amber-bg:#fdf6dd; --red:#c0392b;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0; padding:0;}
+body{font-family:-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif; background:var(--bg); color:var(--ink); font-size:17px;}
+button{font-family:inherit; cursor:pointer;}
+header{background:var(--blue); color:#fff; padding:14px 20px; display:flex; align-items:center; gap:16px; position:sticky; top:0; z-index:30;}
+header .hdate{font-size:26px; font-weight:700;}
+header .hclock{font-size:20px; opacity:.9;}
+header .spacer{flex:1;}
+#btn-entry{background:#fff; color:var(--blue-dark); border:none; border-radius:12px; font-size:22px; font-weight:700; padding:14px 26px; min-height:56px;}
+nav.tabs{display:flex; gap:8px; padding:10px 16px 0;}
+nav.tabs button{flex:0 0 auto; border:1px solid var(--line); background:#fff; border-radius:10px; font-size:18px; padding:10px 22px; min-height:48px;}
+nav.tabs button.on{background:var(--blue); color:#fff; border-color:var(--blue); font-weight:700;}
+main{padding:14px 16px 40px; max-width:1240px; margin:0 auto;}
+.banner{background:var(--amber-bg); border:1.5px solid #e3cf7a; border-radius:12px; padding:12px 16px; margin-bottom:14px; font-size:18px; display:flex; gap:12px; align-items:center; flex-wrap:wrap;}
+.banner .tag{background:#e9a13b; color:#fff; font-weight:700; border-radius:8px; padding:3px 12px; font-size:15px;}
+.modebar{display:flex; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap;}
+.seg{display:flex; background:#dde7ec; border-radius:12px; padding:4px; gap:4px;}
+.seg button{border:none; background:transparent; font-size:18px; padding:9px 26px; border-radius:9px; min-height:46px;}
+.seg button.on{background:var(--blue); color:#fff; font-weight:700;}
+.modebar .range{font-size:17px; color:#47606e;}
+.modebar .navbtn{margin-left:auto; display:flex; gap:8px;}
+.modebar .navbtn button{border:1px solid var(--line); background:#fff; border-radius:9px; font-size:16px; padding:9px 16px; min-height:46px;}
+/* 2日モード */
+.days2{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+.daypanel{background:#f7fafc; border:1.5px solid var(--blue); border-radius:14px; padding:14px;}
+.daypanel.dim{border-color:var(--line);}
+.dayhead{display:flex; align-items:baseline; gap:10px; border-bottom:2px solid var(--blue); padding-bottom:8px; margin-bottom:12px;}
+.dayhead .dnum{font-size:34px; font-weight:800;}
+.dayhead .dwd{font-size:19px;}
+.dayhead .todaychip{background:var(--blue); color:#fff; border-radius:8px; padding:2px 12px; font-size:15px; font-weight:700;}
+.dayhead .tomochip{background:#dde7ec; border-radius:8px; padding:2px 12px; font-size:15px;}
+.dayhead .cnt{margin-left:auto; color:#47606e; font-size:16px;}
+.bk-card{background:#fff; border:1px solid var(--line); border-left:7px solid var(--green); border-radius:12px; padding:12px 16px; margin-bottom:12px; text-align:left; width:100%; display:block;}
+.bk-card.unassigned{border-left-color:#e9a13b; background:#fffdf4;}
+.bk-card.done{border-left-color:#b9c6cd; opacity:.75;}
+.bk-card .t{color:var(--blue-dark); font-weight:700; font-size:18px;}
+.bk-card .nm{font-size:25px; font-weight:800; margin:2px 0;}
+.bk-card .rt{color:#47606e; font-size:16px;}
+.bk-card .row2{display:flex; align-items:center; gap:10px; margin-top:6px;}
+.bk-card .asg{color:#47606e; font-size:16px;}
+.chip{border-radius:999px; padding:3px 14px; font-size:14.5px; font-weight:700; background:#eef6e0; color:#4d6b1f; border:1px solid #cfe0ae;}
+.chip.gray{background:#eef1f3; color:#5c6d77; border-color:#d3dde2;}
+.chip.orange{background:#fdf0d5; color:#8a5f06; border-color:#ecd29a;}
+.chip.blue{background:#e3eef5; color:var(--blue-dark); border-color:#bcd4e2;}
+.empty-note{color:#7b8f9a; font-size:16px; padding:14px 4px;}
+/* 2週間・月モード */
+.gridcal{display:grid; grid-template-columns:repeat(7,1fr); gap:8px;}
+.cal-cell{background:#fff; border:1px solid var(--line); border-radius:10px; min-height:104px; padding:7px 8px; text-align:left; width:100%; display:block;}
+.cal-cell.today{border:2px solid var(--blue); background:#f2f8fb;}
+.cal-cell.dim{opacity:.45;}
+.cal-cell .cd{font-weight:800; font-size:17px;}
+.cal-cell .cwd{font-size:13px; color:#47606e; margin-left:4px;}
+.cal-cell .cc{float:right; background:var(--blue); color:#fff; border-radius:999px; font-size:12.5px; padding:1px 8px; font-weight:700;}
+.mini{font-size:12.5px; color:#33505f; background:#eef6e0; border-radius:5px; padding:1px 5px; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.mini.un{ background:#fdf0d5; }
+.cal-cell .more{font-size:12px; color:#7b8f9a; margin-top:3px;}
+/* 患者・業者カード */
+.cards{display:grid; grid-template-columns:repeat(auto-fill,minmax(330px,1fr)); gap:14px;}
+.pcard{background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px; text-align:left; width:100%; display:block;}
+.pcard .nm{font-size:23px; font-weight:800;}
+.pcard .kn{color:#47606e; font-size:15px;}
+.pcard .meta{color:#47606e; font-size:15.5px; margin-top:6px; line-height:1.55;}
+.searchbar{width:100%; font-size:19px; padding:13px 16px; border:1.5px solid var(--line); border-radius:12px; margin-bottom:14px; background:#fff;}
+.vcard{background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:16px;}
+.vcard h3{margin:0 0 4px; font-size:22px;}
+.vcard .vtel{color:#47606e; font-size:15px; margin-bottom:10px;}
+.acct-row{display:flex; align-items:center; gap:12px; border-top:1px solid #e4edf1; padding:11px 2px; flex-wrap:wrap;}
+.acct-row .lid{font-weight:800; font-size:18px; font-family:ui-monospace,Menlo,monospace;}
+.acct-row .per{color:#47606e; font-size:16px;}
+.acct-row .spacer{flex:1;}
+.btn{border:1px solid var(--line); background:#fff; border-radius:10px; font-size:16px; padding:10px 18px; min-height:48px;}
+.btn.primary{background:var(--green); border-color:var(--green); color:#fff; font-weight:700;}
+.btn.blue{background:var(--blue); border-color:var(--blue); color:#fff; font-weight:700;}
+.btn.danger{color:var(--red); border-color:#e0b4ae;}
+.btn:disabled{opacity:.45;}
+.issue-form{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; border-top:1px dashed var(--line); padding-top:12px;}
+.issue-form input{font-size:17px; padding:11px 12px; border:1.5px solid var(--line); border-radius:10px; min-height:48px;}
+/* カルテ */
+.chart-head{background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; margin-bottom:14px;}
+.chart-head .nm{font-size:29px; font-weight:800;}
+.chart-head .kn{color:#47606e;}
+.chart-head .next{margin-left:auto; text-align:right;}
+.chart-head .next .lb{color:#7b8f9a; font-size:14px;}
+.chart-head .next .vl{color:var(--blue-dark); font-weight:800; font-size:19px;}
+.billbadge{background:var(--amber-bg); border:1.5px solid #e3cf7a; border-radius:12px; padding:10px 16px; text-align:center;}
+.billbadge .lb{font-size:13.5px; color:#8a5f06;}
+.billbadge .vl{font-weight:800; font-size:18px;}
+.chart-grid{display:grid; grid-template-columns:1fr 1.6fr; gap:14px; align-items:start;}
+.panel{background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:14px;}
+.panel h4{margin:0 0 10px; color:var(--blue-dark); font-size:17px;}
+.kv{display:grid; grid-template-columns:96px 1fr; row-gap:7px; font-size:16px;}
+.kv .k{color:#7b8f9a;}
+.kv2{display:grid; grid-template-columns:1fr 1fr; column-gap:18px; row-gap:9px; font-size:16px;}
+.kv2 .k{color:#7b8f9a; font-size:14px;}
+.kv2 .v{font-weight:600;}
+.caution-panel{background:#fffbe9; border:1.5px solid #e3cf7a;}
+.caution-panel h4{color:#8a5f06;}
+table.hist{width:100%; border-collapse:collapse; font-size:15.5px;}
+table.hist th{color:#7b8f9a; text-align:left; font-weight:600; padding:6px 8px; border-bottom:2px solid var(--line);}
+table.hist td{padding:8px; border-bottom:1px solid #e4edf1;}
+.memo-item{border-bottom:1px solid #e4edf1; padding:9px 0; font-size:16px;}
+.memo-item .mh{color:#7b8f9a; font-size:14px;}
+.memo-form{display:flex; gap:8px; margin-top:12px;}
+.memo-form textarea{flex:1; font-size:16px; padding:10px; border:1.5px solid var(--line); border-radius:10px; min-height:52px; font-family:inherit;}
+.backbtn{border:1px solid var(--line); background:#fff; border-radius:10px; font-size:17px; padding:10px 18px; min-height:48px; margin-bottom:14px;}
+/* モーダル・予約登録 */
+.overlay{position:fixed; inset:0; background:rgba(24,38,47,.45); z-index:50; display:none; overflow-y:auto;}
+.overlay.open{display:block;}
+.sheet{background:var(--bg); max-width:1060px; margin:26px auto; border-radius:16px; overflow:hidden;}
+.sheet-head{background:var(--blue); color:#fff; padding:16px 22px; display:flex; align-items:center; gap:14px;}
+.sheet-head .ttl{font-size:24px; font-weight:800;}
+.sheet-head .spacer{flex:1;}
+.sheet-head .close{background:transparent; color:#fff; border:1.5px solid #fff; border-radius:10px; font-size:17px; padding:9px 20px; min-height:48px;}
+.sheet-body{padding:18px 22px 22px;}
+.step{margin-bottom:22px;}
+.step h3{font-size:21px; margin:0 0 4px; display:flex; align-items:center; gap:10px;}
+.step h3 .ck{background:var(--green); color:#fff; width:30px; height:30px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:17px; flex:0 0 auto;}
+.step h3 .ck.off{background:#b9c6cd;}
+.step .sub{color:#47606e; font-size:15.5px; margin:2px 0 12px 40px;}
+.cand-row{display:flex; gap:12px; flex-wrap:wrap; margin-left:40px;}
+.cand{flex:1 1 200px; background:#fff; border:2px solid var(--line); border-radius:14px; padding:16px; text-align:center; min-height:88px;}
+.cand .big{font-size:24px; font-weight:800;}
+.cand .sm{color:#47606e; font-size:14.5px; margin-top:4px;}
+.cand.sel{border-color:var(--green); background:#f2f8e6; box-shadow:0 0 0 2px #cfe0ae;}
+.cand.dash{border-style:dashed; color:#47606e; font-size:18px; font-weight:700; display:flex; align-items:center; justify-content:center;}
+.picker{margin:12px 0 0 40px; background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px;}
+.picker .prow{display:flex; gap:8px; flex-wrap:wrap;}
+.picker button{border:1px solid var(--line); background:#fff; border-radius:9px; font-size:16px; padding:10px 13px; min-height:48px;}
+.picker button.sel{background:var(--blue); color:#fff; border-color:var(--blue); font-weight:700;}
+.summarybar{background:#22303a; color:#fff; border-radius:14px; padding:16px 20px; display:flex; align-items:center; gap:16px; flex-wrap:wrap;}
+.summarybar .lb{color:#9fb4c0; font-size:14px;}
+.summarybar .vl{font-size:21px; font-weight:800;}
+.summarybar .rt{font-size:16px; color:#cfe0ea;}
+.summarybar .spacer{flex:1;}
+#btn-register{background:var(--green); color:#fff; border:none; border-radius:12px; font-size:20px; font-weight:800; padding:15px 26px; min-height:58px;}
+#btn-register:disabled{background:#5c6d77;}
+.modal-card{background:#fff; max-width:640px; margin:40px auto; border-radius:16px; padding:22px;}
+.modal-card h3{margin:0 0 6px; font-size:24px;}
+.chipset{display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 16px;}
+.chipset button{border:1.5px solid var(--line); background:#fff; border-radius:999px; font-size:16px; padding:9px 16px; min-height:46px;}
+.chipset button.sel{background:var(--blue); color:#fff; border-color:var(--blue); font-weight:700;}
+.modal-card .lb{color:#7b8f9a; font-size:14.5px; margin-top:12px;}
+footer{padding:22px 16px 34px; color:#7b8f9a; font-size:14.5px; max-width:1240px; margin:0 auto;}
+footer .note{margin-bottom:10px; line-height:1.6;}
+.linkrow{display:flex; gap:14px; flex-wrap:wrap; margin-top:6px;}
+.linkrow a{color:var(--blue-dark); font-weight:700;}
+@media (max-width:760px){
+  .days2{grid-template-columns:1fr;}
+  .chart-grid{grid-template-columns:1fr;}
+  .cal-cell{min-height:84px;}
+  header .hdate{font-size:21px;}
+  #btn-entry{font-size:19px; padding:12px 18px;}
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="hdate" id="h-date">--</div>
+  </div>
+  <div class="hclock" id="h-clock">--:--</div>
+  <div class="spacer"></div>
+  <button id="btn-entry" type="button">＋ 予約登録</button>
+</header>
+
+<nav class="tabs" id="main-tabs">
+  <button type="button" data-view="calendar" class="on">カレンダー</button>
+  <button type="button" data-view="patients">患者一覧</button>
+  <button type="button" data-view="vendors">協力業者の管理</button>
+</nav>
+
+<main>
+  <!-- カレンダー -->
+  <section id="view-calendar">
+    <div id="forecast-area"></div>
+    <div class="modebar">
+      <div class="seg" id="mode-seg">
+        <button type="button" data-mode="month">月</button>
+        <button type="button" data-mode="weeks2">2週間</button>
+        <button type="button" data-mode="days2" class="on">2日</button>
+      </div>
+      <div class="range" id="cal-range"></div>
+      <div class="navbtn">
+        <button type="button" id="cal-prev">‹ 前へ</button>
+        <button type="button" id="cal-today">今日</button>
+        <button type="button" id="cal-next">次へ ›</button>
+      </div>
+    </div>
+    <div id="cal-body"></div>
+  </section>
+
+  <!-- 患者一覧 -->
+  <section id="view-patients" style="display:none">
+    <input class="searchbar" id="patient-search" type="search" placeholder="名前・フリガナ・患者番号で探す">
+    <div class="cards" id="patient-cards"></div>
+  </section>
+
+  <!-- 協力業者の管理 -->
+  <section id="view-vendors" style="display:none">
+    <p style="color:#47606e; margin-top:0; line-height:1.6;">協力業者さんごとに、ログイン用のアカウントを発行・停止できます。振り分けは、このアカウントに紐付きます。停止したアカウントは、下請けアプリにログインできず、新しい振り分け先にも出ません。<br>振り分けの通知は、元請けさん用のLINE公式アカウントから、各アカウントのLINEへ送る形が本線です。ここでは友だち追加の状態（連携済み／未追加）を管理します。※試作品では状態の記録だけで、LINEへの送信は次の段階で入れます。</p>
+    <div id="vendor-list"></div>
+  </section>
+
+  <!-- 患者カルテ -->
+  <section id="view-chart" style="display:none">
+    <button class="backbtn" type="button" id="chart-back">‹ 戻る</button>
+    <div id="chart-body"></div>
+  </section>
+</main>
+
+<footer>
+  <div class="note">試作品 v1（ダミーデータのみ）です。データはこの端末のブラウザの中だけに保存され、他の端末とは共有されません。アカウントも試作品の中だけの仕組みで、本物のログイン認証ではありません。</div>
+  <button class="btn" type="button" id="btn-reset">データを初期状態に戻す</button>
+  <div class="linkrow"><a href="sub.html">下請けアプリ（スマホ用）を開く ›</a></div>
+</footer>
+
+<!-- 予約の詳細モーダル -->
+<div class="overlay" id="booking-modal">
+  <div class="modal-card" id="booking-modal-body"></div>
+</div>
+
+<!-- 予約登録オーバーレイ -->
+<div class="overlay" id="entry-overlay">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div class="ttl">予約登録</div>
+      <div id="entry-head-date" style="font-size:17px; opacity:.92;"></div>
+      <div class="spacer"></div>
+      <button class="close" type="button" id="entry-cancel">やめる</button>
+    </div>
+    <div class="sheet-body" id="entry-body"></div>
+  </div>
+</div>
+
+<script src="store.js"></script>
+<script>
+'use strict';
+var state = loadState();
+var ui = { view: 'calendar', mode: 'days2', anchor: dFmt(dToday()), chartPatient: null, chartFrom: 'patients' };
+
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function $(id) { return document.getElementById(id); }
+
+/* ---------- ヘッダーの時計 ---------- */
+function tickClock() {
+  var n = new Date();
+  $('h-date').textContent = (n.getMonth() + 1) + '月' + n.getDate() + '日（' + WD_JA[n.getDay()] + '）';
+  $('h-clock').textContent = tNow();
+}
+tickClock(); setInterval(tickClock, 20000);
+
+/* ---------- 画面切替 ---------- */
+function showView(v) {
+  ui.view = v;
+  ['calendar', 'patients', 'vendors', 'chart'].forEach(function (x) {
+    $('view-' + x).style.display = (x === v) ? '' : 'none';
+  });
+  var tabs = document.querySelectorAll('#main-tabs button');
+  tabs.forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-view') === v); });
+  if (v === 'calendar') renderCalendar();
+  if (v === 'patients') renderPatients();
+  if (v === 'vendors') renderVendors();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('#main-tabs button').forEach(function (b) {
+  b.addEventListener('click', function () { showView(b.getAttribute('data-view')); });
+});
+
+/* ---------- カレンダー ---------- */
+function bookingsOn(dateStr) {
+  return state.bookings.filter(function (b) { return b.date === dateStr && b.status !== 'キャンセル'; })
+    .sort(function (a, b) { return a.time < b.time ? -1 : 1; });
+}
+function statusChip(b) {
+  if (b.status === '完了') return '<span class="chip gray">完了</span>';
+  if (b.status === '調整中' || !b.accountId) return '<span class="chip orange">未割当</span>';
+  if (b.status === '迎車') return '<span class="chip blue">迎車中</span>';
+  if (b.status === '合流') return '<span class="chip blue">搬送中</span>';
+  var todayStr = dFmt(dToday());
+  if (b.date === todayStr) {
+    var upcoming = bookingsOn(todayStr).filter(function (x) { return x.status !== '完了'; });
+    if (upcoming.length && upcoming[0].id === b.id) return '<span class="chip">次の案件</span>';
+  }
+  return '<span class="chip">これから</span>';
+}
+function bkCard(b) {
+  var p = patientOf(state, b.patientId);
+  var cls = 'bk-card' + (!b.accountId ? ' unassigned' : '') + (b.status === '完了' ? ' done' : '');
+  return '<button type="button" class="' + cls + '" data-bid="' + b.id + '">' +
+    '<span class="t">' + esc(b.time) + ' 迎車</span>' +
+    '<span style="float:right">' + statusChip(b) + '</span>' +
+    '<div class="nm">' + esc(p ? p.short : '') + '様</div>' +
+    '<div class="rt">' + esc(b.from) + ' → ' + esc(b.to) + '</div>' +
+    '<div class="row2"><span class="asg">担当：' + esc(assignLabel(state, b)) + '</span></div>' +
+    '</button>';
+}
+function renderForecast() {
+  var f = forecasts(state);
+  if (!f.length) { $('forecast-area').innerHTML = ''; return; }
+  var items = f.map(function (x) {
+    var t = tendency(x.patient);
+    var when = x.callDiff === 0 ? 'そろそろ' : (x.callDiff === 1 ? '明日ごろ' : '明後日ごろ');
+    return '<span><b>' + esc(x.patient.short) + '様</b>の予約が' + when + '来そうです（' + esc(x.patient.pattern.note) + '・次回 ' + dShort(dFmt(x.rideDate)) + '）</span>';
+  });
+  $('forecast-area').innerHTML = '<div class="banner"><span class="tag">見込み</span>' + items.join('<span style="color:#c9b458">／</span>') + '</div>';
+}
+function renderCalendar() {
+  renderForecast();
+  document.querySelectorAll('#mode-seg button').forEach(function (b) {
+    b.classList.toggle('on', b.getAttribute('data-mode') === ui.mode);
+  });
+  var anchor = dParse(ui.anchor);
+  if (ui.mode === 'days2') {
+    var d2 = dAdd(anchor, 1);
+    $('cal-range').textContent = '業務中は「今日と明日」だけを表示';
+    $('cal-body').innerHTML = '<div class="days2">' + dayPanel(anchor, 0) + dayPanel(d2, 1) + '</div>';
+  } else if (ui.mode === 'weeks2') {
+    var start = dAdd(anchor, -anchor.getDay());
+    $('cal-range').textContent = dLabel(dFmt(start)) + ' 〜 ' + dLabel(dFmt(dAdd(start, 13)));
+    $('cal-body').innerHTML = '<div class="gridcal">' + rangeCells(start, 14, null) + '</div>';
+  } else {
+    var first = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
+    var gridStart = dAdd(first, -first.getDay());
+    $('cal-range').textContent = anchor.getFullYear() + '年' + (anchor.getMonth() + 1) + '月';
+    $('cal-body').innerHTML = '<div class="gridcal">' + rangeCells(gridStart, 42, anchor.getMonth()) + '</div>';
+  }
+  bindCalendarClicks();
+}
+function dayPanel(d, idx) {
+  var ds = dFmt(d), list = bookingsOn(ds);
+  var todayStr = dFmt(dToday()), tomStr = dFmt(dAdd(dToday(), 1));
+  var chip = ds === todayStr ? '<span class="todaychip">今日</span>' : (ds === tomStr ? '<span class="tomochip">明日</span>' : '');
+  var body = list.length ? list.map(bkCard).join('') : '<div class="empty-note">予約はありません</div>';
+  return '<div class="daypanel' + (idx ? ' dim' : '') + '"><div class="dayhead">' +
+    '<span class="dnum">' + d.getDate() + '</span><span class="dwd">' + WD_JA[d.getDay()] + '曜日</span>' + chip +
+    '<span class="cnt">予約 ' + list.length + '件</span></div>' + body + '</div>';
+}
+function rangeCells(start, count, onlyMonth) {
+  var todayStr = dFmt(dToday());
+  var html = '';
+  for (var i = 0; i < count; i++) {
+    var d = dAdd(start, i), ds = dFmt(d);
+    var list = bookingsOn(ds);
+    var minis = list.slice(0, 3).map(function (b) {
+      var p = patientOf(state, b.patientId);
+      return '<div class="mini' + (!b.accountId ? ' un' : '') + '">' + esc(b.time) + ' ' + esc(p ? p.short : '') + '様</div>';
+    }).join('');
+    if (list.length > 3) minis += '<div class="more">ほか ' + (list.length - 3) + '件</div>';
+    html += '<button type="button" class="cal-cell' + (ds === todayStr ? ' today' : '') +
+      (onlyMonth !== null && d.getMonth() !== onlyMonth ? ' dim' : '') + '" data-day="' + ds + '">' +
+      '<span class="cd">' + d.getDate() + '</span><span class="cwd">' + WD_JA[d.getDay()] + '</span>' +
+      (list.length ? '<span class="cc">' + list.length + '件</span>' : '') + minis + '</button>';
+  }
+  return html;
+}
+function bindCalendarClicks() {
+  document.querySelectorAll('#cal-body [data-bid]').forEach(function (el) {
+    el.addEventListener('click', function () { openBooking(el.getAttribute('data-bid')); });
+  });
+  document.querySelectorAll('#cal-body [data-day]').forEach(function (el) {
+    el.addEventListener('click', function () {
+      ui.anchor = el.getAttribute('data-day'); ui.mode = 'days2'; renderCalendar();
+    });
+  });
+}
+document.querySelectorAll('#mode-seg button').forEach(function (b) {
+  b.addEventListener('click', function () { ui.mode = b.getAttribute('data-mode'); renderCalendar(); });
+});
+$('cal-prev').addEventListener('click', function () { shiftAnchor(-1); });
+$('cal-next').addEventListener('click', function () { shiftAnchor(1); });
+$('cal-today').addEventListener('click', function () { ui.anchor = dFmt(dToday()); renderCalendar(); });
+function shiftAnchor(dir) {
+  var a = dParse(ui.anchor);
+  if (ui.mode === 'days2') ui.anchor = dFmt(dAdd(a, dir * 2));
+  else if (ui.mode === 'weeks2') ui.anchor = dFmt(dAdd(a, dir * 14));
+  else ui.anchor = dFmt(new Date(a.getFullYear(), a.getMonth() + dir, 1));
+  renderCalendar();
+}
+
+/* ---------- 予約の詳細（振り分け） ---------- */
+var modalBookingId = null;
+function openBooking(bid) {
+  modalBookingId = bid;
+  var b = state.bookings.filter(function (x) { return x.id === bid; })[0];
+  if (!b) return;
+  var p = patientOf(state, b.patientId);
+  var activeAccts = state.accounts.filter(function (a) { return a.active; });
+  var acctBtns = ['<button type="button" data-acct="" class="' + (!b.accountId ? 'sel' : '') + '">未定（あとで）</button>']
+    .concat(activeAccts.map(function (a) {
+      var v = vendorOf(state, a.vendorId);
+      return '<button type="button" data-acct="' + a.id + '" class="' + (b.accountId === a.id ? 'sel' : '') + '">' +
+        esc(v ? v.name : '') + '・' + esc(a.person) + (a.lineLinked ? '' : '（LINE未追加）') + '</button>';
+    })).join('');
+  var acctNote = '';
+  if (b.accountId) {
+    var cur = accountOf(state, b.accountId);
+    if (cur && !cur.active) acctNote = '<div class="lb" style="color:var(--red)">現在の担当アカウントは停止中です</div>';
+  }
+  var statuses = ['調整中', '配車済', '迎車', '合流', '完了', 'キャンセル'];
+  var stBtns = statuses.map(function (s) {
+    return '<button type="button" data-status="' + s + '" class="' + (b.status === s ? 'sel' : '') + '">' + s + '</button>';
+  }).join('');
+  $('booking-modal-body').innerHTML =
+    '<h3>' + esc(p ? p.name : '') + '様の予約</h3>' +
+    '<div style="font-size:18px; line-height:1.7;">' + dLabel(b.date) + '　' + esc(b.time) + ' 迎車<br>' +
+    esc(b.from) + ' → ' + esc(b.to) + '<br><span style="color:#47606e; font-size:15px;">' + esc(b.fromAddr) + ' → ' + esc(b.toAddr) + '</span></div>' +
+    '<div class="lb">担当（アカウントに振り分け）</div><div class="chipset" id="modal-accts">' + acctBtns + '</div>' + acctNote +
+    '<div class="lb">状態</div><div class="chipset" id="modal-status">' + stBtns + '</div>' +
+    '<div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:6px;">' +
+    '<button type="button" class="btn blue" id="modal-chart">患者カルテを見る</button>' +
+    '<button type="button" class="btn" id="modal-close">閉じる</button></div>';
+  $('booking-modal').classList.add('open');
+  document.querySelectorAll('#modal-accts button').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      b.accountId = btn.getAttribute('data-acct') || null;
+      if (!b.accountId && b.status === '配車済') b.status = '調整中';
+      if (b.accountId && b.status === '調整中') b.status = '配車済';
+      saveState(state); openBooking(bid); renderCalendar();
+    });
+  });
+  document.querySelectorAll('#modal-status button').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      b.status = btn.getAttribute('data-status');
+      saveState(state); openBooking(bid); renderCalendar();
+    });
+  });
+  $('modal-close').addEventListener('click', closeBooking);
+  $('modal-chart').addEventListener('click', function () { closeBooking(); openChart(b.patientId, 'calendar'); });
+}
+function closeBooking() { $('booking-modal').classList.remove('open'); modalBookingId = null; }
+$('booking-modal').addEventListener('click', function (e) { if (e.target === this) closeBooking(); });
+
+/* ---------- 患者一覧 ---------- */
+function nextBookingOf(patientId) {
+  var todayStr = dFmt(dToday());
+  var list = state.bookings.filter(function (b) { return b.patientId === patientId && b.date >= todayStr && b.status !== 'キャンセル' && b.status !== '完了'; })
+    .sort(function (a, b) { return (a.date + a.time) < (b.date + b.time) ? -1 : 1; });
+  return list[0] || null;
+}
+function renderPatients() {
+  var q = ($('patient-search').value || '').trim();
+  var list = state.patients.filter(function (p) {
+    if (!q) return true;
+    return p.name.indexOf(q) >= 0 || p.kana.indexOf(q) >= 0 || p.id.indexOf(q) >= 0;
+  });
+  $('patient-cards').innerHTML = list.length ? list.map(function (p) {
+    var nb = nextBookingOf(p.id);
+    return '<button type="button" class="pcard" data-pid="' + p.id + '">' +
+      '<div class="nm">' + esc(p.name) + ' 様</div><div class="kn">' + esc(p.kana) + '・' + esc(p.id) + '</div>' +
+      '<div class="meta">資機材：' + esc(p.equip.join('・')) + '<br>請求区分：' + esc(p.billing.type) + '<br>' +
+      '次回予定：' + (nb ? dShort(nb.date) + ' ' + esc(nb.time) + ' ' + esc(nb.from) + '→' + esc(nb.to) : 'なし') + '</div></button>';
+  }).join('') : '<div class="empty-note">見つかりませんでした</div>';
+  document.querySelectorAll('#patient-cards [data-pid]').forEach(function (el) {
+    el.addEventListener('click', function () { openChart(el.getAttribute('data-pid'), 'patients'); });
+  });
+}
+$('patient-search').addEventListener('input', renderPatients);
+
+/* ---------- 患者カルテ ---------- */
+function openChart(pid, from) {
+  ui.chartPatient = pid; ui.chartFrom = from || 'patients';
+  var p = patientOf(state, pid);
+  if (!p) return;
+  var nb = nextBookingOf(pid);
+  var histRows = (p.history || []).map(function (h) {
+    return '<tr><td>' + dShort(h.date) + '</td><td>' + esc(h.time) + '</td><td>' + esc(h.from) + ' → ' + esc(h.to) + '</td><td>' + esc(h.driver) + '</td><td>' + esc(p.billing.type.indexOf('生活保護') >= 0 ? '別請求' : '現金') + '</td></tr>';
+  }).join('');
+  var memoRows = (p.memos || []).map(function (m) {
+    return '<div class="memo-item"><div class="mh">' + dLabel(m.date) + '　記入：' + esc(m.author) + '</div>' + esc(m.body) + '</div>';
+  }).join('');
+  $('chart-body').innerHTML =
+    '<div class="chart-head"><div><div class="nm">' + esc(p.name) + ' 様</div><div class="kn">' + esc(p.kana) + '　' + esc(p.age) + '・電話 ' + esc(p.tel) + '</div></div>' +
+    '<div class="next"><div class="lb">次回予定</div><div class="vl">' + (nb ? dLabel(nb.date) + ' ' + esc(nb.time) + '<br>' + esc(nb.from) + ' → ' + esc(nb.to) : 'なし') + '</div></div>' +
+    '<div class="billbadge"><div class="lb">請求区分</div><div class="vl">' + esc(p.billing.type) + '</div></div></div>' +
+    '<div class="chart-grid"><div>' +
+    '<div class="panel"><h4>基本情報</h4><div class="kv">' +
+    '<span class="k">氏名</span><span>' + esc(p.name) + '（' + esc(p.kana) + '）</span>' +
+    '<span class="k">患者番号</span><span>' + esc(p.id) + '</span>' +
+    '<span class="k">電話</span><span>' + esc(p.tel) + '</span>' +
+    '<span class="k">住所</span><span>' + esc(p.addr) + '</span>' +
+    '<span class="k">建物</span><span>' + esc(p.building) + '</span>' +
+    '<span class="k">緊急連絡先</span><span>' + esc(p.emergency.name) + '（' + esc(p.emergency.rel) + '） ' + esc(p.emergency.tel) + '</span></div></div>' +
+    '<div class="panel"><h4>請求について</h4><div class="kv">' +
+    '<span class="k">請求区分</span><span>' + esc(p.billing.type) + '</span>' +
+    '<span class="k">請求先</span><span>' + esc(p.billing.to) + '</span>' +
+    '<span class="k">支払方法</span><span>' + esc(p.billing.method) + '</span></div></div>' +
+    '<div class="panel"><h4>資機材</h4><div style="font-size:17px; font-weight:600;">' + esc(p.equip.join('・')) + '</div></div>' +
+    '</div><div>' +
+    '<div class="panel"><h4>現場情報</h4><div class="kv2">' +
+    '<div><div class="k">迎え場所</div><div class="v">' + esc(p.pickup) + '</div></div>' +
+    '<div><div class="k">駐車場所</div><div class="v">' + esc(p.parking) + '</div></div>' +
+    '<div><div class="k">エレベーター</div><div class="v">' + esc(p.elevator) + '</div></div>' +
+    '<div><div class="k">階段</div><div class="v">' + esc(p.stairs) + '</div></div>' +
+    '<div><div class="k">キーボックス</div><div class="v">' + esc(p.keybox) + '</div></div></div></div>' +
+    '<div class="panel caution-panel"><h4>注意事項</h4><div style="font-size:16.5px; line-height:1.65;">' + esc(p.caution) + '</div></div>' +
+    '<div class="panel"><h4>申し送り</h4>' + (memoRows || '<div class="empty-note">申し送りはありません</div>') +
+    '<div class="memo-form"><textarea id="memo-text" placeholder="申し送りを書く"></textarea><button type="button" class="btn primary" id="memo-add">追加</button></div></div>' +
+    '<div class="panel"><h4>搬送履歴</h4><table class="hist"><tr><th>日付</th><th>時刻</th><th>区間</th><th>担当</th><th>請求</th></tr>' + histRows + '</table></div>' +
+    '</div></div>';
+  showView('chart');
+  $('memo-add').addEventListener('click', function () {
+    var v = $('memo-text').value.trim();
+    if (!v) return;
+    p.memos.unshift({ date: dFmt(dToday()), author: '事務所', body: v });
+    saveState(state); openChart(pid, ui.chartFrom);
+  });
+}
+$('chart-back').addEventListener('click', function () { showView(ui.chartFrom === 'calendar' ? 'calendar' : 'patients'); });
+
+/* ---------- 協力業者の管理 ---------- */
+function renderVendors() {
+  $('vendor-list').innerHTML = state.vendors.map(function (v) {
+    var accts = state.accounts.filter(function (a) { return a.vendorId === v.id; });
+    var rows = accts.map(function (a) {
+      var cnt = state.bookings.filter(function (b) { return b.accountId === a.id && b.status !== '完了' && b.status !== 'キャンセル'; }).length;
+      return '<div class="acct-row"><span class="lid">' + esc(a.loginId) + '</span><span class="per">' + esc(a.person) + '</span>' +
+        (a.active ? '<span class="chip">有効</span>' : '<span class="chip gray">停止中</span>') +
+        (a.lineLinked ? '<span class="chip blue">LINE連携済み</span>' : '<span class="chip orange">LINE未追加</span>') +
+        '<span class="per">担当中の予約 ' + cnt + '件</span><span class="spacer"></span>' +
+        '<button type="button" class="btn line-toggle" data-acct="' + a.id + '">' + (a.lineLinked ? 'LINEを未追加に戻す' : 'LINE連携済みにする') + '</button>' +
+        '<button type="button" class="btn ' + (a.active ? 'danger' : 'primary') + ' acct-toggle" data-acct="' + a.id + '">' + (a.active ? '停止する' : '有効にする') + '</button></div>';
+    }).join('');
+    return '<div class="vcard"><h3>' + esc(v.full) + '</h3><div class="vtel">電話 ' + esc(v.tel) + '　／　アカウント ' + accts.length + '件</div>' +
+      (rows || '<div class="empty-note">アカウントがまだありません</div>') +
+      '<div class="issue-form"><input type="text" placeholder="担当者名（例：青葉さん）" id="iss-person-' + v.id + '" size="16">' +
+      '<input type="text" placeholder="ログインID" id="iss-login-' + v.id + '" size="12">' +
+      '<button type="button" class="btn blue iss-btn" data-vendor="' + v.id + '">アカウントを発行</button></div></div>';
+  }).join('');
+  document.querySelectorAll('.acct-toggle').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var a = accountOf(state, btn.getAttribute('data-acct'));
+      if (a) { a.active = !a.active; saveState(state); renderVendors(); }
+    });
+  });
+  document.querySelectorAll('.line-toggle').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var a = accountOf(state, btn.getAttribute('data-acct'));
+      if (a) { a.lineLinked = !a.lineLinked; saveState(state); renderVendors(); }
+    });
+  });
+  document.querySelectorAll('.iss-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var vid = btn.getAttribute('data-vendor');
+      var person = $('iss-person-' + vid).value.trim();
+      var login = $('iss-login-' + vid).value.trim();
+      if (!person || !login) { alert('担当者名とログインIDを入れてください'); return; }
+      if (state.accounts.some(function (a) { return a.loginId === login; })) { alert('そのログインIDは既に使われています'); return; }
+      var n = state.accounts.length + 1;
+      state.accounts.push({ id: 'AC-' + ('0' + n).slice(-2), loginId: login, vendorId: vid, person: person, active: true, lineLinked: false });
+      saveState(state); renderVendors();
+    });
+  });
+}
+
+/* ---------- 予約登録（候補の連鎖） ---------- */
+var entry = null;
+function openEntry() {
+  entry = { patientId: null, date: null, time: null, legIdx: 0, accountId: null, showAllPatients: false, showDates: false, showTimes: false };
+  $('entry-head-date').textContent = dLabel(dFmt(dToday())) + ' ' + tNow();
+  $('entry-overlay').classList.add('open');
+  renderEntry();
+}
+function closeEntry() { $('entry-overlay').classList.remove('open'); entry = null; }
+$('btn-entry').addEventListener('click', openEntry);
+$('entry-cancel').addEventListener('click', closeEntry);
+
+function renderEntry() {
+  var html = '';
+  /* ステップ1：名前候補 */
+  var cands = nameCandidates(state);
+  html += '<div class="step"><h3><span class="ck' + (entry.patientId ? '' : ' off') + '">✓</span>もしかして、この方ですか？</h3>' +
+    '<div class="sub">いつもこの時間帯にお電話の方が多い順に出しています</div><div class="cand-row">';
+  cands.forEach(function (c) {
+    var sel = entry.patientId === c.patient.id;
+    html += '<button type="button" class="cand cand-name' + (sel ? ' sel' : '') + '" data-pid="' + c.patient.id + '">' +
+      '<div class="big">' + esc(c.patient.short) + '様' + (sel ? ' ✓' : '') + '</div><div class="sm">' + esc(c.patient.pattern.note) + '</div></button>';
+  });
+  html += '<button type="button" class="cand dash" id="entry-other-person">別の方を探す</button></div>';
+  if (entry.showAllPatients) {
+    html += '<div class="picker"><div class="prow">' + state.patients.map(function (p) {
+      return '<button type="button" class="cand-name' + (entry.patientId === p.id ? ' sel' : '') + '" data-pid="' + p.id + '">' + esc(p.name) + '様</button>';
+    }).join('') + '</div></div>';
+  }
+  html += '</div>';
+
+  var p = entry.patientId ? patientOf(state, entry.patientId) : null;
+  if (p) {
+    var t = tendency(p);
+    /* ステップ2：日付候補 */
+    var dcands = dateCandidates(p, state);
+    html += '<div class="step"><h3><span class="ck' + (entry.date ? '' : ' off') + '">✓</span>' + esc(p.short) + '様は、いつも' + t.lead + '日前に予約されます</h3>' +
+      '<div class="sub">利用日は ' + t.weekdayTop.map(function (w) { return WD_JA[w] + '曜'; }).join('・') + ' が定番です</div><div class="cand-row">';
+    dcands.forEach(function (d, i) {
+      var ds = dFmt(d);
+      var diff = Math.round((d - dToday()) / 86400000);
+      html += '<button type="button" class="cand cand-date' + (entry.date === ds ? ' sel' : '') + '" data-date="' + ds + '">' +
+        '<div class="big">' + dLabel(ds) + (entry.date === ds ? ' ✓' : '') + '</div><div class="sm">' + diff + '日後・いつもの日です</div></button>';
+    });
+    html += '<button type="button" class="cand dash" id="entry-other-date">別の日を選ぶ</button></div>';
+    if (entry.showDates) {
+      html += '<div class="picker"><div class="prow">';
+      for (var i = 0; i < 14; i++) {
+        var dd = dAdd(dToday(), i + 1), dds = dFmt(dd);
+        html += '<button type="button" class="cand-date' + (entry.date === dds ? ' sel' : '') + '" data-date="' + dds + '">' + dShort(dds) + '</button>';
+      }
+      html += '</div></div>';
+    }
+    html += '</div>';
+
+    /* ステップ3：時刻候補 */
+    html += '<div class="step"><h3><span class="ck' + (entry.time ? '' : ' off') + '">✓</span>いつも' + esc(t.time) + '頃のお迎えです</h3>' +
+      '<div class="sub">過去の利用の多くがこの時刻でした</div><div class="cand-row">';
+    [t.time, tAddMinutes(t.time, 30)].forEach(function (tm, i) {
+      html += '<button type="button" class="cand cand-time' + (entry.time === tm ? ' sel' : '') + '" data-time="' + tm + '">' +
+        '<div class="big">' + esc(tm) + (entry.time === tm ? ' ✓' : '') + '</div><div class="sm">' + (i === 0 ? 'いつもの時刻です' : '30分あと') + '</div></button>';
+    });
+    html += '<button type="button" class="cand dash" id="entry-other-time">別の時刻を選ぶ</button></div>';
+    if (entry.showTimes) {
+      html += '<div class="picker"><div class="prow">';
+      for (var h = 7; h <= 19; h++) {
+        ['00', '30'].forEach(function (mn) {
+          var tm2 = h + ':' + mn;
+          html += '<button type="button" class="cand-time' + (entry.time === tm2 ? ' sel' : '') + '" data-time="' + tm2 + '">' + tm2 + '</button>';
+        });
+      }
+      html += '</div></div>';
+    }
+    html += '</div>';
+
+    /* ステップ4：行き先と担当 */
+    var legs = p.pattern.legs;
+    html += '<div class="step"><h3><span class="ck">✓</span>行き先と担当</h3><div class="sub">行き先は定番が入っています。担当はあとからでも振り分けできます</div><div class="cand-row">';
+    legs.forEach(function (leg, i) {
+      html += '<button type="button" class="cand leg-btn' + (entry.legIdx === i ? ' sel' : '') + '" data-leg="' + i + '">' +
+        '<div class="big" style="font-size:20px;">' + esc(leg.from) + ' → ' + esc(leg.to) + '</div><div class="sm">いつも ' + esc(leg.time) + ' の便</div></button>';
+    });
+    html += '</div><div class="cand-row" style="margin-top:12px;">' +
+      '<button type="button" class="cand acct-btn' + (!entry.accountId ? ' sel' : '') + '" data-acct=""><div class="big" style="font-size:19px;">あとで振り分け</div><div class="sm">担当は未定で登録</div></button>' +
+      state.accounts.filter(function (a) { return a.active; }).map(function (a) {
+        var v = vendorOf(state, a.vendorId);
+        return '<button type="button" class="cand acct-btn' + (entry.accountId === a.id ? ' sel' : '') + '" data-acct="' + a.id + '"><div class="big" style="font-size:19px;">' + esc(v ? v.name : '') + '</div><div class="sm">' + esc(a.person) + '</div></button>';
+      }).join('') + '</div></div>';
+  }
+
+  /* まとめ */
+  var canReg = !!(entry.patientId && entry.date && entry.time);
+  var sumText = '名前 → 日付 → 時刻 の順に選んでください';
+  var routeText = '';
+  if (p && entry.date && entry.time) {
+    var leg = p.pattern.legs[entry.legIdx] || p.pattern.legs[0];
+    sumText = p.short + '様 ・ ' + dLabel(entry.date) + ' ' + entry.time;
+    routeText = leg.from + ' → ' + leg.to + '（担当：' + (entry.accountId ? assignLabel(state, { accountId: entry.accountId }) : 'あとで振り分け') + '）';
+  }
+  html += '<div class="summarybar"><div><div class="lb">登録内容</div><div class="vl">' + esc(sumText) + '</div>' +
+    (routeText ? '<div class="rt">' + esc(routeText) + '</div>' : '') + '</div><div class="spacer"></div>' +
+    '<button type="button" id="btn-register" ' + (canReg ? '' : 'disabled') + '>この内容で登録する</button></div>';
+
+  $('entry-body').innerHTML = html;
+  bindEntry();
+}
+function bindEntry() {
+  document.querySelectorAll('#entry-body .cand-name').forEach(function (el) {
+    el.addEventListener('click', function () {
+      var pid = el.getAttribute('data-pid');
+      if (entry.patientId !== pid) { entry.patientId = pid; entry.date = null; entry.time = null; entry.legIdx = 0; entry.accountId = null; }
+      renderEntry();
+    });
+  });
+  var op = $('entry-other-person');
+  if (op) op.addEventListener('click', function () { entry.showAllPatients = !entry.showAllPatients; renderEntry(); });
+  document.querySelectorAll('#entry-body .cand-date').forEach(function (el) {
+    el.addEventListener('click', function () { entry.date = el.getAttribute('data-date'); renderEntry(); });
+  });
+  var od = $('entry-other-date');
+  if (od) od.addEventListener('click', function () { entry.showDates = !entry.showDates; renderEntry(); });
+  document.querySelectorAll('#entry-body .cand-time').forEach(function (el) {
+    el.addEventListener('click', function () { entry.time = el.getAttribute('data-time'); renderEntry(); });
+  });
+  var ot = $('entry-other-time');
+  if (ot) ot.addEventListener('click', function () { entry.showTimes = !entry.showTimes; renderEntry(); });
+  document.querySelectorAll('#entry-body .leg-btn').forEach(function (el) {
+    el.addEventListener('click', function () { entry.legIdx = +(el.getAttribute('data-leg')); renderEntry(); });
+  });
+  document.querySelectorAll('#entry-body .acct-btn').forEach(function (el) {
+    el.addEventListener('click', function () { entry.accountId = el.getAttribute('data-acct') || null; renderEntry(); });
+  });
+  var reg = $('btn-register');
+  if (reg) reg.addEventListener('click', registerEntry);
+}
+function registerEntry() {
+  var p = patientOf(state, entry.patientId);
+  var leg = p.pattern.legs[entry.legIdx] || p.pattern.legs[0];
+  var maxN = state.bookings.reduce(function (m, b) { return Math.max(m, +(b.id.slice(1)) || 0); }, 0);
+  state.bookings.push({
+    id: 'B' + ('00' + (maxN + 1)).slice(-3), patientId: p.id, date: entry.date, time: entry.time,
+    from: leg.from, to: leg.to, fromAddr: leg.fromAddr, toAddr: leg.toAddr,
+    accountId: entry.accountId, status: entry.accountId ? '配車済' : '調整中', meetAt: null, departedAt: null
+  });
+  state.bookings.sort(function (a, b) { return (a.date + a.time) < (b.date + b.time) ? -1 : 1; });
+  saveState(state);
+  closeEntry();
+  ui.anchor = dFmt(dToday()); ui.mode = 'days2';
+  showView('calendar');
+}
+
+/* ---------- 初期化 ---------- */
+$('btn-reset').addEventListener('click', function () {
+  if (!confirm('データを初期状態に戻しますか？（登録した予約や申し送りは消えます）')) return;
+  state = resetState();
+  ui.anchor = dFmt(dToday());
+  showView('calendar');
+});
+renderCalendar();
+</script>
+</body>
+</html>

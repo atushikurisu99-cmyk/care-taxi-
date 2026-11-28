@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>下請けアプリ（協力業者用）試作品 v1</title>
+<style>
+:root{
+  --blue:#3d7ca3; --blue-dark:#2f6487; --ink:#22303a; --bg:#eef3f6;
+  --green:#7cb342; --line:#c9d6de; --amber-bg:#fdf6dd;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0; padding:0;}
+body{font-family:-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif; background:var(--bg); color:var(--ink); font-size:17px;}
+button{font-family:inherit; cursor:pointer;}
+.wrap{max-width:560px; margin:0 auto; padding:0 14px 40px;}
+header{background:var(--blue); color:#fff; padding:14px 16px; border-radius:0 0 16px 16px; margin:0 -14px 14px;}
+header .vn{font-size:23px; font-weight:800;}
+header .sub2{font-size:15px; opacity:.92; margin-top:3px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+.lifechip{border:1.5px solid #fff; border-radius:999px; padding:2px 12px; font-size:13.5px; font-weight:700;}
+.logout{margin-left:auto; background:transparent; color:#fff; border:1.5px solid #fff; border-radius:9px; font-size:14.5px; padding:7px 14px; min-height:40px;}
+h2.sec{font-size:21px; margin:16px 0 10px;}
+.login-card{display:block; width:100%; background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:16px; margin-bottom:12px; text-align:left;}
+.login-card .vn2{font-size:21px; font-weight:800;}
+.login-card .per{color:#47606e; font-size:15.5px; margin-top:3px;}
+.login-card .lid{font-family:ui-monospace,Menlo,monospace; color:var(--blue-dark); font-weight:700;}
+.login-card.stopped{opacity:.55;}
+.note{color:#47606e; font-size:14.5px; line-height:1.65; margin:12px 2px;}
+.datetabs{display:flex; gap:8px; margin-bottom:12px;}
+.datetabs button{flex:1; border:1px solid var(--line); background:#fff; border-radius:11px; font-size:18px; padding:11px; min-height:50px;}
+.datetabs button.on{background:var(--blue); color:#fff; border-color:var(--blue); font-weight:700;}
+.case-card{display:block; width:100%; background:#fff; border:1px solid var(--line); border-left:7px solid var(--green); border-radius:13px; padding:14px 16px; margin-bottom:12px; text-align:left;}
+.case-card.done{border-left-color:#b9c6cd; opacity:.75;}
+.case-card .t{color:var(--blue-dark); font-weight:800; font-size:19px;}
+.case-card .nm{font-size:24px; font-weight:800; margin:2px 0;}
+.case-card .rt{color:#47606e; font-size:16px;}
+.chip{border-radius:999px; padding:3px 13px; font-size:14px; font-weight:700; background:#eef6e0; color:#4d6b1f; border:1px solid #cfe0ae; float:right;}
+.chip.gray{background:#eef1f3; color:#5c6d77; border-color:#d3dde2;}
+.chip.blue{background:#e3eef5; color:var(--blue-dark); border-color:#bcd4e2;}
+.panel{background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:14px;}
+.panel h4{margin:0 0 10px; color:var(--blue-dark); font-size:16.5px;}
+.route .fromto{font-size:20px; font-weight:800;}
+.route .addr{color:#47606e; font-size:15px; margin:2px 0 8px;}
+.route .arrow{color:var(--blue); font-size:18px; margin:4px 0 4px 6px;}
+.tag{display:inline-block; border-radius:7px; padding:2px 10px; font-size:13.5px; font-weight:700; color:#fff; background:var(--blue); margin-right:8px; vertical-align:2px;}
+.tag.g{background:var(--green);}
+.kv2{display:grid; grid-template-columns:1fr 1fr; column-gap:16px; row-gap:10px; font-size:16px;}
+.kv2 .k{color:#7b8f9a; font-size:13.5px;}
+.kv2 .v{font-weight:600;}
+.caution-panel{background:#fffbe9; border:1.5px solid #e3cf7a;}
+.caution-panel h4{color:#8a5f06;}
+.gps-box{background:#eef4f8; border:1.5px dashed #9db8c7; border-radius:12px; padding:12px 14px; font-size:15px; color:#33505f; line-height:1.6; margin-bottom:14px;}
+.life-box{background:#fdf6dd; border:1.5px solid #e3cf7a; border-radius:12px; padding:12px 14px; font-size:15px; line-height:1.6; margin-bottom:14px;}
+.bigbtn{display:block; width:100%; border:none; border-radius:14px; font-size:21px; font-weight:800; padding:17px; min-height:64px; margin-bottom:12px; color:#fff; background:var(--blue);}
+.bigbtn.green{background:var(--green);}
+.bigbtn.gray{background:#8fa3ae;}
+.bigbtn:disabled{opacity:.5;}
+.backbtn{border:1px solid var(--line); background:#fff; border-radius:10px; font-size:17px; padding:10px 18px; min-height:48px; margin-bottom:14px;}
+.foot-note{color:#7b8f9a; font-size:14px; line-height:1.65; margin-top:18px;}
+.empty-note{color:#7b8f9a; font-size:16px; padding:16px 4px;}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script src="store.js"></script>
+<script>
+'use strict';
+var state = loadState();
+var LOGIN_KEY = 'caretaxi_v1_sub_login';
+var ui = { accountId: null, dayOff: 0, detailId: null };
+try { ui.accountId = localStorage.getItem(LOGIN_KEY) || null; } catch (e) {}
+
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function $(id) { return document.getElementById(id); }
+function myAccount() {
+  if (!ui.accountId) return null;
+  var a = accountOf(state, ui.accountId);
+  if (!a || !a.active) return null; /* 停止されたら使えない */
+  return a;
+}
+
+function render() {
+  state = loadState();
+  var a = myAccount();
+  if (!a) { renderLogin(); return; }
+  if (ui.detailId) renderDetail(a); else renderList(a);
+}
+
+/* ---------- ログイン（試作品：発行済みアカウントから選んで入る） ---------- */
+function renderLogin() {
+  var cards = state.accounts.map(function (a) {
+    var v = vendorOf(state, a.vendorId);
+    if (!a.active) {
+      return '<div class="login-card stopped"><div class="vn2">' + esc(v ? v.full : '') + '</div>' +
+        '<div class="per">' + esc(a.person) + '　<span class="lid">' + esc(a.loginId) + '</span></div>' +
+        '<div class="per" style="color:#c0392b; font-weight:700;">停止中（ログインできません）</div></div>';
+    }
+    return '<button type="button" class="login-card" data-acct="' + a.id + '"><div class="vn2">' + esc(v ? v.full : '') + '</div>' +
+      '<div class="per">' + esc(a.person) + '　<span class="lid">ID：' + esc(a.loginId) + '</span></div>' +
+      '<div class="per" style="color:var(--blue-dark); font-weight:700;">このアカウントでログイン ›</div></button>';
+  }).join('');
+  $('app').innerHTML =
+    '<header><div class="vn">下請けアプリ</div><div class="sub2">協力業者さん用</div></header>' +
+    '<h2 class="sec">ログイン</h2>' +
+    '<p class="note">元請けさんから発行されたアカウントでログインします。自分のアカウントに振り分けられた案件だけが見えます。</p>' +
+    cards +
+    '<p class="note">※試作品のため、選ぶだけの簡単なログインです。本物の認証（パスワード等）は次の段階で入れます。</p>' +
+    '<div class="linkrow" style="margin-top:16px;"><a href="index.html" style="color:var(--blue-dark); font-weight:700;">元請けアプリを開く ›</a></div>';
+  document.querySelectorAll('[data-acct]').forEach(function (el) {
+    el.addEventListener('click', function () {
+      ui.accountId = el.getAttribute('data-acct'); ui.detailId = null; ui.dayOff = 0;
+      try { localStorage.setItem(LOGIN_KEY, ui.accountId); } catch (e) {}
+      render();
+    });
+  });
+}
+
+/* ---------- 案件一覧（自分のアカウント分だけ） ---------- */
+function myBookings(a, dateStr) {
+  return state.bookings.filter(function (b) { return b.accountId === a.id && b.date === dateStr && b.status !== 'キャンセル'; })
+    .sort(function (x, y) { return x.time < y.time ? -1 : 1; });
+}
+function caseChip(b) {
+  if (b.status === '完了') return '<span class="chip gray">完了</span>';
+  if (b.status === '迎車') return '<span class="chip blue">迎車中</span>';
+  if (b.status === '合流') return '<span class="chip blue">搬送中</span>';
+  return '<span class="chip">これから</span>';
+}
+function renderList(a) {
+  var v = vendorOf(state, a.vendorId);
+  var dateStr = dFmt(dAdd(dToday(), ui.dayOff));
+  var list = myBookings(a, dateStr);
+  var cards = list.length ? list.map(function (b) {
+    var p = patientOf(state, b.patientId);
+    return '<button type="button" class="case-card' + (b.status === '完了' ? ' done' : '') + '" data-bid="' + b.id + '">' +
+      caseChip(b) + '<span class="t">' + esc(b.time) + '</span>' +
+      '<div class="nm">' + esc(p ? p.short : '') + '様</div>' +
+      '<div class="rt">' + esc(b.from) + ' → ' + esc(b.to) + '</div></button>';
+  }).join('') : '<div class="empty-note">この日の担当案件はありません</div>';
+  $('app').innerHTML =
+    '<header><div class="vn">' + esc(v ? v.full : '') + '</div>' +
+    '<div class="sub2"><span>' + esc(a.person) + '（' + esc(a.loginId) + '）</span><span class="lifechip">生活道路通知：入</span>' +
+    '<button type="button" class="logout" id="btn-logout">ログアウト</button></div></header>' +
+    '<div class="datetabs"><button type="button" data-off="0" class="' + (ui.dayOff === 0 ? 'on' : '') + '">今日 ' + dShort(dFmt(dToday())) + '</button>' +
+    '<button type="button" data-off="1" class="' + (ui.dayOff === 1 ? 'on' : '') + '">明日 ' + dShort(dFmt(dAdd(dToday(), 1))) + '</button></div>' +
+    '<h2 class="sec">' + (ui.dayOff === 0 ? '今日' : '明日') + 'の担当案件　' + list.length + '件</h2>' + cards +
+    '<div class="foot-note">自分に振り分けられた案件だけが表示されます。他の業者さんの案件は表示されません。</div>';
+  $('btn-logout').addEventListener('click', function () {
+    ui.accountId = null; ui.detailId = null;
+    try { localStorage.removeItem(LOGIN_KEY); } catch (e) {}
+    render();
+  });
+  document.querySelectorAll('.datetabs button').forEach(function (el) {
+    el.addEventListener('click', function () { ui.dayOff = +(el.getAttribute('data-off')); render(); });
+  });
+  document.querySelectorAll('[data-bid]').forEach(function (el) {
+    el.addEventListener('click', function () { ui.detailId = el.getAttribute('data-bid'); render(); });
+  });
+}
+
+/* ---------- 案件の詳細 ---------- */
+function renderDetail(a) {
+  var b = state.bookings.filter(function (x) { return x.id === ui.detailId && x.accountId === a.id; })[0];
+  if (!b) { ui.detailId = null; renderList(a); return; }
+  var p = patientOf(state, b.patientId);
+  var v = vendorOf(state, a.vendorId);
+  var actions = '';
+  if (b.status === '配車済' || b.status === '調整中') {
+    actions = '<button type="button" class="bigbtn" id="act-depart">迎車に出発</button>';
+  } else if (b.status === '迎車') {
+    actions = '<div class="gps-box">お迎え場所への<b>到着は、GPSで自動的に記録</b>されます（ボタンは押しません）。<br>※試作品ではGPS記録はまだ動きません。</div>' +
+      '<button type="button" class="bigbtn green" id="act-meet">合流</button>' +
+      '<div class="note" style="text-align:center;">患者さんと合流したら押してください</div>';
+  } else if (b.status === '合流') {
+    actions = '<div class="gps-box"><b>合流しました' + (b.meetAt ? '（' + esc(b.meetAt) + '）' : '') + '</b>　搬送中です。<br>到着先への到着も、GPSで自動的に記録されます。※試作品ではGPS記録はまだ動きません。</div>' +
+      '<button type="button" class="bigbtn gray" id="act-done">完了</button>';
+  } else if (b.status === '完了') {
+    actions = '<div class="gps-box"><b>完了しています</b>' + (b.meetAt ? '　合流 ' + esc(b.meetAt) : '') + '</div>';
+  }
+  $('app').innerHTML =
+    '<header><div class="vn">‹ 案件の詳細</div>' +
+    '<div class="sub2"><span>' + dLabel(b.date) + '</span><span class="lifechip">生活道路通知：入</span></div></header>' +
+    '<button type="button" class="backbtn" id="btn-back">‹ 一覧に戻る</button>' +
+    '<div class="panel route">' + caseChip(b) +
+    '<div style="font-size:27px; font-weight:800;">' + esc(p ? p.name : '') + '様</div>' +
+    '<div style="font-size:19px; margin:6px 0 12px;">お迎え ' + esc(b.time) + '</div>' +
+    '<div><span class="tag">出発</span><span class="fromto">' + esc(b.from) + '</span><div class="addr">' + esc(b.fromAddr) + '</div></div>' +
+    '<div class="arrow">▼</div>' +
+    '<div><span class="tag g">到着</span><span class="fromto">' + esc(b.to) + '</span><div class="addr">' + esc(b.toAddr) + '</div></div></div>' +
+    '<div class="life-box"><b>生活道路通知：入</b>　生活道路に入ると、音と表示でお知らせします。<br>※試作品では、通知の判定はまだ行いません（枠だけ先に用意しています）。</div>' +
+    '<div class="panel"><h4>現場情報</h4><div class="kv2">' +
+    '<div><div class="k">迎え場所</div><div class="v">' + esc(p.pickup) + '</div></div>' +
+    '<div><div class="k">駐車場所</div><div class="v">' + esc(p.parking) + '</div></div>' +
+    '<div><div class="k">エレベーター</div><div class="v">' + esc(p.elevator) + '</div></div>' +
+    '<div><div class="k">階段</div><div class="v">' + esc(p.stairs) + '</div></div>' +
+    '<div><div class="k">キーボックス</div><div class="v">' + esc(p.keybox) + '</div></div>' +
+    '<div><div class="k">資機材</div><div class="v">' + esc(p.equip.join('・')) + '</div></div></div></div>' +
+    '<div class="panel caution-panel"><h4>注意事項</h4><div style="line-height:1.65;">' + esc(p.caution) + '</div></div>' +
+    (p.memos && p.memos.length ?
+      '<div class="panel"><h4>申し送り（最新）</h4><div style="line-height:1.65;">' + esc(p.memos[0].body) + '</div><div style="color:#7b8f9a; font-size:14px; margin-top:6px;">' + dShort(p.memos[0].date) + '　記入：' + esc(p.memos[0].author) + '</div></div>' : '') +
+    actions +
+    '<div class="foot-note">到着の時刻はGPSで自動記録する設計です（ボタンはありません）。この画面に金額や請求の情報は出ません。</div>';
+  $('btn-back').addEventListener('click', function () { ui.detailId = null; render(); });
+  function setStatus(st, extra) {
+    var fresh = loadState();
+    var fb = fresh.bookings.filter(function (x) { return x.id === b.id; })[0];
+    if (fb) { fb.status = st; if (extra) extra(fb); saveState(fresh); }
+    state = fresh; render();
+  }
+  var dep = $('act-depart'); if (dep) dep.addEventListener('click', function () { setStatus('迎車', function (fb) { fb.departedAt = tNow(); }); });
+  var meet = $('act-meet'); if (meet) meet.addEventListener('click', function () { setStatus('合流', function (fb) { fb.meetAt = tNow(); }); });
+  var done = $('act-done'); if (done) done.addEventListener('click', function () { setStatus('完了'); });
+}
+
+render();
+</script>
+</body>
+</html>
