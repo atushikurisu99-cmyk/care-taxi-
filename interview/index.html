@@ -101,7 +101,7 @@
 
 <div id="progressBar">
   <div class="pTitle">お仕事の進め方についてのアンケート</div>
-  <div id="progressText">全43問・あと43問です</div>
+  <div id="progressText">全45問・あと45問です</div>
   <div id="progressTrack"><div id="progressFill"></div></div>
 </div>
 
@@ -269,6 +269,15 @@ var SECTIONS = [
       text: "協力業者さんとの間で、どんな連絡を取り合う事が多いですか。",
       hint: "当てはまるものを全部選んでください。",
       options: ["新しい仕事の依頼","日時や行き先の変更","取り消し","着いた事や終わった事の知らせ","患者さんの注意点の伝達","その他"],
+      freeText: true, freePlaceholder: "書き足したい事があればお書きください" },
+    { id: "q4c_tools", type: "multi",
+      text: "協力業者さんが、ふだん使っている物はどれですか。",
+      hint: "当てはまるものを全部選んでください。",
+      options: ["電話","個人のLINE","メール","ショートメッセージ（SMS）","スマートフォン自体をあまり使わない方がいる"],
+      freeText: true, freePlaceholder: "書き足したい事があればお書きください" },
+    { id: "q4c_verify", type: "single",
+      text: "協力業者さんが本人だと確かめる方法として、どれなら無理なく出来そうですか。",
+      options: ["公式LINEからの連絡で確かめる","メールで確かめる","ショートメッセージに届く数字で確かめる","元請けさんが画面で承認する","どれも難しそう"],
       freeText: true, freePlaceholder: "書き足したい事があればお書きください" }
   ]},
   { title: "6．仕事を依頼する時について", questions: [
