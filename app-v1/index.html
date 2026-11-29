@@ -4,6 +4,21 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <script>document.addEventListener("gesturestart",function(e){if(e.target&&e.target.closest&&e.target.closest(".smap"))return;e.preventDefault();},{passive:false});</script>
+<script>
+/* 画面固定：内部のスクロール領域（実際にスクロールできる要素）の中で始まったドラッグだけを通し、
+   それ以外は画面全体が指に付いて動かないよう touchmove の既定動作を止める。地図(.smap)と入力欄は対象外。 */
+document.addEventListener("touchmove",function(e){
+  if(!e.touches||e.touches.length!==1)return;
+  var el=e.target;
+  if(el&&el.closest&&(el.closest(".smap")||el.closest("input,textarea,select,[contenteditable]")))return;
+  while(el&&el!==document.body){
+    var cs=getComputedStyle(el);
+    if(((cs.overflowY==="auto"||cs.overflowY==="scroll")&&el.scrollHeight>el.clientHeight)||((cs.overflowX==="auto"||cs.overflowX==="scroll")&&el.scrollWidth>el.clientWidth))return;
+    el=el.parentElement;
+  }
+  e.preventDefault();
+},{passive:false});
+</script>
 <title>介護タクシー（元請け）試作品 v1</title>
 <style>
 :root{
@@ -15,9 +30,9 @@
 }
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
 /* スクロール禁止：画面は常に1画面に収める */
-html,body{margin:0; padding:0; height:100dvh; overflow:hidden; overscroll-behavior:none;}
+html,body{margin:0; padding:0; height:100%; height:100dvh; overflow:hidden; overscroll-behavior:none;}
 html{touch-action:manipulation;}
-body{font-family:-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif; background:var(--bg); color:var(--ink); font-size:17px; display:flex; flex-direction:column;}
+body{font-family:-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif; background:var(--bg); color:var(--ink); font-size:17px; display:flex; flex-direction:column; position:fixed; top:0; left:0; right:0; bottom:0;}
 button{font-family:inherit; cursor:pointer;}
 input,textarea{font-family:inherit;}
 header{background:#fff; color:var(--ink); border-bottom:1.5px solid var(--line); padding:9px 20px; display:flex; align-items:center; gap:16px; flex:0 0 auto;}
@@ -286,6 +301,7 @@ table.hist td{padding:2px 4px; border-bottom:1px solid #e4edf1;}
 .modal-card .lb{color:#7b8f9a; font-size:14px; margin-top:9px;}
 footer{padding:7px 16px; color:#7b8f9a; font-size:12.5px; max-width:1240px; width:100%; margin:0 auto; display:flex; align-items:center; gap:14px; flex:0 0 auto; flex-wrap:wrap;}
 footer .note{flex:1; min-width:0; line-height:1.45;}
+footer .vermark{flex:0 0 auto; font-weight:700; white-space:nowrap; color:#5b7183;}
 footer .btn{min-height:30px; padding:5px 12px; font-size:13px;}
 .linkrow{display:flex; gap:14px; flex-wrap:wrap;}
 .linkrow a{color:var(--blue-dark); font-weight:700; font-size:13px; white-space:nowrap;}
@@ -362,6 +378,7 @@ footer .btn{min-height:30px; padding:5px 12px; font-size:13px;}
 
 <footer>
   <div class="note">試作品 v1（ダミーデータのみ・仮の接続）。データはサーバーと同期され、協力業者さんの端末にも届きます。接続できていない時は、この端末の控えが表示されます。</div>
+  <span class="vermark">v1・11/30版</span>
   <button class="btn" type="button" id="btn-reset">データを初期状態に戻す</button>
   <div class="linkrow"><a href="sub.html">下請けアプリ（スマホ用）を開く ›</a></div>
 </footer>
