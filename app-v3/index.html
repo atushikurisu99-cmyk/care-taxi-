@@ -270,7 +270,8 @@ function openSheet(title, html) {
   $('shade').classList.add('on');
   $('sheet').classList.add('on');
 }
-function closeSheet() { $('shade').classList.remove('on'); $('sheet').classList.remove('on'); }
+var sheetResId = null; /* 予約の詳しい内容を開いている時、その予約の番号 */
+function closeSheet() { sheetResId = null; $('shade').classList.remove('on'); $('sheet').classList.remove('on'); }
 $('sheetClose').addEventListener('click', closeSheet);
 $('shade').addEventListener('click', closeSheet);
 
@@ -425,6 +426,7 @@ function progressText(r) {
 }
 function openResDetail(id) {
   var r = CT.reservation(id); if (!r) return;
+  sheetResId = id;
   var p = CT.patient(r.patientId);
   var c = r.contractorId ? CT.contractor(r.contractorId) : null;
   var h = '';
@@ -918,6 +920,7 @@ function renderContractors() {
       '<div class="kv"><div class="k">車検の期限</div><div class="v">' + (ct.inspectionExpiry ? CT.fmtDate(ct.inspectionExpiry) : '―') + '</div></div>' +
       '<div class="kv"><div class="k">保険の期限</div><div class="v">' + (ct.insuranceExpiry ? CT.fmtDate(ct.insuranceExpiry) : '―') + '</div></div>' +
       '<div class="kv"><div class="k">電話番号</div><div class="v">' + esc(ct.phone || '―') + '</div></div>' +
+      '<div class="kv"><div class="k">登録の状態</div><div class="v">' + (ct.registered ? '登録が済んでいます' : 'まだ登録していません') + '</div></div>' +
       '<div class="kv"><div class="k">番号と合言葉</div><div class="v">番号 ' + esc(ct.loginId) + '／合言葉 ' + esc(ct.password) + '</div></div></div>';
   }).join('');
   if (!S.contractors.length && !contractorFormOpen) h += '<div class="empty">協力業者さんはまだいません。上のボタンから足せます。</div>';
@@ -945,7 +948,7 @@ function renderContractors() {
       phone: $('ncPhone').value.trim(), vehicle: $('ncVehicle').value.trim(),
       canDo: newCanDo.slice(), inspectionExpiry: $('ncInsp').value || '',
       insuranceExpiry: $('ncIns').value || '',
-      loginId: String(maxNo + 1), password: pw
+      loginId: String(maxNo + 1), password: pw, registered: false
     };
     S.contractors.push(nc); CT.save();
     newCanDo = []; contractorFormOpen = false; issuedId = nc.id;
@@ -1028,6 +1031,15 @@ document.addEventListener('touchmove', function (e) {
   e.preventDefault();
 }, { passive: false });
 render();
+/* 相手の端末での変更を取り込む（登録の完了・受任・状態の変化が、そのまま出る） */
+function renderFromRemote() {
+  var ae = document.activeElement;
+  if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) return; /* 入力中は描き直さない */
+  render();
+  if (sheetResId && $('sheet').classList.contains('on')) openResDetail(sheetResId);
+}
+CT.initSync(function () { renderFromRemote(); });
+CT.startAutoRefresh(renderFromRemote);
 </script>
 </body>
 </html>

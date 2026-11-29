@@ -85,7 +85,7 @@
   .collectbox .lab { font-size: 15px; font-weight: 900; color: #7a5410; }
   .collectbox .amt { font-size: 38px; font-weight: 900; color: #7a5410; }
   label.fl { display: block; font-size: 14.5px; font-weight: 800; color: #5c6f66; margin: 12px 0 5px; }
-  input[type="text"], input[type="date"], input[type="time"], textarea {
+  input[type="text"], input[type="password"], input[type="tel"], input[type="date"], input[type="time"], textarea {
     width: 100%; min-height: 52px; padding: 8px 12px; font-size: 18px; font-weight: 700;
     border: 2px solid #b9ccc2; border-radius: 10px; background: #fff; color: #1c2b26;
   }
@@ -160,7 +160,8 @@ function goTab(tab) {
 function render() {
   S = CT.state;
   renderHead();
-  if (!me()) { renderPick(); return; }
+  if (entryStep === 'done' && me()) { renderRegDone(); return; }
+  if (!me()) { renderEntry(); return; }
   if (curTab === 'jobs') { if (detailId) renderDetail(); else renderJobs(); }
   else renderPlans();
 }
@@ -172,30 +173,128 @@ function renderHead() {
   var b = $('meChange');
   if (b) b.addEventListener('click', function () {
     meId = null; try { localStorage.removeItem(MEKEY); } catch (e) {}
-    detailId = null; render();
+    detailId = null; entryStep = 'top'; entryErr = ''; render();
   });
 }
 
-/* ---------- 自分を選ぶ ---------- */
-function renderPick() {
+/* ---------- 入口（登録の案内・登録・入り直し） ---------- */
+var entryStep = 'top'; /* top → invite（合言葉）→ form（自分の情報）→ done（完了） */
+var entryCtId = null;
+var entryErr = '';
+function entryContractor() { return entryCtId ? CT.contractor(entryCtId) : null; }
+function renderEntry() {
   $('view-jobs').classList.add('on');
   $('view-plans').classList.remove('on');
-  var h = '<div class="scroll"><h2 class="sec">あなたのお名前を選んでください</h2>';
-  if (!S.contractors.length) {
-    h += '<div class="empty">協力業者さんがまだ登録されていません。元請けさんの画面で登録されると、ここに名前が出ます。</div>';
+  if (entryStep === 'invite') return renderInvite();
+  if (entryStep === 'form') return renderRegForm();
+  if (entryStep === 'done') return renderRegDone();
+  var pending = S.contractors.filter(function (ct) { return !ct.registered; });
+  var h = '<div class="scroll">';
+  h += '<h2 class="sec">登録の案内</h2>';
+  if (pending.length) {
+    h += '<div class="notice">登録の案内が届いています<span class="sub2">元請けさんから、あなたへの案内です</span></div>';
+    h += pending.map(function (ct) {
+      return '<button class="pick" data-invite="' + ct.id + '"><span class="n">' + esc(ct.name) + '</span>' +
+        '<span class="s">押すと、登録が始まります</span></button>';
+    }).join('');
+  } else {
+    h += '<div class="empty">登録の案内はまだ届いていません。元請けさんが協力業者さんを足すと、ここに出ます。</div>';
   }
-  h += S.contractors.map(function (ct) {
-    return '<button class="pick" data-me="' + ct.id + '"><span class="n">' + esc(ct.name) + '</span>' +
-      '<span class="s">使う人：' + esc(ct.person || '') + '　' + esc(ct.vehicle || '') + '</span></button>';
-  }).join('');
-  h += '<div class="note">試作のため、この端末では名前を選ぶだけで入れます。</div></div>';
+  h += '<h2 class="sec">登録が済んでいる方</h2>' +
+    '<div class="card" style="cursor:default;">' +
+    '<label class="fl" style="margin-top:0;">番号</label><input type="text" id="liId" inputmode="numeric" placeholder="例：101">' +
+    '<label class="fl">自分のパスワード</label><input type="password" id="liPw">' +
+    (entryErr ? '<div style="color:#a33b3b;font-weight:800;margin-top:10px;">' + esc(entryErr) + '</div>' : '') +
+    '<div style="margin-top:12px;"><button class="btn main" id="liGo">入る</button></div></div>';
+  h += '</div>';
   $('view-jobs').innerHTML = h;
-  var bs = $('view-jobs').querySelectorAll('[data-me]');
+  var bs = $('view-jobs').querySelectorAll('[data-invite]');
   for (var i = 0; i < bs.length; i++) bs[i].addEventListener('click', function () {
-    meId = this.getAttribute('data-me');
-    try { localStorage.setItem(MEKEY, meId); } catch (e) {}
-    render();
+    entryCtId = this.getAttribute('data-invite');
+    entryStep = 'invite'; entryErr = ''; render();
   });
+  $('liGo').addEventListener('click', function () {
+    var id = $('liId').value.trim(), pw = $('liPw').value;
+    if (!id || !pw) { entryErr = '番号とパスワードを入れてください。'; render(); return; }
+    entryErr = '';
+    CT.loginContractor(id, pw).then(function (res) {
+      if (res.ok) {
+        meId = res.contractor.id;
+        try { localStorage.setItem(MEKEY, meId); } catch (e) {}
+        entryStep = 'top'; render();
+      } else {
+        entryErr = res.reason === 'offline' ? '今は入れませんでした。少し待って、もう一度押してください。' : '番号かパスワードが違います。';
+        render();
+      }
+    });
+  });
+}
+function renderInvite() {
+  var ct = entryContractor();
+  if (!ct || ct.registered) { entryStep = 'top'; renderEntry(); return; }
+  var h = '<div class="scroll">' +
+    '<h2 class="sec">' + esc(ct.name) + 'さんの登録</h2>' +
+    '<div class="note" style="font-size:15.5px;margin-bottom:6px;">元請けさんから聞いた「合言葉」を入れてください。</div>' +
+    '<label class="fl">合言葉</label><input type="text" id="invPw">' +
+    (entryErr ? '<div style="color:#a33b3b;font-weight:800;margin-top:10px;">' + esc(entryErr) + '</div>' : '') +
+    '<div class="row" style="margin-top:14px;"><button class="btn main grow" id="invGo">次へ</button>' +
+    '<button class="btn" id="invBack">戻る</button></div></div>';
+  $('view-jobs').innerHTML = h;
+  $('invBack').addEventListener('click', function () { entryStep = 'top'; entryErr = ''; render(); });
+  $('invGo').addEventListener('click', function () {
+    var v = $('invPw').value.trim();
+    if (!v || v !== ct.password) { entryErr = '合言葉が違います。元請けさんに確かめてください。'; render(); return; }
+    entryErr = ''; entryStep = 'form'; render();
+  });
+}
+function renderRegForm() {
+  var ct = entryContractor();
+  if (!ct || ct.registered) { entryStep = 'top'; renderEntry(); return; }
+  var h = '<div class="scroll">' +
+    '<h2 class="sec">あなたの事を教えてください</h2>' +
+    '<div class="kv"><div class="k">業者さん</div><div class="v">' + esc(ct.name) + '</div></div>' +
+    '<label class="fl">使う人のお名前</label><input type="text" id="rgPerson" value="' + esc(ct.person || '') + '" placeholder="例：山田さん">' +
+    '<label class="fl">電話番号</label><input type="tel" id="rgPhone" value="' + esc(ct.phone || '') + '" placeholder="例：090-0000-0000">' +
+    '<label class="fl">自分のパスワード（4文字以上）</label><input type="password" id="rgPw">' +
+    '<div class="note" style="margin-top:4px;">次からは、このパスワードで入ります。元請けさんには見えません。</div>' +
+    (entryErr ? '<div style="color:#a33b3b;font-weight:800;margin-top:10px;">' + esc(entryErr) + '</div>' : '') +
+    '<div class="row" style="margin-top:14px;"><button class="btn main grow" id="rgGo" style="min-height:60px;">登録する</button>' +
+    '<button class="btn" id="rgBack">戻る</button></div></div>';
+  $('view-jobs').innerHTML = h;
+  $('rgBack').addEventListener('click', function () { entryStep = 'invite'; entryErr = ''; render(); });
+  $('rgGo').addEventListener('click', function () {
+    var person = $('rgPerson').value.trim();
+    var phone = $('rgPhone').value.trim();
+    var pw = $('rgPw').value;
+    if (!person) { entryErr = '使う人のお名前を入れてください。'; render(); return; }
+    if (!pw || pw.length < 4) { entryErr = 'パスワードは4文字以上にしてください。'; render(); return; }
+    entryErr = '';
+    var btn = $('rgGo'); btn.disabled = true; btn.textContent = '登録しています…';
+    CT.registerContractor({ loginId: ct.loginId, invite: ct.password, person: person, phone: phone, password: pw }).then(function (res) {
+      if (res.ok) {
+        meId = res.contractor.id;
+        try { localStorage.setItem(MEKEY, meId); } catch (e) {}
+        entryStep = 'done'; render();
+      } else if (res.reason === 'already') {
+        entryStep = 'top'; entryErr = 'もう登録が済んでいます。下の「登録が済んでいる方」から入ってください。'; render();
+      } else if (res.reason === 'bad-invite') {
+        entryStep = 'invite'; entryErr = '合言葉が違います。元請けさんに確かめてください。'; render();
+      } else {
+        entryErr = '今は登録できませんでした。少し待って、もう一度押してください。'; render();
+      }
+    });
+  });
+}
+function renderRegDone() {
+  $('view-jobs').classList.add('on');
+  $('view-plans').classList.remove('on');
+  var m = me();
+  var h = '<div class="scroll">' +
+    '<div class="notice">登録ができました<span class="sub2">元請けさんにも伝わりました</span></div>' +
+    '<div class="note" style="font-size:15.5px;">' + esc(m ? m.name : '') + 'さん、これから仕事が届くと、この画面に出ます。</div>' +
+    '<div style="margin-top:16px;"><button class="btn main big" id="doneGo">仕事の画面へ</button></div></div>';
+  $('view-jobs').innerHTML = h;
+  $('doneGo').addEventListener('click', function () { entryStep = 'top'; render(); });
 }
 
 /* ---------- 仕事の一覧 ---------- */
@@ -381,6 +480,14 @@ document.addEventListener('touchmove', function (e) {
   e.preventDefault();
 }, { passive: false });
 render();
+/* 元請けさんの端末での変更を取り込む（登録の案内・新しい仕事・状態の変化が、そのまま出る） */
+function renderFromRemote() {
+  var ae = document.activeElement;
+  if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) return; /* 入力中は描き直さない */
+  render();
+}
+CT.initSync(function () { renderFromRemote(); });
+CT.startAutoRefresh(renderFromRemote);
 </script>
 </body>
 </html>
