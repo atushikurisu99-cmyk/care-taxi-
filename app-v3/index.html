@@ -885,19 +885,9 @@ function renderKarte() {
 /* ---------- 協力業者さん ---------- */
 var CAN_OPTS = ['受診の送迎', '透析の送迎', '転院', '退院の送迎', '買い物の付き添い', '付き添い介助', '車椅子', 'リクライニング車椅子', 'ストレッチャー', '階段の介助', '夜間'];
 var contractorFormOpen = false;
-var issuedId = null;
 var newCanDo = [];
 function renderContractors() {
   var h = '<div class="scroll">';
-  if (issuedId) {
-    var ic = CT.contractor(issuedId);
-    if (ic) {
-      h += '<div class="issued"><div class="lab">' + esc(ic.name) + 'さんの、画面に入るための番号と合言葉</div>' +
-        '<div class="lab" style="margin-top:6px;">番号</div><div class="big">' + esc(ic.loginId) + '</div>' +
-        '<div class="lab">合言葉</div><div class="big">' + esc(ic.password) + '</div>' +
-        '<div style="font-size:14.5px;font-weight:700;">この2つを、業者さんに渡してください。</div></div>';
-    }
-  }
   h += '<div class="row" style="margin-bottom:12px;"><span class="grow" style="font-weight:800;">' + S.contractors.length + '件の協力業者さん</span>' +
     '<button class="btn main" id="ctAddBtn">＋ 協力業者さんを足す</button></div>';
   if (contractorFormOpen) {
@@ -910,23 +900,24 @@ function renderContractors() {
       CAN_OPTS.map(function (c) { return '<button class="opt' + (newCanDo.indexOf(c) >= 0 ? ' on' : '') + '" data-v="' + c + '">' + c + '</button>'; }).join('') + '</div>' +
       '<label class="fl">車検の期限</label><input type="date" id="ncInsp">' +
       '<label class="fl">保険の期限</label><input type="date" id="ncIns">' +
-      '<div style="margin-top:14px;"><button class="btn main" id="ncGo">登録して、番号と合言葉を出す</button></div></div>';
+      '<div style="margin-top:14px;"><button class="btn main" id="ncGo">登録する</button></div></div>';
   }
   h += S.contractors.map(function (ct) {
     return '<div class="card" style="cursor:default;">' +
-      '<div class="top"><span class="name">' + esc(ct.name) + '</span><span class="sub" style="margin:0;">使う人：' + esc(ct.person || '―') + '</span></div>' +
+      '<div class="top"><span class="name">' + esc(ct.name) + '</span>' +
+      (ct.kana ? '<span style="font-size:13.5px;color:#5c6f66;font-weight:700;">' + esc(ct.kana) + '</span>' : '') +
+      '<span class="sub" style="margin:0;">使う人：' + esc(ct.person || '―') + '</span></div>' +
       '<div class="kv"><div class="k">車両</div><div class="v">' + esc(ct.vehicle || '―') + '</div></div>' +
       '<div class="kv"><div class="k">できる事</div><div class="v">' + esc((ct.canDo || []).join('、') || '―') + '</div></div>' +
       '<div class="kv"><div class="k">車検の期限</div><div class="v">' + (ct.inspectionExpiry ? CT.fmtDate(ct.inspectionExpiry) : '―') + '</div></div>' +
       '<div class="kv"><div class="k">保険の期限</div><div class="v">' + (ct.insuranceExpiry ? CT.fmtDate(ct.insuranceExpiry) : '―') + '</div></div>' +
       '<div class="kv"><div class="k">電話番号</div><div class="v">' + esc(ct.phone || '―') + '</div></div>' +
-      '<div class="kv"><div class="k">登録の状態</div><div class="v">' + (ct.registered ? '登録が済んでいます' : 'まだ登録していません') + '</div></div>' +
-      '<div class="kv"><div class="k">番号と合言葉</div><div class="v">番号 ' + esc(ct.loginId) + '／合言葉 ' + esc(ct.password) + '</div></div></div>';
+      '<div class="kv"><div class="k">登録の状態</div><div class="v">' + (ct.registered ? '登録が済んでいます' : 'まだ登録していません') + '</div></div></div>';
   }).join('');
   if (!S.contractors.length && !contractorFormOpen) h += '<div class="empty">協力業者さんはまだいません。上のボタンから足せます。</div>';
   h += '</div>';
   $('view-contractors').innerHTML = h;
-  $('ctAddBtn').addEventListener('click', function () { contractorFormOpen = !contractorFormOpen; issuedId = null; renderContractors(); });
+  $('ctAddBtn').addEventListener('click', function () { contractorFormOpen = !contractorFormOpen; renderContractors(); });
   var canBox = $('ncCan');
   if (canBox) {
     var bs = canBox.querySelectorAll('.opt');
@@ -941,17 +932,15 @@ function renderContractors() {
     var name = $('ncName').value.trim(); if (!name) { $('ncName').focus(); return; }
     var maxNo = 100;
     S.contractors.forEach(function (c) { var n = parseInt(c.loginId, 10); if (n > maxNo) maxNo = n; });
-    var chars = 'abcdefghjkmnpqrstuvwxyz23456789';
-    var pw = ''; for (var i = 0; i < 8; i++) pw += chars.charAt(Math.floor(Math.random() * chars.length));
     var nc = {
       id: CT.newId('ct'), name: name, person: $('ncPerson').value.trim(),
       phone: $('ncPhone').value.trim(), vehicle: $('ncVehicle').value.trim(),
       canDo: newCanDo.slice(), inspectionExpiry: $('ncInsp').value || '',
       insuranceExpiry: $('ncIns').value || '',
-      loginId: String(maxNo + 1), password: pw, registered: false
+      loginId: String(maxNo + 1), kana: '', registered: false
     };
     S.contractors.push(nc); CT.save();
-    newCanDo = []; contractorFormOpen = false; issuedId = nc.id;
+    newCanDo = []; contractorFormOpen = false;
     renderContractors();
   });
 }

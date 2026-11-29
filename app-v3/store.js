@@ -224,7 +224,7 @@
       });
     }
   }
-  /* 協力業者さんの登録：番号＋合言葉をサーバーで照合し、本人の情報を書き込む。
+  /* 協力業者さんの登録：デモ段階では照合なしで、本人の情報を書き込む。
      成功したら、登録済みの状態を取り込み直してから返す。 */
   function registerContractor(payload) {
     return apiFetch('/register', 'POST', payload).then(function (res) {

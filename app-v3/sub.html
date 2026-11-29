@@ -178,14 +178,13 @@ function renderHead() {
 }
 
 /* ---------- 入口（登録の案内・登録・入り直し） ---------- */
-var entryStep = 'top'; /* top → invite（合言葉）→ form（自分の情報）→ done（完了） */
+var entryStep = 'top'; /* top → form（名前の確認）→ done（完了） */
 var entryCtId = null;
 var entryErr = '';
 function entryContractor() { return entryCtId ? CT.contractor(entryCtId) : null; }
 function renderEntry() {
   $('view-jobs').classList.add('on');
   $('view-plans').classList.remove('on');
-  if (entryStep === 'invite') return renderInvite();
   if (entryStep === 'form') return renderRegForm();
   if (entryStep === 'done') return renderRegDone();
   var pending = S.contractors.filter(function (ct) { return !ct.registered; });
@@ -200,85 +199,42 @@ function renderEntry() {
   } else {
     h += '<div class="empty">登録の案内はまだ届いていません。元請けさんが協力業者さんを足すと、ここに出ます。</div>';
   }
-  h += '<h2 class="sec">登録が済んでいる方</h2>' +
-    '<div class="card" style="cursor:default;">' +
-    '<label class="fl" style="margin-top:0;">番号</label><input type="text" id="liId" inputmode="numeric" placeholder="例：101">' +
-    '<label class="fl">自分のパスワード</label><input type="password" id="liPw">' +
-    (entryErr ? '<div style="color:#a33b3b;font-weight:800;margin-top:10px;">' + esc(entryErr) + '</div>' : '') +
-    '<div style="margin-top:12px;"><button class="btn main" id="liGo">入る</button></div></div>';
+  if (entryErr) h += '<div style="color:#a33b3b;font-weight:800;margin-top:10px;">' + esc(entryErr) + '</div>';
   h += '</div>';
   $('view-jobs').innerHTML = h;
   var bs = $('view-jobs').querySelectorAll('[data-invite]');
   for (var i = 0; i < bs.length; i++) bs[i].addEventListener('click', function () {
     entryCtId = this.getAttribute('data-invite');
-    entryStep = 'invite'; entryErr = ''; render();
-  });
-  $('liGo').addEventListener('click', function () {
-    var id = $('liId').value.trim(), pw = $('liPw').value;
-    if (!id || !pw) { entryErr = '番号とパスワードを入れてください。'; render(); return; }
-    entryErr = '';
-    CT.loginContractor(id, pw).then(function (res) {
-      if (res.ok) {
-        meId = res.contractor.id;
-        try { localStorage.setItem(MEKEY, meId); } catch (e) {}
-        entryStep = 'top'; render();
-      } else {
-        entryErr = res.reason === 'offline' ? '今は入れませんでした。少し待って、もう一度押してください。' : '番号かパスワードが違います。';
-        render();
-      }
-    });
-  });
-}
-function renderInvite() {
-  var ct = entryContractor();
-  if (!ct || ct.registered) { entryStep = 'top'; renderEntry(); return; }
-  var h = '<div class="scroll">' +
-    '<h2 class="sec">' + esc(ct.name) + 'さんの登録</h2>' +
-    '<div class="note" style="font-size:15.5px;margin-bottom:6px;">元請けさんから聞いた「合言葉」を入れてください。</div>' +
-    '<label class="fl">合言葉</label><input type="text" id="invPw">' +
-    (entryErr ? '<div style="color:#a33b3b;font-weight:800;margin-top:10px;">' + esc(entryErr) + '</div>' : '') +
-    '<div class="row" style="margin-top:14px;"><button class="btn main grow" id="invGo">次へ</button>' +
-    '<button class="btn" id="invBack">戻る</button></div></div>';
-  $('view-jobs').innerHTML = h;
-  $('invBack').addEventListener('click', function () { entryStep = 'top'; entryErr = ''; render(); });
-  $('invGo').addEventListener('click', function () {
-    var v = $('invPw').value.trim();
-    if (!v || v !== ct.password) { entryErr = '合言葉が違います。元請けさんに確かめてください。'; render(); return; }
-    entryErr = ''; entryStep = 'form'; render();
+    entryStep = 'form'; entryErr = ''; render();
   });
 }
 function renderRegForm() {
   var ct = entryContractor();
   if (!ct || ct.registered) { entryStep = 'top'; renderEntry(); return; }
   var h = '<div class="scroll">' +
-    '<h2 class="sec">あなたの事を教えてください</h2>' +
+    '<h2 class="sec">' + esc(ct.name) + 'さんの登録</h2>' +
+    '<div class="note" style="font-size:15.5px;margin-bottom:6px;">お名前を確認してください。</div>' +
     '<div class="kv"><div class="k">業者さん</div><div class="v">' + esc(ct.name) + '</div></div>' +
-    '<label class="fl">使う人のお名前</label><input type="text" id="rgPerson" value="' + esc(ct.person || '') + '" placeholder="例：山田さん">' +
-    '<label class="fl">電話番号</label><input type="tel" id="rgPhone" value="' + esc(ct.phone || '') + '" placeholder="例：090-0000-0000">' +
-    '<label class="fl">自分のパスワード（4文字以上）</label><input type="password" id="rgPw">' +
-    '<div class="note" style="margin-top:4px;">次からは、このパスワードで入ります。元請けさんには見えません。</div>' +
+    '<label class="fl">名前の読み仮名（フリガナ）</label><input type="text" id="rgKana" value="' + esc(ct.kana || '') + '" placeholder="例：さいとう">' +
+    '<label class="fl">電話番号（入れなくても大丈夫です）</label><input type="tel" id="rgPhone" value="' + esc(ct.phone || '') + '" placeholder="例：090-0000-0000">' +
     (entryErr ? '<div style="color:#a33b3b;font-weight:800;margin-top:10px;">' + esc(entryErr) + '</div>' : '') +
     '<div class="row" style="margin-top:14px;"><button class="btn main grow" id="rgGo" style="min-height:60px;">登録する</button>' +
     '<button class="btn" id="rgBack">戻る</button></div></div>';
   $('view-jobs').innerHTML = h;
-  $('rgBack').addEventListener('click', function () { entryStep = 'invite'; entryErr = ''; render(); });
+  $('rgBack').addEventListener('click', function () { entryStep = 'top'; entryErr = ''; render(); });
   $('rgGo').addEventListener('click', function () {
-    var person = $('rgPerson').value.trim();
+    var kana = $('rgKana').value.trim();
     var phone = $('rgPhone').value.trim();
-    var pw = $('rgPw').value;
-    if (!person) { entryErr = '使う人のお名前を入れてください。'; render(); return; }
-    if (!pw || pw.length < 4) { entryErr = 'パスワードは4文字以上にしてください。'; render(); return; }
+    if (!kana) { entryErr = '読み仮名を入れてください。'; render(); return; }
     entryErr = '';
     var btn = $('rgGo'); btn.disabled = true; btn.textContent = '登録しています…';
-    CT.registerContractor({ loginId: ct.loginId, invite: ct.password, person: person, phone: phone, password: pw }).then(function (res) {
+    CT.registerContractor({ loginId: ct.loginId, person: ct.person || ct.name, kana: kana, phone: phone }).then(function (res) {
       if (res.ok) {
         meId = res.contractor.id;
         try { localStorage.setItem(MEKEY, meId); } catch (e) {}
         entryStep = 'done'; render();
       } else if (res.reason === 'already') {
-        entryStep = 'top'; entryErr = 'もう登録が済んでいます。下の「登録が済んでいる方」から入ってください。'; render();
-      } else if (res.reason === 'bad-invite') {
-        entryStep = 'invite'; entryErr = '合言葉が違います。元請けさんに確かめてください。'; render();
+        entryStep = 'top'; entryErr = 'もう登録が済んでいます。'; render();
       } else {
         entryErr = '今は登録できませんでした。少し待って、もう一度押してください。'; render();
       }
