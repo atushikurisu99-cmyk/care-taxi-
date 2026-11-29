@@ -2,7 +2,8 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<script>document.addEventListener("gesturestart",function(e){if(e.target&&e.target.closest&&e.target.closest(".smap"))return;e.preventDefault();},{passive:false});</script>
 <title>介護タクシー（元請け）試作品 v1</title>
 <style>
 :root{
@@ -15,6 +16,7 @@
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
 /* スクロール禁止：画面は常に1画面に収める */
 html,body{margin:0; padding:0; height:100dvh; overflow:hidden; overscroll-behavior:none;}
+html{touch-action:manipulation;}
 body{font-family:-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif; background:var(--bg); color:var(--ink); font-size:17px; display:flex; flex-direction:column;}
 button{font-family:inherit; cursor:pointer;}
 input,textarea{font-family:inherit;}
@@ -26,11 +28,11 @@ header .hclock{font-size:19px; opacity:.9;}
 .syncchip.conf{background:#fdf0d5; color:#8a5f06; border-color:#ecd29a;}
 header .spacer{flex:1;}
 #btn-entry{background:var(--green); color:#fff; border:none; border-radius:12px; font-size:20px; font-weight:700; padding:11px 24px; min-height:50px;}
-nav.tabs{display:flex; gap:8px; padding:8px 16px 0; flex:0 0 auto;}
+nav.tabs{display:flex; gap:8px; padding:8px 16px 0; flex:0 0 auto; flex-wrap:wrap;}
 nav.tabs button{flex:0 0 auto; border:1px solid var(--line); background:#fff; border-radius:10px; font-size:17px; padding:8px 20px; min-height:44px;}
 nav.tabs button.on{background:var(--blue); color:#fff; border-color:var(--blue); font-weight:700;}
 main{padding:10px 16px; max-width:1240px; width:100%; margin:0 auto; flex:1; min-height:0; display:flex; flex-direction:column;}
-main>section{flex:1; min-height:0; display:flex; flex-direction:column;}
+main>section{flex:1; min-height:0; min-width:0; display:flex; flex-direction:column;}
 .banner{background:var(--amber-bg); border:1.5px solid #e3cf7a; border-radius:11px; padding:7px 14px; margin-bottom:9px; font-size:16px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;}
 .banner .tag{background:#e9a13b; color:#fff; font-weight:700; border-radius:8px; padding:2px 11px; font-size:14px;}
 .modebar{display:flex; align-items:center; gap:10px; margin-bottom:9px; flex-wrap:wrap;}
@@ -282,8 +284,8 @@ table.hist td{padding:2px 4px; border-bottom:1px solid #e4edf1;}
 .logininfo{font-family:ui-monospace,Menlo,monospace; font-weight:800; font-size:16.5px;}
 .self-block{max-width:840px; width:100%; color:#47606e; font-size:14px; line-height:1.55; border-top:1px solid var(--line); padding-top:10px; margin-top:4px;}
 .modal-card .lb{color:#7b8f9a; font-size:14px; margin-top:9px;}
-footer{padding:7px 16px; color:#7b8f9a; font-size:12.5px; max-width:1240px; width:100%; margin:0 auto; display:flex; align-items:center; gap:14px; flex:0 0 auto;}
-footer .note{flex:1; line-height:1.45;}
+footer{padding:7px 16px; color:#7b8f9a; font-size:12.5px; max-width:1240px; width:100%; margin:0 auto; display:flex; align-items:center; gap:14px; flex:0 0 auto; flex-wrap:wrap;}
+footer .note{flex:1; min-width:0; line-height:1.45;}
 footer .btn{min-height:30px; padding:5px 12px; font-size:13px;}
 .linkrow{display:flex; gap:14px; flex-wrap:wrap;}
 .linkrow a{color:var(--blue-dark); font-weight:700; font-size:13px; white-space:nowrap;}

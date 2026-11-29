@@ -2,7 +2,8 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<script>document.addEventListener("gesturestart",function(e){if(e.target&&e.target.closest&&e.target.closest(".smap"))return;e.preventDefault();},{passive:false});</script>
 <title>下請けアプリ（協力業者用）試作品 v1</title>
 <style>
 :root{
@@ -13,6 +14,7 @@
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
 /* スクロール禁止：画面は常に1画面に収める */
 html,body{margin:0; padding:0; height:100dvh; overflow:hidden; overscroll-behavior:none;}
+html{touch-action:manipulation;}
 body{font-family:-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif; background:var(--bg); color:var(--ink); font-size:17px; display:flex; flex-direction:column;}
 button{font-family:inherit; cursor:pointer;}
 input{font-family:inherit;}
