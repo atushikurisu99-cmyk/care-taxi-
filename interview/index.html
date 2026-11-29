@@ -101,7 +101,7 @@
 
 <div id="progressBar">
   <div class="pTitle">お仕事の進め方についてのアンケート</div>
-  <div id="progressText">全35問・あと35問です</div>
+  <div id="progressText">全43問・あと43問です</div>
   <div id="progressTrack"><div id="progressFill"></div></div>
 </div>
 
@@ -188,7 +188,24 @@ var SECTIONS = [
       options: ["全部","これからの分だけ","決めていない"],
       freeText: true, freePlaceholder: "書き足したい事があればお書きください" }
   ]},
-  { title: "3．請求の形について", questions: [
+  { title: "3．仕事の内容について", questions: [
+    { id: "q3c_kind", type: "multi",
+      text: "依頼している仕事は、どんな内容が多いですか。",
+      hint: "当てはまるものを全部選んでください。",
+      options: ["受診や通院の送迎","透析の送迎","転院（病院から病院へ）","退院の送迎","買い物などの外出の付き添い","その他"],
+      freeText: true, freePlaceholder: "書き足したい事があればお書きください" },
+    { id: "q3c_condition", type: "multi",
+      text: "患者さんの状態は、どんな方が多いですか。",
+      hint: "当てはまるものを全部選んでください。",
+      options: ["車椅子の方","リクライニング車椅子の方","ストレッチャーが必要な方","歩行器や杖を使う方","歩く事はできるが介助が要る方","認知症の方","酸素など医療の機器を付けている方","その他"],
+      freeText: true, freePlaceholder: "書き足したい事があればお書きください" },
+    { id: "q3c_equipment", type: "multi",
+      text: "仕事で使う資機材は、どんな物がありますか。",
+      hint: "当てはまるものを全部選んでください。",
+      options: ["ストレッチャー","リクライニング車椅子","車椅子","スロープやリフトの付いた車両","酸素ボンベ","その他"],
+      freeText: true, freePlaceholder: "書き足したい事があればお書きください" }
+  ]},
+  { title: "4．請求の形について", questions: [
     { id: "q3_price", type: "single",
       text: "料金は、どのように決めていますか。",
       options: ["距離で計算","時間で計算","決まった額","組み合わせ"],
@@ -223,7 +240,7 @@ var SECTIONS = [
       options: ["現金の時","施設から言われた時","本人に求められた時","ほとんどない"],
       freeText: true, freePlaceholder: "書き足したい事があればお書きください" }
   ]},
-  { title: "4．協力業者さんとの連絡について", questions: [
+  { title: "5．協力業者さんとの連絡について", questions: [
     { id: "q4_line", type: "multi",
       text: "グループLINEでは、患者さんの情報をどこまで出していますか。",
       hint: "当てはまるものを全部選んでください。",
@@ -247,11 +264,16 @@ var SECTIONS = [
       hint: "当てはまるものを全部選んでください。",
       options: ["体の状態の変化","次回の注意点","家族からの伝言","特にない"],
       exclusive: ["特にない"],
-      freeText: true, freePlaceholder: "その他、聞きたい事があればお書きください" }
+      freeText: true, freePlaceholder: "その他、聞きたい事があればお書きください" },
+    { id: "q5c_contact", type: "multi",
+      text: "協力業者さんとの間で、どんな連絡を取り合う事が多いですか。",
+      hint: "当てはまるものを全部選んでください。",
+      options: ["新しい仕事の依頼","日時や行き先の変更","取り消し","着いた事や終わった事の知らせ","患者さんの注意点の伝達","その他"],
+      freeText: true, freePlaceholder: "書き足したい事があればお書きください" }
   ]},
-  { title: "5．仕事をお願いする時について", questions: [
+  { title: "6．仕事を依頼する時について", questions: [
     { id: "q5_rule", type: "single",
-      text: "協力業者さんへ仕事をお願いする順番は、どうやって決めていますか。",
+      text: "協力業者さんへ仕事を依頼する順番は、どうやって決めていますか。",
       options: ["近い業者さんから","得意な分野で","順番に","患者さんとの相性で"],
       freeText: true, freePlaceholder: "書き足したい事があればお書きください" },
     { id: "q5_ability", type: "multi",
@@ -264,11 +286,11 @@ var SECTIONS = [
       options: ["ある","ない"],
       freeText: true, freePlaceholder: "書き足したい事があればお書きください" },
     { id: "q5_noreply", type: "single",
-      text: "お願いした業者さんと連絡がつかない時は、どうしていますか。",
-      options: ["次の業者さんへお願いする","自分が行く","時間を置いてかけ直す"],
+      text: "依頼した業者さんと連絡がつかない時は、どうしていますか。",
+      options: ["次の業者さんへ依頼する","自分が行く","時間を置いてかけ直す"],
       freeText: true, freePlaceholder: "書き足したい事があればお書きください" },
     { id: "q5_interval", type: "single",
-      text: "仕事をお願いする時、前の仕事との間に、どれくらい余裕があると安心ですか。",
+      text: "仕事を依頼する時、前の仕事との間に、どれくらい余裕があると安心ですか。",
       options: ["30分くらい","1時間くらい","行き先によって変わる"],
       freeText: true, freePlaceholder: "書き足したい事があればお書きください" },
     { id: "q5_facility", type: "text",
@@ -278,9 +300,23 @@ var SECTIONS = [
     { id: "q5_emergency", type: "single",
       text: "急な仕事や緊急の時の連絡は、どうしていますか。",
       options: ["電話","グループLINE","決まっていない"],
+      freeText: true, freePlaceholder: "書き足したい事があればお書きください" },
+    { id: "q5x_know", type: "multi",
+      text: "協力業者さんに依頼した仕事について、知りたい事は何ですか。",
+      hint: "当てはまるものを全部選んでください。",
+      options: ["着いたかどうか","終わったかどうか","遅れていないか","患者さんの様子","その他"],
+      freeText: true, freePlaceholder: "書き足したい事があればお書きください" },
+    { id: "q5x_worry", type: "multi",
+      text: "協力業者さんに仕事を依頼する時、不安に思う事は何ですか。",
+      hint: "当てはまるものを全部選んでください。",
+      options: ["来てくれるかどうか","時間に間に合うかどうか","患者さんへの対応","事故やトラブルが起きないか","その他"],
+      freeText: true, freePlaceholder: "書き足したい事があればお書きください" },
+    { id: "q5x_docs", type: "single",
+      text: "協力業者さんの車検証や保険の事を、把握していますか。",
+      options: ["把握している","一部の方だけ把握している","把握していない"],
       freeText: true, freePlaceholder: "書き足したい事があればお書きください" }
   ]},
-  { title: "6．規模と、使う道具について", questions: [
+  { title: "7．規模と、使う道具について", questions: [
     { id: "q6_patients", type: "single",
       text: "患者さんは、全体で何名ほどいらっしゃいますか。",
       options: ["〜20名","21〜50名","51〜100名","100名以上"],
