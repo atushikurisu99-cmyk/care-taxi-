@@ -40,7 +40,12 @@
     if (n === null || n === undefined || n === '') return '';
     return Number(n).toLocaleString('ja-JP') + '円';
   }
-  function timeToMin(t) { if (!t) return 0; var p = t.split(':'); return (+p[0]) * 60 + (+p[1]); }
+  function timeToMin(t) {
+    if (!t) return 0;
+    var p = String(t).split(':');
+    if (isNaN(+p[0])) return 9999; /* 「未定」など時刻が決まっていない物は、その日の最後に並べる */
+    return (+p[0]) * 60 + (+p[1] || 0);
+  }
   function overlap(aStart, aDur, bStart, bDur) {
     var a0 = timeToMin(aStart), a1 = a0 + (aDur || 60);
     var b0 = timeToMin(bStart), b1 = b0 + (bDur || 60);

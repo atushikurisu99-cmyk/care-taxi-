@@ -432,6 +432,7 @@ function openResDetail(id) {
     (progressText(r) ? '<span class="chip st-doing">' + progressText(r) + '</span>' : '') + '</div>';
   if (p && p.caution) h += '<div class="caution"><span class="ct">気をつける事</span>' + esc(p.caution) + '</div>';
   h += '<div class="kv"><div class="k">患者さん</div><div class="v">' + esc(p ? p.name : '') + 'さん</div></div>';
+  if (r.timeNote) h += '<div class="kv"><div class="k">時刻</div><div class="v">' + esc(r.timeNote) + '</div></div>';
   h += '<div class="kv"><div class="k">仕事</div><div class="v">' + esc(r.jobType) + '</div></div>';
   h += '<div class="kv"><div class="k">迎え場所</div><div class="v">' + esc(r.fromPlace) + '</div></div>';
   h += '<div class="kv"><div class="k">行き先</div><div class="v">' + esc(r.toPlace) + '</div></div>';
@@ -446,6 +447,22 @@ function openResDetail(id) {
 
   h += '<div id="resAction" style="margin-top:16px;"></div>';
 
+  if (r.stage !== 'cancelled') {
+    h += '<h2 class="sec">帰りの仕事</h2><div id="retBox">' +
+      '<button class="btn" id="retAddBtn">帰りを追加</button>' +
+      '<div class="note" style="margin-top:6px;">この仕事の帰り（迎え場所と行き先が反対の仕事）を作ります。時刻は未定のままでも作れます。</div></div>';
+  }
+
+  var insts = r.instructions || [];
+  h += '<h2 class="sec">指示</h2>' +
+    (insts.length ? insts.map(function (x) {
+      return '<div style="padding:7px 0;border-bottom:1px solid #e3ebe6;"><div style="font-size:17px;font-weight:700;">' + esc(x.text) + '</div>' +
+        '<div class="note">' + esc(x.at) + '</div></div>';
+    }).join('') : '<div class="empty">指示はまだありません。</div>') +
+    '<div class="row" style="margin-top:10px;"><input type="text" id="instText" placeholder="例：帰りは診察が終わり次第です" style="flex:1;">' +
+    '<button class="btn main" id="instSend">指示を送る</button></div>' +
+    '<div class="note" style="margin-top:6px;">この仕事を受ける業者さんに、そのまま伝わります。</div>';
+
   if (r.stage !== 'done' && r.stage !== 'cancelled') {
     h += '<h2 class="sec">日時を変える</h2><div class="row">' +
       '<input type="date" id="chgDate" value="' + r.date + '" style="flex:1;">' +
@@ -459,6 +476,59 @@ function openResDetail(id) {
   }
   openSheet('予約の内容', h);
   renderResAction(r);
+  var rb = $('retAddBtn');
+  if (rb) rb.addEventListener('click', function () {
+    var box = $('retBox');
+    var sameCt = (r.contractorId && r.contractorId !== 'self') ? CT.contractor(r.contractorId) : null;
+    box.innerHTML =
+      '<div class="note" style="font-size:15px;margin-bottom:8px;">帰りの時刻が決まっていれば入れてください。空のまま作ると、時刻は「未定」になります。</div>' +
+      '<div class="row"><input type="time" id="retTime" style="flex:1;"><button class="btn main" id="retMake">帰りを作る</button></div>' +
+      (sameCt ? '<div style="margin-top:10px;"><button class="btn main" id="retMakeReq" style="width:100%;">帰りを作って、' + esc(sameCt.name) + 'さんに依頼する</button></div>' : '') +
+      '<div style="margin-top:10px;"><button class="btn" id="retCancel">やめる</button></div>';
+    $('retCancel').addEventListener('click', function () { openResDetail(r.id); });
+    var make = function (reqTo) {
+      var t = $('retTime').value;
+      var base = r.jobType.replace(/（行き）|（帰り）/g, '');
+      var nr = {
+        id: CT.newId('rv'), patientId: r.patientId, date: r.date,
+        time: t || '未定', durationMin: r.durationMin,
+        jobType: base + '（帰り）', fromPlace: r.toPlace, toPlace: r.fromPlace,
+        conditions: (r.conditions || []).slice(), equipment: (r.equipment || []).slice(),
+        attendant: r.attendant || '',
+        amount: r.amount, payPattern: r.payPattern, billToId: r.billToId || null,
+        contractorId: null, stage: 'unrequested', progress: '', handoverNote: '',
+        breakdown: r.breakdown || '',
+        timeNote: t ? '' : '時刻は未定です。終わり次第、連絡が来ます。',
+        returnOf: r.id, instructions: [],
+        history: [{ at: CT.today(), text: '行きの仕事から、帰りを追加しました' }]
+      };
+      S.reservations.push(nr);
+      CT.logHistory(r, '帰りの仕事を追加しました');
+      if (reqTo) {
+        nr.contractorId = reqTo.id;
+        CT.setStage(nr, 'waiting', reqTo.name + 'さんに依頼しました');
+      } else {
+        CT.save();
+      }
+      closeSheet(); render();
+      openResDetail(nr.id);
+    };
+    $('retMake').addEventListener('click', function () { make(null); });
+    var mr = $('retMakeReq');
+    if (mr) mr.addEventListener('click', function () { make(sameCt); });
+  });
+  var isb = $('instSend');
+  if (isb) isb.addEventListener('click', function () {
+    var txt = $('instText').value.trim();
+    if (!txt) return;
+    var now = new Date();
+    var hm = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
+    r.instructions = r.instructions || [];
+    r.instructions.push({ at: CT.fmtDate(CT.today()) + ' ' + hm, text: txt });
+    CT.logHistory(r, '指示を送りました：' + txt);
+    CT.save();
+    openResDetail(r.id);
+  });
   var cb = $('cancelBtn');
   if (cb) cb.addEventListener('click', function () {
     if (this.getAttribute('data-confirm')) {
@@ -768,6 +838,7 @@ function renderKarte() {
     '<span class="note">' + esc(p.furigana || '') + '</span></div>';
   if (p.caution) h += '<div class="caution"><span class="ct">気をつける事</span>' + esc(p.caution) + '</div>';
   h += acc('基本の事',
+    '<div class="kv"><div class="k">生年月日</div><div class="v">' + esc(p.birth ? p.birth.replace(/^(\d+)-0?(\d+)-0?(\d+)$/, '$1年$2月$3日') : '―') + '</div></div>' +
     '<div class="kv"><div class="k">電話番号</div><div class="v">' + esc(p.phone || '―') + '</div></div>' +
     '<div class="kv"><div class="k">住所</div><div class="v">' + esc(p.address || '―') + '</div></div>', true);
   h += acc('状態と介助',
@@ -795,7 +866,8 @@ function renderKarte() {
       rows.map(function (r) {
         return '<div class="hrow"><span>' + CT.fmtDateShort(r.date) + ' ' + esc(r.time) + '</span>' +
           '<span class="grow">' + esc(r.jobType) + '　' + esc(r.fromPlace) + ' → ' + esc(r.toPlace) + '</span>' +
-          '<span>' + CT.fmtMoney(r.amount) + '</span></div>';
+          '<span>' + CT.fmtMoney(r.amount) + '</span></div>' +
+          (r.breakdown ? '<div style="font-size:13.5px;color:#5c6f66;padding:0 0 6px 4px;">内訳：' + esc(r.breakdown) + '</div>' : '');
       }).join('');
   }).join('') : '<div class="empty">終わった仕事はまだありません。</div>';
   h += acc('搬送の履歴', histHtml);

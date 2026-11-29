@@ -91,6 +91,12 @@
   }
   textarea { min-height: 96px; line-height: 1.5; }
   .note { font-size: 14px; color: #7a8a82; line-height: 1.6; }
+  .notice {
+    background: #fff3a6; border: 3px solid #d8c400; border-radius: 14px;
+    padding: 14px; margin-bottom: 12px; font-size: 20px; font-weight: 900;
+    color: #6d5c00; text-align: center; line-height: 1.5;
+  }
+  .notice .sub2 { display: block; font-size: 15px; font-weight: 800; margin-top: 2px; }
   .planrow {
     display: flex; gap: 10px; align-items: center; background: #fff; border: 2px solid #d7e2dc;
     border-radius: 12px; padding: 12px 14px; margin-bottom: 8px;
@@ -200,6 +206,7 @@ function jobCard(r, withButtons) {
     '<span class="name">' + esc(p ? p.name : '') + 'さん</span><span class="grow"></span>' + chip(r.stage) + '</div>' +
     '<div class="sub">' + esc(r.jobType) + '　' + esc(r.fromPlace) + ' → ' + esc(r.toPlace) + '</div>';
   if (r.payPattern === 'collect') h += '<div class="sub" style="font-weight:800;color:#7a5410;">現地で ' + CT.fmtMoney(r.amount) + ' を集める仕事です</div>';
+  if (r.instructions && r.instructions.length) h += '<div class="sub" style="font-weight:800;color:#123f7b;">指示が ' + r.instructions.length + ' 件あります</div>';
   if (withButtons) {
     h += '<div class="row" style="margin-top:10px;">' +
       '<button class="btn main grow" data-accept="' + r.id + '">受けます</button>' +
@@ -234,6 +241,7 @@ function renderJobs() {
   var done = myJobs(['done']).reverse().slice(0, 10);
   var h = '<div class="scroll">';
   if (waiting.length) {
+    h += '<div class="notice">新しい仕事が届きました（' + waiting.length + '件）<span class="sub2">下の仕事の「受けます」を押してください</span></div>';
     h += '<h2 class="sec">新しく届いた依頼</h2>';
     h += waiting.map(function (r) { return jobCard(r, true); }).join('');
   }
@@ -257,7 +265,12 @@ function renderDetail() {
   h += '<div class="row" style="margin-bottom:12px;"><button class="btn" id="dBack">← 仕事の一覧へ</button>' +
     '<span style="font-size:21px;font-weight:900;">' + CT.fmtDate(r.date) + ' ' + esc(r.time) + '</span>' + chip(r.stage) + '</div>';
   if (p && p.caution) h += '<div class="caution"><span class="ct">気をつける事</span>' + esc(p.caution) + '</div>';
+  if (r.instructions && r.instructions.length) {
+    h += '<div class="caution" style="background:#eef6ff;border-color:#7aa7d9;"><span class="ct" style="color:#123f7b;">指示</span>' +
+      r.instructions.map(function (x) { return '<div>' + esc(x.text) + '</div>'; }).join('') + '</div>';
+  }
   h += '<div class="kv"><div class="k">患者さん</div><div class="v">' + esc(p ? p.name : '') + 'さん</div></div>';
+  if (r.timeNote) h += '<div class="kv"><div class="k">時刻</div><div class="v">' + esc(r.timeNote) + '</div></div>';
   h += '<div class="kv"><div class="k">仕事</div><div class="v">' + esc(r.jobType) + '</div></div>';
   h += '<div class="kv"><div class="k">迎え場所</div><div class="v">' + esc(r.fromPlace) + '</div></div>';
   h += '<div class="kv"><div class="k">行き先</div><div class="v">' + esc(r.toPlace) + '</div></div>';
