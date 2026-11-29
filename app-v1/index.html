@@ -237,7 +237,7 @@ footer .btn{min-height:30px; padding:5px 12px; font-size:13px;}
 
   <!-- 協力業者の管理 -->
   <section id="view-vendors" style="display:none">
-    <p style="color:#47606e; margin-top:0; margin-bottom:8px; line-height:1.5; font-size:14.5px;">協力業者さんごとに、ログイン用のアカウントを発行・停止できます。振り分けはこのアカウントに紐付き、停止したアカウントはログインできず、振り分け先にも出ません。下請けアプリへは、アカウントごとのパスワードでログインします（パスワードは発行の時に決めます。試作品のため、この画面に表示しています）。振り分け通知はLINE公式アカウントから送る形が本線で、ここでは友だち追加の状態（連携済み／未追加）を管理します。※試作品では状態の記録だけで、送信は次の段階です。</p>
+    <p style="color:#47606e; margin-top:0; margin-bottom:8px; line-height:1.5; font-size:14.5px;">協力業者さんごとに、ログイン用のアカウントを発行・停止できます。振り分けはこのアカウントに紐付き、停止したアカウントはログインできず、振り分け先にも出ません。下請けアプリへは、アカウントごとのパスワードでログインします（パスワードは発行の時に決めます。試作品のため、この画面に表示しています）。振り分け通知はLINE公式アカウントから送る形が本線で、ここでは友だち追加の状態（連携済み／未追加）を管理します。※試作品では状態の記録だけで、送信は次の段階です。協力業者さんが増えたら、一番下の「協力業者を追加」から足してください。</p>
     <div id="vendor-list"></div>
   </section>
 
@@ -651,7 +651,22 @@ function renderVendors() {
       '<input type="text" placeholder="ログインID" id="iss-login-' + v.id + '" size="12">' +
       '<input type="text" placeholder="初期パスワード" id="iss-pass-' + v.id + '" size="12">' +
       '<button type="button" class="btn blue iss-btn" data-vendor="' + v.id + '">アカウントを発行</button></div></div>';
-  }).join('');
+  }).join('') +
+  /* 協力業者の追加（初期状態は自社だけ。増えたらここから足す） */
+  '<div class="vcard"><h3>協力業者を追加</h3><div class="vtel">新しい協力業者さんを登録します。登録したら、その業者のカードからアカウントを発行してください。</div>' +
+  '<div class="issue-form"><input type="text" placeholder="表示名（例：あおば）" id="nv-name" size="12">' +
+  '<input type="text" placeholder="正式な名前（例：あおば交通）" id="nv-full" size="16">' +
+  '<input type="text" placeholder="電話番号" id="nv-tel" size="12">' +
+  '<button type="button" class="btn blue" id="nv-add">業者を追加</button></div></div>';
+  $('nv-add').addEventListener('click', function () {
+    var name = $('nv-name').value.trim();
+    var full = $('nv-full').value.trim();
+    var tel = $('nv-tel').value.trim();
+    if (!full && !name) { alert('業者の名前を入れてください'); return; }
+    var id = 'v' + Date.now().toString(36);
+    state.vendors.push({ id: id, name: name || full, full: full || name, tel: tel });
+    saveState(state); renderVendors();
+  });
   document.querySelectorAll('.acct-toggle').forEach(function (btn) {
     btn.addEventListener('click', function () {
       var a = accountOf(state, btn.getAttribute('data-acct'));
