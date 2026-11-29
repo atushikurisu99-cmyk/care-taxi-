@@ -217,6 +217,7 @@ function vendorOf(state, vendorId) { return state.vendors.filter(function (v) { 
 function accountOf(state, accountId) { return state.accounts.filter(function (a) { return a.id === accountId; })[0] || null; }
 function patientOf(state, patientId) { return state.patients.filter(function (p) { return p.id === patientId; })[0] || null; }
 function assignLabel(state, b) {
+  if (b.accountId === 'self') return '自社'; /* 自社担当：アカウントへの振り分けではなく、元請け自身が担当する扱い */
   if (!b.accountId) return '未定';
   var a = accountOf(state, b.accountId); if (!a) return '未定';
   var v = vendorOf(state, a.vendorId);
@@ -234,13 +235,15 @@ function tendency(p) {
   var routeCount = {};
   h.forEach(function (e) { var k = e.from + '→' + e.to; routeCount[k] = (routeCount[k] || 0) + 1; });
   var routeList = Object.keys(routeCount).sort(function (a, b) { return routeCount[b] - routeCount[a]; });
+  /* 履歴も定番（pattern）も無い新規患者でも壊れないよう、leg の無いケースをガードする */
+  var leg0 = (p.pattern && p.pattern.legs && p.pattern.legs[0]) || { time: '', from: '', to: '' };
   return {
     weekdays: weekdays,
     weekdayTop: weekdays.slice(0, 3),
-    time: timeList[0] || p.pattern.legs[0].time,
-    timeAlt: timeList[1] || tAddMinutes(timeList[0] || p.pattern.legs[0].time, 30),
-    lead: +(modeOf(h.map(function (e) { return e.lead; })) || p.pattern.lead),
-    route: routeList[0] || (p.pattern.legs[0].from + '→' + p.pattern.legs[0].to),
+    time: timeList[0] || leg0.time,
+    timeAlt: timeList[1] || tAddMinutes(timeList[0] || leg0.time || '09:00', 30),
+    lead: +(modeOf(h.map(function (e) { return e.lead; })) || (p.pattern && p.pattern.lead) || 0),
+    route: routeList[0] || (leg0.from + '→' + leg0.to),
     routes: routeList
   };
 }
@@ -272,22 +275,6 @@ function nameCandidates(state) {
   });
   scored.sort(function (a, b) { return b.score - a.score; });
   return scored.slice(0, 3);
-}
-/* 「そろそろ予約が来そう」の見込み */
-function forecasts(state) {
-  var today = dToday();
-  var out = [];
-  state.patients.forEach(function (p) {
-    var t = tendency(p);
-    var ride = nextRideDate(p, today);
-    var callDay = dAdd(ride, -t.lead);
-    var diff = Math.round((callDay - today) / 86400000);
-    if (diff < 0 || diff > 2) return;
-    if (hasBookingOn(state, p.id, dFmt(ride))) return;
-    out.push({ patient: p, rideDate: ride, callDiff: diff });
-  });
-  out.sort(function (a, b) { return a.callDiff - b.callDiff; });
-  return out;
 }
 /* ---------- カルテ項目の設定（表示する項目の選択と順番） ---------- */
 /* カルテのセクション定義。全項目とも表示／非表示と順番を自由に選べる

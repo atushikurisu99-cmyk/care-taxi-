@@ -74,14 +74,27 @@ main>section{flex:1; min-height:0; display:flex; flex-direction:column;}
 .mini.un{ background:#fdf0d5; }
 .cal-cell .more{font-size:11.5px; color:#7b8f9a; margin-top:2px;}
 /* 患者・業者カード */
-.cards{display:grid; grid-template-columns:repeat(auto-fill,minmax(330px,1fr)); gap:12px;}
-.pcard{background:#fff; border:1px solid var(--line); border-radius:13px; padding:12px 14px; text-align:left; width:100%; display:block;}
-.pcard .nm{font-size:21px; font-weight:800;}
-.pcard .kn{color:#47606e; font-size:14.5px;}
-.pcard .meta{color:#47606e; font-size:15px; margin-top:4px; line-height:1.45;}
-.searchbar{width:100%; font-size:18px; padding:11px 14px; border:1.5px solid var(--line); border-radius:11px; margin-bottom:10px; background:#fff;}
-#vendor-list{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; flex:1; min-height:0; align-content:start;}
-.vcard{background:#fff; border:1px solid var(--line); border-radius:13px; padding:9px 12px;}
+/* 患者一覧：電話の連絡先一覧のような、名前だけのリスト（詳細はカルテ側だけに出す） */
+#patient-cards{display:block; flex:1; min-height:0; overflow-y:auto; background:#fff; border:1px solid var(--line); border-radius:13px;}
+.pcard{display:flex; align-items:baseline; gap:14px; width:100%; background:#fff; border:none; border-bottom:1px solid #e4edf1; padding:12px 16px; text-align:left;}
+.pcard .nm{font-size:20px; font-weight:800;}
+.pcard .kn{color:#47606e; font-size:14px;}
+.searchbar{width:100%; font-size:18px; padding:11px 14px; border:1.5px solid var(--line); border-radius:11px; background:#fff;}
+.patients-bar{display:flex; gap:10px; margin-bottom:10px; align-items:stretch;}
+.patients-bar .searchbar{flex:1;}
+.patients-bar .btn{flex:0 0 auto; font-size:17px; font-weight:700;}
+/* 患者追加フォーム */
+.pform .fld{margin-bottom:9px;}
+.pform .fld label{display:block; font-size:14px; color:#7b8f9a; margin-bottom:3px;}
+.pform .fld label .req{color:var(--red); font-weight:700;}
+.pform input,.pform textarea{width:100%; font-size:17px; padding:9px 11px; border:1.5px solid var(--line); border-radius:9px; font-family:inherit;}
+.pform textarea{min-height:52px;}
+/* 予約登録：定番が無い患者の行き先の手入力 */
+.route-inputs{display:flex; gap:10px; margin-left:33px; flex-wrap:wrap;}
+.route-inputs input{font-size:17px; padding:9px 11px; border:1.5px solid var(--line); border-radius:9px; flex:1 1 200px; min-width:0;}
+/* 協力業者の管理：横にはみ出さない1列レイアウト（業者カード→業者追加の順に縦に置く） */
+#vendor-list{display:flex; flex-direction:column; gap:12px; flex:1; min-height:0; overflow-y:auto; align-content:start;}
+.vcard{background:#fff; border:1px solid var(--line); border-radius:13px; padding:12px 14px; max-width:840px; width:100%;}
 .vcard h3{margin:0; font-size:19px;}
 .vcard .vtel{color:#47606e; font-size:13px; margin-bottom:3px;}
 .acct-row{border-top:1px solid #e4edf1; padding:6px 0;}
@@ -97,9 +110,11 @@ main>section{flex:1; min-height:0; display:flex; flex-direction:column;}
 .btn.danger{color:var(--red); border-color:#e0b4ae;}
 .btn:disabled{opacity:.45;}
 .acct-row .btn{min-height:32px; padding:4px 9px; font-size:13px;}
-.issue-form{display:flex; gap:7px; flex-wrap:wrap; margin-top:6px; border-top:1px dashed var(--line); padding-top:7px;}
-.issue-form input{font-size:15px; padding:6px 9px; border:1.5px solid var(--line); border-radius:9px; min-height:38px; flex:1 1 0; min-width:0;}
-.issue-form .btn{min-height:38px; flex:0 0 auto;}
+/* 業者追加・アカウント発行のフォーム：ラベル付きの入力欄を縦に並べ、大きく押しやすくする */
+.vform{display:flex; flex-direction:column; gap:9px; margin-top:8px; border-top:1px dashed var(--line); padding-top:10px;}
+.vform .fld label{display:block; font-size:14px; color:#7b8f9a; margin-bottom:3px;}
+.vform .fld input{width:100%; font-size:17px; padding:10px 12px; border:1.5px solid var(--line); border-radius:9px; min-height:48px; font-family:inherit;}
+.vform .btn{min-height:50px; font-size:17px;}
 /* カルテ */
 .chart-head{background:#fff; border:1px solid var(--line); border-radius:13px; padding:6px 12px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:6px;}
 .chart-head .nm{font-size:22px; font-weight:800;}
@@ -174,6 +189,30 @@ table.hist td{padding:2px 4px; border-bottom:1px solid #e4edf1;}
 #btn-register:disabled{background:#5c6d77;}
 .modal-card{background:#fff; width:100%; max-width:640px; border-radius:15px; padding:18px;}
 .modal-card h3{margin:0 0 4px; font-size:22px;}
+/* 予約登録は画面の右半分に張り付く形（2026-11-29 あつ決定）：浮いたパネルと後ろの透けをやめ、
+   左半分にはカレンダー（今日の予定）が見えたままにする。登録の流れは半分の画面の中に
+   スクロールなしで収め、まとめと登録ボタンは下に固定する */
+#entry-overlay{background:transparent; padding:0; align-items:stretch; justify-content:flex-end;}
+#entry-overlay .sheet{width:50%; max-width:none; height:100%; border-radius:0; border-left:2px solid var(--blue); box-shadow:-6px 0 18px rgba(24,38,47,.20); display:flex; flex-direction:column;}
+#entry-overlay .sheet-body{flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden; padding:8px 14px;}
+#entry-overlay .summarybar{margin-top:auto; padding:7px 12px;}
+#entry-overlay #btn-register{min-height:46px;}
+#entry-overlay .sheet-head{padding:6px 14px;}
+#entry-overlay .sheet-head .ttl{font-size:18px;}
+#entry-overlay .step{margin-bottom:5px;}
+#entry-overlay .step h3{font-size:16.5px;}
+#entry-overlay .step h3 .ck{width:22px; height:22px;}
+#entry-overlay .step .sub{font-size:13px; margin:1px 0 4px 30px;}
+#entry-overlay .cand-row{margin-left:30px; gap:8px;}
+#entry-overlay .cand{min-height:46px; padding:5px 8px;}
+#entry-overlay .cand .big{font-size:17px !important;}
+#entry-overlay .cand .sm{font-size:12px;}
+#entry-overlay .picker{margin:5px 0 0 30px; padding:5px;}
+#entry-overlay .picker .prow{gap:5px;}
+#entry-overlay .picker button{min-height:32px; padding:3px 7px; font-size:13.5px;}
+#entry-overlay .route-inputs{margin-left:30px; gap:8px;}
+#entry-overlay .route-inputs input{padding:7px 10px; font-size:16px;}
+@media (max-width:760px){ #entry-overlay .sheet{width:100%; border-left:none;} }
 .chipset{display:flex; gap:7px; flex-wrap:wrap; margin:6px 0 10px;}
 .chipset button{border:1.5px solid var(--line); background:#fff; border-radius:999px; font-size:15px; padding:7px 14px; min-height:42px;}
 .chipset button.sel{background:var(--blue); color:#fff; border-color:var(--blue); font-weight:700;}
@@ -212,7 +251,6 @@ footer .btn{min-height:30px; padding:5px 12px; font-size:13px;}
 <main>
   <!-- カレンダー -->
   <section id="view-calendar">
-    <div id="forecast-area"></div>
     <div class="modebar">
       <div class="seg" id="mode-seg">
         <button type="button" data-mode="month">月</button>
@@ -231,13 +269,16 @@ footer .btn{min-height:30px; padding:5px 12px; font-size:13px;}
 
   <!-- 患者一覧 -->
   <section id="view-patients" style="display:none">
-    <input class="searchbar" id="patient-search" type="search" placeholder="名前・フリガナ・患者番号で探す">
-    <div class="cards" id="patient-cards"></div>
+    <div class="patients-bar">
+      <input class="searchbar" id="patient-search" type="search" placeholder="名前・フリガナ・患者番号で探す">
+      <button class="btn blue" type="button" id="btn-add-patient">＋ 患者を追加</button>
+    </div>
+    <div id="patient-cards"></div>
   </section>
 
   <!-- 協力業者の管理 -->
   <section id="view-vendors" style="display:none">
-    <p style="color:#47606e; margin-top:0; margin-bottom:8px; line-height:1.5; font-size:14.5px;">協力業者さんごとに、ログイン用のアカウントを発行・停止できます。振り分けはこのアカウントに紐付き、停止したアカウントはログインできず、振り分け先にも出ません。下請けアプリへは、アカウントごとのパスワードでログインします（パスワードは発行の時に決めます。試作品のため、この画面に表示しています）。振り分け通知はLINE公式アカウントから送る形が本線で、ここでは友だち追加の状態（連携済み／未追加）を管理します。※試作品では状態の記録だけで、送信は次の段階です。協力業者さんが増えたら、一番下の「協力業者を追加」から足してください。</p>
+    <p style="color:#47606e; margin-top:0; margin-bottom:8px; line-height:1.5; font-size:14.5px;">協力業者さんごとに、ログイン用のアカウントを発行・停止できます（パスワードは発行の時に決めます。試作品のため、この画面に表示しています）。自社はアカウントを持ちません。業者さんが増えたら、一番下の「協力業者を追加」から足してください。</p>
     <div id="vendor-list"></div>
   </section>
 
@@ -261,6 +302,25 @@ footer .btn{min-height:30px; padding:5px 12px; font-size:13px;}
 <!-- カルテ項目の設定モーダル -->
 <div class="overlay" id="chart-settings">
   <div class="modal-card" style="max-width:740px;" id="chart-settings-body"></div>
+</div>
+
+<!-- 患者追加モーダル（必須は氏名とフリガナだけ。残りは空でも登録でき、後からカルテで埋める） -->
+<div class="overlay" id="patient-add-modal">
+  <div class="modal-card pform" style="max-width:560px;">
+    <h3>患者を追加</h3>
+    <p style="color:#47606e; font-size:14.5px; line-height:1.55; margin:4px 0 12px;">氏名とフリガナだけ入れれば登録できます。残りは空のままでも構いません（後からカルテで埋められます）。</p>
+    <div class="fld"><label>氏名 <span class="req">必須</span></label><input type="text" id="np-name" placeholder="例：佐藤 花子"></div>
+    <div class="fld"><label>フリガナ <span class="req">必須</span>（一覧はフリガナ順に並びます）</label><input type="text" id="np-kana" placeholder="例：サトウ ハナコ"></div>
+    <div class="fld"><label>電話</label><input type="text" id="np-tel" placeholder="任意"></div>
+    <div class="fld"><label>住所</label><input type="text" id="np-addr" placeholder="任意"></div>
+    <div class="fld"><label>請求区分</label><input type="text" id="np-billing" placeholder="任意（例：生活保護（別請求）／実費）"></div>
+    <div class="fld"><label>資機材</label><input type="text" id="np-equip" placeholder="任意（「・」で区切る）"></div>
+    <div class="fld"><label>注意事項</label><textarea id="np-caution" placeholder="任意"></textarea></div>
+    <div style="display:flex; gap:10px; margin-top:12px;">
+      <button type="button" class="btn primary" id="np-submit" style="min-height:50px; font-size:17px; padding:10px 26px;">追加する</button>
+      <button type="button" class="btn" id="np-cancel" style="min-height:50px;">やめる</button>
+    </div>
+  </div>
 </div>
 
 <!-- 予約登録オーバーレイ -->
@@ -338,18 +398,7 @@ function bkCard(b) {
     '<div class="rt">' + esc(b.from) + ' → ' + esc(b.to) + '<span class="asg">担当：' + esc(assignLabel(state, b)) + '</span></div>' +
     '</button>';
 }
-function renderForecast() {
-  var f = forecasts(state);
-  if (!f.length) { $('forecast-area').innerHTML = ''; return; }
-  var items = f.map(function (x) {
-    var t = tendency(x.patient);
-    var when = x.callDiff === 0 ? 'そろそろ' : (x.callDiff === 1 ? '明日ごろ' : '明後日ごろ');
-    return '<span><b>' + esc(x.patient.short) + '様</b>の予約が' + when + '来そうです（' + esc(x.patient.pattern.note) + '・次回 ' + dShort(dFmt(x.rideDate)) + '）</span>';
-  });
-  $('forecast-area').innerHTML = '<div class="banner"><span class="tag">見込み</span>' + items.join('<span style="color:#c9b458">／</span>') + '</div>';
-}
 function renderCalendar() {
-  renderForecast();
   document.querySelectorAll('#mode-seg button').forEach(function (b) {
     b.classList.toggle('on', b.getAttribute('data-mode') === ui.mode);
   });
@@ -430,7 +479,9 @@ function openBooking(bid) {
   if (!b) return;
   var p = patientOf(state, b.patientId);
   var activeAccts = state.accounts.filter(function (a) { return a.active; });
-  var acctBtns = ['<button type="button" data-acct="" class="' + (!b.accountId ? 'sel' : '') + '">未定（あとで）</button>']
+  /* 担当の選択肢：未定／自社（アカウントではなく元請け自身が担当）／有効なアカウント */
+  var acctBtns = ['<button type="button" data-acct="" class="' + (!b.accountId ? 'sel' : '') + '">未定（あとで）</button>',
+    '<button type="button" data-acct="self" class="' + (b.accountId === 'self' ? 'sel' : '') + '">自社</button>']
     .concat(activeAccts.map(function (a) {
       var v = vendorOf(state, a.vendorId);
       return '<button type="button" data-acct="' + a.id + '" class="' + (b.accountId === a.id ? 'sel' : '') + '">' +
@@ -449,7 +500,7 @@ function openBooking(bid) {
     '<h3>' + esc(p ? p.name : '') + '様の予約</h3>' +
     '<div style="font-size:18px; line-height:1.7;">' + dLabel(b.date) + '　' + esc(b.time) + ' 迎車<br>' +
     esc(b.from) + ' → ' + esc(b.to) + '<br><span style="color:#47606e; font-size:15px;">' + esc(b.fromAddr) + ' → ' + esc(b.toAddr) + '</span></div>' +
-    '<div class="lb">担当（アカウントに振り分け）</div><div class="chipset" id="modal-accts">' + acctBtns + '</div>' + acctNote +
+    '<div class="lb">担当（自社、またはアカウントに振り分け）</div><div class="chipset" id="modal-accts">' + acctBtns + '</div>' + acctNote +
     '<div class="lb">状態</div><div class="chipset" id="modal-status">' + stBtns + '</div>' +
     '<div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:6px;">' +
     '<button type="button" class="btn blue" id="modal-chart">患者カルテを見る</button>' +
@@ -482,18 +533,18 @@ function nextBookingOf(patientId) {
     .sort(function (a, b) { return (a.date + a.time) < (b.date + b.time) ? -1 : 1; });
   return list[0] || null;
 }
+/* 患者一覧：電話の連絡先一覧のように、名前だけをフリガナのあいうえお順に並べる。
+   詳細（資機材・請求区分・次回予定など）は出さず、カルテ側だけにある形にする。 */
 function renderPatients() {
   var q = ($('patient-search').value || '').trim();
   var list = state.patients.filter(function (p) {
     if (!q) return true;
     return p.name.indexOf(q) >= 0 || p.kana.indexOf(q) >= 0 || p.id.indexOf(q) >= 0;
   });
+  list.sort(function (a, b) { return String(a.kana || a.name).localeCompare(String(b.kana || b.name), 'ja'); });
   $('patient-cards').innerHTML = list.length ? list.map(function (p) {
-    var nb = nextBookingOf(p.id);
     return '<button type="button" class="pcard" data-pid="' + p.id + '">' +
-      '<div class="nm">' + esc(p.name) + ' 様</div><div class="kn">' + esc(p.kana) + '・' + esc(p.id) + '</div>' +
-      '<div class="meta">資機材：' + esc(p.equip.join('・')) + '<br>請求区分：' + esc(p.billing.type) + '<br>' +
-      '次回予定：' + (nb ? dShort(nb.date) + ' ' + esc(nb.time) + ' ' + esc(nb.from) + '→' + esc(nb.to) : 'なし') + '</div></button>';
+      '<span class="nm">' + esc(p.name) + ' 様</span><span class="kn">' + esc(p.kana) + '</span></button>';
   }).join('') : '<div class="empty-note">見つかりませんでした</div>';
   document.querySelectorAll('#patient-cards [data-pid]').forEach(function (el) {
     el.addEventListener('click', function () { openChart(el.getAttribute('data-pid'), 'patients'); });
@@ -501,10 +552,61 @@ function renderPatients() {
 }
 $('patient-search').addEventListener('input', renderPatients);
 
+/* ---------- 患者の追加（必須は氏名とフリガナだけ。残りは空でも登録でき、後からカルテで埋める） ---------- */
+function openPatientAdd() {
+  ['np-name', 'np-kana', 'np-tel', 'np-addr', 'np-billing', 'np-equip', 'np-caution'].forEach(function (id) { $(id).value = ''; });
+  $('patient-add-modal').classList.add('open');
+}
+function closePatientAdd() { $('patient-add-modal').classList.remove('open'); }
+$('btn-add-patient').addEventListener('click', openPatientAdd);
+$('np-cancel').addEventListener('click', closePatientAdd);
+$('patient-add-modal').addEventListener('click', function (e) { if (e.target === this) closePatientAdd(); });
+$('np-submit').addEventListener('click', function () {
+  var name = $('np-name').value.trim();
+  var kana = $('np-kana').value.trim();
+  if (!name || !kana) { alert('氏名とフリガナを入れてください'); return; }
+  var maxN = state.patients.reduce(function (m, p) {
+    var n = parseInt(String(p.id).replace(/\D/g, ''), 10);
+    return isNaN(n) ? m : Math.max(m, n);
+  }, 0);
+  var equipStr = $('np-equip').value.trim();
+  state.patients.push({
+    id: 'PT-' + ('00' + (maxN + 1)).slice(-3),
+    name: name, short: name.split(/[\s　]+/)[0], kana: kana, age: '',
+    tel: $('np-tel').value.trim(), addr: $('np-addr').value.trim(), building: '',
+    equip: equipStr ? equipStr.split(/[・,、]/).map(function (s) { return s.trim(); }).filter(function (s) { return s; }) : [],
+    pickup: '', parking: '', elevator: '', stairs: '', keybox: '',
+    caution: $('np-caution').value.trim(),
+    billing: { type: $('np-billing').value.trim(), to: '', method: '' },
+    emergency: { name: '', tel: '', rel: '' },
+    /* 履歴・定番はまだ無い。予約登録では候補が無い分、通常の選択肢（日付・時刻の直選び、行き先の手入力）に倒す */
+    pattern: { weekdays: [], lead: 2, note: '', legs: [{ time: '09:00', from: '', to: '', fromAddr: '', toAddr: '' }] },
+    memos: [], history: []
+  });
+  saveState(state); /* サーバーへも保存され、他の端末でも見える */
+  closePatientAdd();
+  renderPatients();
+});
+
 /* ---------- 患者カルテ ---------- */
+/* 履歴の料金セル：金額と、その金額になった内訳（距離・所要・介助・迎車・割増・往路/復路）を
+   1件ごとに読める形にする。日ごとの違いを並べて比べれば理由が分かることが本旨で、集計はしない。 */
+function fareCell(h) {
+  if (h.fare == null || h.fare === '') return '―';
+  var d = h.fareDetail || {};
+  var parts = [];
+  if (d.km) parts.push(d.km + 'km');
+  if (d.mins) parts.push(d.mins + '分');
+  if (d.assist) parts.push(esc(d.assist));
+  if (d.pickup) parts.push('迎車あり');
+  if (d.surcharge) parts.push(esc(d.surcharge) + '割増');
+  if (d.dir) parts.push(esc(d.dir));
+  return '<div style="font-weight:700; white-space:nowrap;">¥' + Number(h.fare).toLocaleString('ja-JP') + '</div>' +
+    (parts.length ? '<div style="color:#47606e; font-size:11px; line-height:1.35;">' + parts.join('・') + '</div>' : '');
+}
 function chartSectionsHTML(p) {
   var histRows = (p.history || []).map(function (h) {
-    return '<tr><td>' + dShort(h.date) + '</td><td>' + esc(h.time) + '</td><td>' + esc(h.from) + ' → ' + esc(h.to) + '</td><td>' + esc(h.driver) + '</td><td>' + esc(p.billing.type.indexOf('生活保護') >= 0 ? '別請求' : '現金') + '</td></tr>';
+    return '<tr><td>' + dShort(h.date) + '</td><td>' + esc(h.time) + '</td><td>' + esc(h.from) + ' → ' + esc(h.to) + '</td><td>' + esc(h.driver) + '</td><td>' + esc(p.billing.type.indexOf('生活保護') >= 0 ? '別請求' : '現金') + '</td><td>' + fareCell(h) + '</td></tr>';
   }).join('');
   var memoRows = (p.memos || []).map(function (m) {
     return '<div class="memo-item"><div class="mh">' + dLabel(m.date) + '　記入：' + esc(m.author) + '</div>' + esc(m.body) + '</div>';
@@ -531,7 +633,7 @@ function chartSectionsHTML(p) {
   s.caution = '<div class="panel caution-panel"><h4>注意事項</h4><div style="font-size:14.5px; line-height:1.4;">' + esc(p.caution) + '</div></div>';
   s.memo = '<div class="panel"><h4>申し送り</h4>' + (memoRows || '<div class="empty-note">申し送りはありません</div>') +
     '<div class="memo-form"><textarea id="memo-text" placeholder="申し送りを書く"></textarea><button type="button" class="btn primary" id="memo-add">追加</button></div></div>';
-  s.history = '<div class="panel"><h4>搬送履歴</h4><table class="hist"><tr><th>日付</th><th>時刻</th><th>区間</th><th>担当</th><th>請求</th></tr>' + histRows + '</table></div>';
+  s.history = '<div class="panel"><h4>搬送履歴</h4><table class="hist"><tr><th>日付</th><th>時刻</th><th>区間</th><th>担当</th><th>請求</th><th>料金（内訳）</th></tr>' + histRows + '</table></div>';
   return s;
 }
 function renderChartBody(p) {
@@ -632,6 +734,7 @@ $('chart-settings').addEventListener('click', function (e) { if (e.target === th
 /* ---------- 協力業者の管理 ---------- */
 function renderVendors() {
   $('vendor-list').innerHTML = state.vendors.map(function (v) {
+    var isSelf = v.id === 'self'; /* 自社はアカウントを持たない（発行フォームを出さない） */
     var accts = state.accounts.filter(function (a) { return a.vendorId === v.id; });
     var rows = accts.map(function (a) {
       var cnt = state.bookings.filter(function (b) { return b.accountId === a.id && b.status !== '完了' && b.status !== 'キャンセル'; }).length;
@@ -645,18 +748,22 @@ function renderVendors() {
         '<button type="button" class="btn line-toggle" data-acct="' + a.id + '">' + (a.lineLinked ? 'LINEを未追加に戻す' : 'LINE連携済みにする') + '</button>' +
         '<button type="button" class="btn ' + (a.active ? 'danger' : 'primary') + ' acct-toggle" data-acct="' + a.id + '">' + (a.active ? '停止する' : '有効にする') + '</button></div></div>';
     }).join('');
-    return '<div class="vcard"><h3>' + esc(v.full) + '</h3><div class="vtel">電話 ' + esc(v.tel) + '　／　アカウント ' + accts.length + '件</div>' +
-      (rows || '<div class="empty-note">アカウントがまだありません</div>') +
-      '<div class="issue-form"><input type="text" placeholder="担当者名" id="iss-person-' + v.id + '" size="16">' +
-      '<input type="text" placeholder="ログインID" id="iss-login-' + v.id + '" size="12">' +
-      '<input type="text" placeholder="初期パスワード" id="iss-pass-' + v.id + '" size="12">' +
-      '<button type="button" class="btn blue iss-btn" data-vendor="' + v.id + '">アカウントを発行</button></div></div>';
+    return '<div class="vcard"><h3>' + esc(v.full) + '</h3><div class="vtel">電話 ' + esc(v.tel) + (isSelf ? '' : '　／　アカウント ' + accts.length + '件') + '</div>' +
+      (rows || (isSelf ? '' : '<div class="empty-note">アカウントがまだありません</div>')) +
+      (isSelf
+        ? '<div class="empty-note">自社はアカウントを持ちません。自社が担当する分は、予約の振り分けで「自社」を選んでください。</div>'
+        : '<div class="vform">' +
+          '<div class="fld"><label>担当者名（このアカウントを使う人。例：山田さん）</label><input type="text" placeholder="例：山田さん" id="iss-person-' + v.id + '"></div>' +
+          '<div class="fld"><label>ログインID（下請けアプリに入る時に使う、半角英数字。例：aoba01）</label><input type="text" placeholder="例：aoba01" id="iss-login-' + v.id + '"></div>' +
+          '<div class="fld"><label>初期パスワード（下請けアプリに入る時に使う。例：aoba2024）</label><input type="text" placeholder="例：aoba2024" id="iss-pass-' + v.id + '"></div>' +
+          '<button type="button" class="btn blue iss-btn" data-vendor="' + v.id + '">アカウントを発行</button></div>') + '</div>';
   }).join('') +
   /* 協力業者の追加（初期状態は自社だけ。増えたらここから足す） */
   '<div class="vcard"><h3>協力業者を追加</h3><div class="vtel">新しい協力業者さんを登録します。登録したら、その業者のカードからアカウントを発行してください。</div>' +
-  '<div class="issue-form"><input type="text" placeholder="表示名（例：あおば）" id="nv-name" size="12">' +
-  '<input type="text" placeholder="正式な名前（例：あおば交通）" id="nv-full" size="16">' +
-  '<input type="text" placeholder="電話番号" id="nv-tel" size="12">' +
+  '<div class="vform">' +
+  '<div class="fld"><label>表示名（画面に出る短い名前。例：あおば）</label><input type="text" placeholder="例：あおば" id="nv-name"></div>' +
+  '<div class="fld"><label>正式な名前（会社としての正式名称。例：あおば交通）</label><input type="text" placeholder="例：あおば交通" id="nv-full"></div>' +
+  '<div class="fld"><label>電話番号（この業者さんの連絡先。例：082-000-0000）</label><input type="text" placeholder="例：082-000-0000" id="nv-tel"></div>' +
   '<button type="button" class="btn blue" id="nv-add">業者を追加</button></div></div>';
   $('nv-add').addEventListener('click', function () {
     var name = $('nv-name').value.trim();
@@ -697,7 +804,7 @@ function renderVendors() {
 /* ---------- 予約登録（候補の連鎖） ---------- */
 var entry = null;
 function openEntry() {
-  entry = { patientId: null, date: null, time: null, legIdx: 0, accountId: null, showAllPatients: false, showDates: false, showTimes: false };
+  entry = { patientId: null, date: null, time: null, legIdx: 0, accountId: null, fromText: '', toText: '', showAllPatients: false, showDates: false, showTimes: false };
   $('entry-head-date').textContent = dLabel(dFmt(dToday())) + ' ' + tNow();
   $('entry-overlay').classList.add('open');
   renderEntry();
@@ -728,56 +835,92 @@ function renderEntry() {
   var p = entry.patientId ? patientOf(state, entry.patientId) : null;
   if (p) {
     var t = tendency(p);
-    /* ステップ2：日付候補 */
-    var dcands = dateCandidates(p, state);
-    html += '<div class="step"><h3><span class="ck' + (entry.date ? '' : ' off') + '">✓</span>' + esc(p.short) + '様は、いつも' + t.lead + '日前に予約されます</h3>' +
-      '<div class="sub">利用日は ' + t.weekdayTop.map(function (w) { return WD_JA[w] + '曜'; }).join('・') + ' が定番です</div><div class="cand-row">';
-    dcands.forEach(function (d, i) {
-      var ds = dFmt(d);
-      var diff = Math.round((d - dToday()) / 86400000);
-      html += '<button type="button" class="cand cand-date' + (entry.date === ds ? ' sel' : '') + '" data-date="' + ds + '">' +
-        '<div class="big">' + dLabel(ds) + (entry.date === ds ? ' ✓' : '') + '</div><div class="sm">' + diff + '日後・いつもの日です</div></button>';
-    });
-    html += '<button type="button" class="cand dash" id="entry-other-date">別の日を選ぶ</button></div>';
-    if (entry.showDates) {
-      html += '<div class="picker"><div class="prow">';
+    var hasHist = (p.history || []).length > 0;
+    /* ステップ2：日付候補（定番の曜日が無い患者は、候補を出さず日付の直選びに倒す） */
+    if (t.weekdayTop.length) {
+      var dcands = dateCandidates(p, state);
+      html += '<div class="step"><h3><span class="ck' + (entry.date ? '' : ' off') + '">✓</span>' + esc(p.short) + '様は、いつも' + t.lead + '日前に予約されます</h3>' +
+        '<div class="sub">利用日は ' + t.weekdayTop.map(function (w) { return WD_JA[w] + '曜'; }).join('・') + ' が定番です</div><div class="cand-row">';
+      dcands.forEach(function (d, i) {
+        var ds = dFmt(d);
+        var diff = Math.round((d - dToday()) / 86400000);
+        html += '<button type="button" class="cand cand-date' + (entry.date === ds ? ' sel' : '') + '" data-date="' + ds + '">' +
+          '<div class="big">' + dLabel(ds) + (entry.date === ds ? ' ✓' : '') + '</div><div class="sm">' + diff + '日後・いつもの日です</div></button>';
+      });
+      html += '<button type="button" class="cand dash" id="entry-other-date">別の日を選ぶ</button></div>';
+      if (entry.showDates) {
+        html += '<div class="picker"><div class="prow">';
+        for (var i = 0; i < 14; i++) {
+          var dd = dAdd(dToday(), i + 1), dds = dFmt(dd);
+          html += '<button type="button" class="cand-date' + (entry.date === dds ? ' sel' : '') + '" data-date="' + dds + '">' + dShort(dds) + '</button>';
+        }
+        html += '</div></div>';
+      }
+      html += '</div>';
+    } else {
+      html += '<div class="step"><h3><span class="ck' + (entry.date ? '' : ' off') + '">✓</span>利用日を選んでください</h3>' +
+        '<div class="sub">この方の定番の曜日は、まだ分かりません</div>' +
+        '<div class="picker"><div class="prow">';
       for (var i = 0; i < 14; i++) {
         var dd = dAdd(dToday(), i + 1), dds = dFmt(dd);
         html += '<button type="button" class="cand-date' + (entry.date === dds ? ' sel' : '') + '" data-date="' + dds + '">' + dShort(dds) + '</button>';
       }
-      html += '</div></div>';
+      html += '</div></div></div>';
     }
-    html += '</div>';
 
-    /* ステップ3：時刻候補 */
-    html += '<div class="step"><h3><span class="ck' + (entry.time ? '' : ' off') + '">✓</span>いつも' + esc(t.time) + '頃のお迎えです</h3>' +
-      '<div class="sub">過去の利用の多くがこの時刻でした</div><div class="cand-row">';
-    [t.time, tAddMinutes(t.time, 30)].forEach(function (tm, i) {
-      html += '<button type="button" class="cand cand-time' + (entry.time === tm ? ' sel' : '') + '" data-time="' + tm + '">' +
-        '<div class="big">' + esc(tm) + (entry.time === tm ? ' ✓' : '') + '</div><div class="sm">' + (i === 0 ? 'いつもの時刻です' : '30分あと') + '</div></button>';
-    });
-    html += '<button type="button" class="cand dash" id="entry-other-time">別の時刻を選ぶ</button></div>';
-    if (entry.showTimes) {
-      html += '<div class="picker"><div class="prow">';
+    /* ステップ3：時刻候補（履歴が無い患者は、候補を出さず時刻の直選びに倒す） */
+    if (hasHist) {
+      html += '<div class="step"><h3><span class="ck' + (entry.time ? '' : ' off') + '">✓</span>いつも' + esc(t.time) + '頃のお迎えです</h3>' +
+        '<div class="sub">過去の利用の多くがこの時刻でした</div><div class="cand-row">';
+      [t.time, tAddMinutes(t.time, 30)].forEach(function (tm, i) {
+        html += '<button type="button" class="cand cand-time' + (entry.time === tm ? ' sel' : '') + '" data-time="' + tm + '">' +
+          '<div class="big">' + esc(tm) + (entry.time === tm ? ' ✓' : '') + '</div><div class="sm">' + (i === 0 ? 'いつもの時刻です' : '30分あと') + '</div></button>';
+      });
+      html += '<button type="button" class="cand dash" id="entry-other-time">別の時刻を選ぶ</button></div>';
+      if (entry.showTimes) {
+        html += '<div class="picker"><div class="prow">';
+        for (var h = 7; h <= 19; h++) {
+          ['00', '30'].forEach(function (mn) {
+            var tm2 = h + ':' + mn;
+            html += '<button type="button" class="cand-time' + (entry.time === tm2 ? ' sel' : '') + '" data-time="' + tm2 + '">' + tm2 + '</button>';
+          });
+        }
+        html += '</div></div>';
+      }
+      html += '</div>';
+    } else {
+      html += '<div class="step"><h3><span class="ck' + (entry.time ? '' : ' off') + '">✓</span>お迎えの時刻を選んでください</h3>' +
+        '<div class="sub">この方の定番の時刻は、まだ分かりません</div>' +
+        '<div class="picker"><div class="prow">';
       for (var h = 7; h <= 19; h++) {
         ['00', '30'].forEach(function (mn) {
           var tm2 = h + ':' + mn;
           html += '<button type="button" class="cand-time' + (entry.time === tm2 ? ' sel' : '') + '" data-time="' + tm2 + '">' + tm2 + '</button>';
         });
       }
-      html += '</div></div>';
+      html += '</div></div></div>';
     }
-    html += '</div>';
 
-    /* ステップ4：行き先と担当 */
-    var legs = p.pattern.legs;
-    html += '<div class="step"><h3><span class="ck">✓</span>行き先と担当</h3><div class="sub">行き先は定番が入っています。担当はあとからでも振り分けできます</div><div class="cand-row">';
-    legs.forEach(function (leg, i) {
-      html += '<button type="button" class="cand leg-btn' + (entry.legIdx === i ? ' sel' : '') + '" data-leg="' + i + '">' +
-        '<div class="big" style="font-size:20px;">' + esc(leg.from) + ' → ' + esc(leg.to) + '</div><div class="sm">いつも ' + esc(leg.time) + ' の便</div></button>';
-    });
-    html += '</div><div class="cand-row" style="margin-top:12px;">' +
+    /* ステップ4：行き先と担当（定番の行き先が無い患者は、行き先の手入力に倒す） */
+    var legs = (p.pattern && p.pattern.legs) || [];
+    var legBlank = !legs.length || !(legs[0].from || legs[0].to);
+    html += '<div class="step"><h3><span class="ck">✓</span>行き先と担当</h3><div class="sub">' +
+      (legBlank ? '行き先を入れてください。担当はあとからでも振り分けできます' : '行き先は定番が入っています。担当はあとからでも振り分けできます') + '</div>';
+    if (legBlank) {
+      html += '<div class="route-inputs">' +
+        '<input type="text" id="entry-from-text" placeholder="迎え場所（例：自宅）" value="' + esc(entry.fromText || '') + '">' +
+        '<input type="text" id="entry-to-text" placeholder="行き先（例：○○病院）" value="' + esc(entry.toText || '') + '"></div>';
+    } else {
+      html += '<div class="cand-row">';
+      legs.forEach(function (leg, i) {
+        html += '<button type="button" class="cand leg-btn' + (entry.legIdx === i ? ' sel' : '') + '" data-leg="' + i + '">' +
+          '<div class="big" style="font-size:20px;">' + esc(leg.from) + ' → ' + esc(leg.to) + '</div><div class="sm">いつも ' + esc(leg.time) + ' の便</div></button>';
+      });
+      html += '</div>';
+    }
+    html += '<div class="cand-row" style="margin-top:12px;">' +
       '<button type="button" class="cand acct-btn' + (!entry.accountId ? ' sel' : '') + '" data-acct=""><div class="big" style="font-size:19px;">あとで振り分け</div><div class="sm">担当は未定で登録</div></button>' +
+      '<button type="button" class="cand acct-btn' + (entry.accountId === 'self' ? ' sel' : '') + '" data-acct="self"><div class="big" style="font-size:19px;">自社</div><div class="sm">元請けが担当</div></button>' +
       state.accounts.filter(function (a) { return a.active; }).map(function (a) {
         var v = vendorOf(state, a.vendorId);
         return '<button type="button" class="cand acct-btn' + (entry.accountId === a.id ? ' sel' : '') + '" data-acct="' + a.id + '"><div class="big" style="font-size:19px;">' + esc(v ? v.name : '') + '</div><div class="sm">' + esc(a.person) + '</div></button>';
@@ -789,9 +932,11 @@ function renderEntry() {
   var sumText = '名前 → 日付 → 時刻 の順に選んでください';
   var routeText = '';
   if (p && entry.date && entry.time) {
-    var leg = p.pattern.legs[entry.legIdx] || p.pattern.legs[0];
+    var leg = (p.pattern.legs && (p.pattern.legs[entry.legIdx] || p.pattern.legs[0])) || { from: '', to: '' };
+    var rFrom = leg.from || entry.fromText || '';
+    var rTo = leg.to || entry.toText || '';
     sumText = p.short + '様 ・ ' + dLabel(entry.date) + ' ' + entry.time;
-    routeText = leg.from + ' → ' + leg.to + '（担当：' + (entry.accountId ? assignLabel(state, { accountId: entry.accountId }) : 'あとで振り分け') + '）';
+    routeText = ((rFrom || rTo) ? (rFrom + ' → ' + rTo) : '行き先は未入力') + '（担当：' + (entry.accountId ? assignLabel(state, { accountId: entry.accountId }) : 'あとで振り分け') + '）';
   }
   html += '<div class="summarybar"><div><div class="lb">登録内容</div><div class="vl">' + esc(sumText) + '</div>' +
     (routeText ? '<div class="rt">' + esc(routeText) + '</div>' : '') + '</div><div class="spacer"></div>' +
@@ -804,19 +949,20 @@ function bindEntry() {
   document.querySelectorAll('#entry-body .cand-name').forEach(function (el) {
     el.addEventListener('click', function () {
       var pid = el.getAttribute('data-pid');
-      if (entry.patientId !== pid) { entry.patientId = pid; entry.date = null; entry.time = null; entry.legIdx = 0; entry.accountId = null; }
+      if (entry.patientId !== pid) { entry.patientId = pid; entry.date = null; entry.time = null; entry.legIdx = 0; entry.accountId = null; entry.fromText = ''; entry.toText = ''; }
+      if (el.closest('.picker')) entry.showAllPatients = false; /* 一覧から選んだら一覧は閉じる（半画面に収めるため） */
       renderEntry();
     });
   });
   var op = $('entry-other-person');
   if (op) op.addEventListener('click', function () { entry.showAllPatients = !entry.showAllPatients; renderEntry(); });
   document.querySelectorAll('#entry-body .cand-date').forEach(function (el) {
-    el.addEventListener('click', function () { entry.date = el.getAttribute('data-date'); renderEntry(); });
+    el.addEventListener('click', function () { entry.date = el.getAttribute('data-date'); if (el.closest('.picker')) entry.showDates = false; renderEntry(); });
   });
   var od = $('entry-other-date');
   if (od) od.addEventListener('click', function () { entry.showDates = !entry.showDates; renderEntry(); });
   document.querySelectorAll('#entry-body .cand-time').forEach(function (el) {
-    el.addEventListener('click', function () { entry.time = el.getAttribute('data-time'); renderEntry(); });
+    el.addEventListener('click', function () { entry.time = el.getAttribute('data-time'); if (el.closest('.picker')) entry.showTimes = false; renderEntry(); });
   });
   var ot = $('entry-other-time');
   if (ot) ot.addEventListener('click', function () { entry.showTimes = !entry.showTimes; renderEntry(); });
@@ -826,16 +972,21 @@ function bindEntry() {
   document.querySelectorAll('#entry-body .acct-btn').forEach(function (el) {
     el.addEventListener('click', function () { entry.accountId = el.getAttribute('data-acct') || null; renderEntry(); });
   });
+  /* 定番が無い患者の行き先の手入力（再描画せず、登録時に読む） */
+  var eft = $('entry-from-text');
+  if (eft) eft.addEventListener('input', function () { entry.fromText = eft.value; });
+  var ett = $('entry-to-text');
+  if (ett) ett.addEventListener('input', function () { entry.toText = ett.value; });
   var reg = $('btn-register');
   if (reg) reg.addEventListener('click', registerEntry);
 }
 function registerEntry() {
   var p = patientOf(state, entry.patientId);
-  var leg = p.pattern.legs[entry.legIdx] || p.pattern.legs[0];
+  var leg = (p.pattern.legs && (p.pattern.legs[entry.legIdx] || p.pattern.legs[0])) || { from: '', to: '', fromAddr: '', toAddr: '' };
   var maxN = state.bookings.reduce(function (m, b) { return Math.max(m, +(b.id.slice(1)) || 0); }, 0);
   state.bookings.push({
     id: 'B' + ('00' + (maxN + 1)).slice(-3), patientId: p.id, date: entry.date, time: entry.time,
-    from: leg.from, to: leg.to, fromAddr: leg.fromAddr, toAddr: leg.toAddr,
+    from: leg.from || entry.fromText || '', to: leg.to || entry.toText || '', fromAddr: leg.fromAddr || '', toAddr: leg.toAddr || '',
     accountId: entry.accountId, status: entry.accountId ? '配車済' : '調整中', meetAt: null, departedAt: null
   });
   state.bookings.sort(function (a, b) { return (a.date + a.time) < (b.date + b.time) ? -1 : 1; });
