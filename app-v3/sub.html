@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>介護タクシー 協力業者さんの画面（試作v3）</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    position: fixed; inset: 0; overflow: hidden;
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    font-size: 17px; color: #1c2b26; background: #eef3f0;
+    touch-action: manipulation;
+  }
+  #app { display: flex; flex-direction: column; height: 100dvh; }
+  header {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 14px;
+    padding: 10px 16px; background: #ffffff; border-bottom: 2px solid #d7e2dc;
+  }
+  header .date { font-size: 24px; font-weight: 800; }
+  header .who { font-size: 14px; color: #5c6f66; font-weight: 700; }
+  header .spacer { flex: 1; }
+  nav.tabs {
+    flex: 0 0 auto; display: flex; gap: 8px; padding: 8px 12px;
+    background: #f4f8f5; border-bottom: 2px solid #d7e2dc;
+  }
+  nav.tabs button {
+    flex: 1; min-height: 54px; border: 2px solid #b9ccc2; background: #ffffff;
+    border-radius: 12px; font-size: 18px; font-weight: 800; color: #33503f; cursor: pointer;
+  }
+  nav.tabs button.on { background: #2e7d4f; border-color: #2e7d4f; color: #ffffff; }
+  main { flex: 1 1 auto; overflow: hidden; position: relative; }
+  .view { position: absolute; inset: 0; display: none; flex-direction: column; }
+  .view.on { display: flex; }
+  .scroll { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; padding: 12px 14px 20px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 54px; padding: 8px 18px; border-radius: 12px; border: 2px solid #b9ccc2;
+    background: #ffffff; font-size: 18px; font-weight: 800; color: #33503f; cursor: pointer;
+  }
+  .btn.main { background: #2e7d4f; border-color: #2e7d4f; color: #fff; }
+  .btn.warn { background: #fff4e0; border-color: #e0a83c; color: #7a5410; }
+  .btn.danger { background: #ffffff; border-color: #d98a8a; color: #a33b3b; }
+  .btn.big { min-height: 66px; font-size: 21px; width: 100%; }
+  .row { display: flex; gap: 10px; align-items: center; }
+  .grow { flex: 1; }
+  h2.sec { font-size: 19px; font-weight: 900; margin: 16px 0 8px; }
+  h2.sec:first-child { margin-top: 0; }
+  .card {
+    background: #fff; border: 2px solid #d7e2dc; border-radius: 14px;
+    padding: 12px 14px; margin-bottom: 10px; cursor: pointer;
+  }
+  .card .top { display: flex; align-items: baseline; gap: 10px; }
+  .card .time { font-size: 21px; font-weight: 900; }
+  .card .name { font-size: 19px; font-weight: 800; }
+  .card .sub { font-size: 15px; color: #5c6f66; margin-top: 3px; line-height: 1.45; }
+  .chip {
+    display: inline-block; padding: 3px 10px; border-radius: 999px;
+    font-size: 13px; font-weight: 800; white-space: nowrap;
+  }
+  .st-waiting { background: #fff3a6; color: #6d5c00; }
+  .st-fixed { background: #cdeeda; color: #14532d; }
+  .st-doing { background: #c3dcff; color: #123f7b; }
+  .st-done { background: #e2e2e2; color: #555; }
+  .empty { color: #7a8a82; font-size: 16px; padding: 10px 2px; }
+  .pick {
+    display: block; width: 100%; text-align: left; background: #fff; border: 2px solid #d7e2dc;
+    border-radius: 12px; padding: 14px; margin-bottom: 9px; cursor: pointer;
+  }
+  .pick .n { font-size: 20px; font-weight: 800; }
+  .pick .s { font-size: 14.5px; color: #5c6f66; margin-top: 2px; }
+  .kv { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px solid #e3ebe6; }
+  .kv .k { flex: 0 0 96px; font-size: 14.5px; font-weight: 800; color: #5c6f66; padding-top: 2px; }
+  .kv .v { flex: 1; font-size: 17px; font-weight: 700; line-height: 1.5; }
+  .caution {
+    background: #fff1f1; border: 2px solid #d98a8a; border-radius: 12px;
+    padding: 10px 12px; margin-bottom: 12px; font-size: 16.5px; font-weight: 700; line-height: 1.55;
+  }
+  .caution .ct { font-size: 13px; font-weight: 900; color: #a33b3b; display: block; margin-bottom: 2px; }
+  .collectbox {
+    background: #fff8e1; border: 3px solid #e0a83c; border-radius: 14px;
+    padding: 14px; text-align: center; margin: 12px 0;
+  }
+  .collectbox .lab { font-size: 15px; font-weight: 900; color: #7a5410; }
+  .collectbox .amt { font-size: 38px; font-weight: 900; color: #7a5410; }
+  label.fl { display: block; font-size: 14.5px; font-weight: 800; color: #5c6f66; margin: 12px 0 5px; }
+  input[type="text"], input[type="date"], input[type="time"], textarea {
+    width: 100%; min-height: 52px; padding: 8px 12px; font-size: 18px; font-weight: 700;
+    border: 2px solid #b9ccc2; border-radius: 10px; background: #fff; color: #1c2b26;
+  }
+  textarea { min-height: 96px; line-height: 1.5; }
+  .note { font-size: 14px; color: #7a8a82; line-height: 1.6; }
+  .planrow {
+    display: flex; gap: 10px; align-items: center; background: #fff; border: 2px solid #d7e2dc;
+    border-radius: 12px; padding: 12px 14px; margin-bottom: 8px;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div>
+      <div class="date" id="hDate"></div>
+      <div class="who">協力業者さんの画面（試作）</div>
+    </div>
+    <div class="spacer"></div>
+    <div id="hMe"></div>
+  </header>
+  <nav class="tabs" id="tabs">
+    <button data-tab="jobs" class="on">仕事</button>
+    <button data-tab="plans">自分の予定</button>
+  </nav>
+  <main>
+    <section class="view on" id="view-jobs"></section>
+    <section class="view" id="view-plans"></section>
+  </main>
+</div>
+<script src="dummy-data.js"></script>
+<script src="dummy-data-rich.js"></script>
+<script src="store.js"></script>
+<script>
+'use strict';
+var S = CT.state;
+var MEKEY = 'caretaxi-v3-me';
+var meId = null;
+try { meId = localStorage.getItem(MEKEY); } catch (e) {}
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s === null || s === undefined ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function chip(stage) { return '<span class="chip st-' + stage + '">' + CT.STAGE[stage] + '</span>'; }
+function me() { return meId ? CT.contractor(meId) : null; }
+function myJobs(stageList) {
+  return S.reservations.filter(function (r) {
+    return r.contractorId === meId && stageList.indexOf(r.stage) >= 0;
+  }).sort(function (a, b) {
+    if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+    return CT.timeToMin(a.time) - CT.timeToMin(b.time);
+  });
+}
+
+var curTab = 'jobs';
+var detailId = null;
+function goTab(tab) {
+  curTab = tab; detailId = null;
+  var btns = $('tabs').querySelectorAll('button');
+  for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('on', btns[i].getAttribute('data-tab') === tab);
+  $('view-jobs').classList.toggle('on', tab === 'jobs');
+  $('view-plans').classList.toggle('on', tab === 'plans');
+  render();
+}
+function render() {
+  S = CT.state;
+  renderHead();
+  if (!me()) { renderPick(); return; }
+  if (curTab === 'jobs') { if (detailId) renderDetail(); else renderJobs(); }
+  else renderPlans();
+}
+function renderHead() {
+  var m = me();
+  $('hMe').innerHTML = m
+    ? '<span style="font-weight:900;font-size:18px;">' + esc(m.name) + '</span> <button class="btn" id="meChange" style="min-height:44px;font-size:14px;padding:4px 12px;">人を変える</button>'
+    : '';
+  var b = $('meChange');
+  if (b) b.addEventListener('click', function () {
+    meId = null; try { localStorage.removeItem(MEKEY); } catch (e) {}
+    detailId = null; render();
+  });
+}
+
+/* ---------- 自分を選ぶ ---------- */
+function renderPick() {
+  $('view-jobs').classList.add('on');
+  $('view-plans').classList.remove('on');
+  var h = '<div class="scroll"><h2 class="sec">あなたのお名前を選んでください</h2>';
+  if (!S.contractors.length) {
+    h += '<div class="empty">協力業者さんがまだ登録されていません。元請けさんの画面で登録されると、ここに名前が出ます。</div>';
+  }
+  h += S.contractors.map(function (ct) {
+    return '<button class="pick" data-me="' + ct.id + '"><span class="n">' + esc(ct.name) + '</span>' +
+      '<span class="s">使う人：' + esc(ct.person || '') + '　' + esc(ct.vehicle || '') + '</span></button>';
+  }).join('');
+  h += '<div class="note">試作のため、この端末では名前を選ぶだけで入れます。</div></div>';
+  $('view-jobs').innerHTML = h;
+  var bs = $('view-jobs').querySelectorAll('[data-me]');
+  for (var i = 0; i < bs.length; i++) bs[i].addEventListener('click', function () {
+    meId = this.getAttribute('data-me');
+    try { localStorage.setItem(MEKEY, meId); } catch (e) {}
+    render();
+  });
+}
+
+/* ---------- 仕事の一覧 ---------- */
+function jobCard(r, withButtons) {
+  var p = CT.patient(r.patientId);
+  var h = '<div class="card" data-job="' + r.id + '">' +
+    '<div class="top"><span class="time">' + CT.fmtDateShort(r.date) + ' ' + esc(r.time) + '</span>' +
+    '<span class="name">' + esc(p ? p.name : '') + 'さん</span><span class="grow"></span>' + chip(r.stage) + '</div>' +
+    '<div class="sub">' + esc(r.jobType) + '　' + esc(r.fromPlace) + ' → ' + esc(r.toPlace) + '</div>';
+  if (r.payPattern === 'collect') h += '<div class="sub" style="font-weight:800;color:#7a5410;">現地で ' + CT.fmtMoney(r.amount) + ' を集める仕事です</div>';
+  if (withButtons) {
+    h += '<div class="row" style="margin-top:10px;">' +
+      '<button class="btn main grow" data-accept="' + r.id + '">受けます</button>' +
+      '<button class="btn warn grow" data-decline="' + r.id + '">受けられません</button></div>';
+  }
+  return h + '</div>';
+}
+function bindJobCards(root) {
+  var cards = root.querySelectorAll('[data-job]');
+  for (var i = 0; i < cards.length; i++) cards[i].addEventListener('click', function (e) {
+    if (e.target.getAttribute('data-accept') || e.target.getAttribute('data-decline')) return;
+    detailId = this.getAttribute('data-job'); renderDetail();
+  });
+  var acc = root.querySelectorAll('[data-accept]');
+  for (var j = 0; j < acc.length; j++) acc[j].addEventListener('click', function () {
+    var r = CT.reservation(this.getAttribute('data-accept'));
+    CT.setStage(r, 'fixed', me().name + 'さんが受けました');
+    render();
+  });
+  var dec = root.querySelectorAll('[data-decline]');
+  for (var k = 0; k < dec.length; k++) dec[k].addEventListener('click', function () {
+    var r = CT.reservation(this.getAttribute('data-decline'));
+    var nm = me().name;
+    r.contractorId = null;
+    CT.setStage(r, 'unrequested', nm + 'さんが受けられなかったので、まだ依頼していない状態に戻りました');
+    render();
+  });
+}
+function renderJobs() {
+  var waiting = myJobs(['waiting']);
+  var upcoming = myJobs(['fixed', 'doing']).filter(function (r) { return r.date >= CT.today(); });
+  var done = myJobs(['done']).reverse().slice(0, 10);
+  var h = '<div class="scroll">';
+  if (waiting.length) {
+    h += '<h2 class="sec">新しく届いた依頼</h2>';
+    h += waiting.map(function (r) { return jobCard(r, true); }).join('');
+  }
+  h += '<h2 class="sec">今日とこれからの仕事</h2>';
+  h += upcoming.length ? upcoming.map(function (r) { return jobCard(r, false); }).join('') : '<div class="empty">決まっている仕事はまだありません。</div>';
+  if (done.length) {
+    h += '<h2 class="sec">終わった仕事</h2>';
+    h += done.map(function (r) { return jobCard(r, false); }).join('');
+  }
+  h += '</div>';
+  $('view-jobs').innerHTML = h;
+  bindJobCards($('view-jobs'));
+}
+
+/* ---------- 仕事の詳しい内容 ---------- */
+function renderDetail() {
+  var r = CT.reservation(detailId);
+  if (!r || r.contractorId !== meId) { detailId = null; renderJobs(); return; }
+  var p = CT.patient(r.patientId);
+  var h = '<div class="scroll">';
+  h += '<div class="row" style="margin-bottom:12px;"><button class="btn" id="dBack">← 仕事の一覧へ</button>' +
+    '<span style="font-size:21px;font-weight:900;">' + CT.fmtDate(r.date) + ' ' + esc(r.time) + '</span>' + chip(r.stage) + '</div>';
+  if (p && p.caution) h += '<div class="caution"><span class="ct">気をつける事</span>' + esc(p.caution) + '</div>';
+  h += '<div class="kv"><div class="k">患者さん</div><div class="v">' + esc(p ? p.name : '') + 'さん</div></div>';
+  h += '<div class="kv"><div class="k">仕事</div><div class="v">' + esc(r.jobType) + '</div></div>';
+  h += '<div class="kv"><div class="k">迎え場所</div><div class="v">' + esc(r.fromPlace) + '</div></div>';
+  h += '<div class="kv"><div class="k">行き先</div><div class="v">' + esc(r.toPlace) + '</div></div>';
+  if (r.conditions && r.conditions.length) h += '<div class="kv"><div class="k">状態</div><div class="v">' + esc(r.conditions.join('、')) + '</div></div>';
+  if (r.equipment && r.equipment.length) h += '<div class="kv"><div class="k">資機材</div><div class="v">' + esc(r.equipment.join('、')) + '</div></div>';
+  if (r.attendant) h += '<div class="kv"><div class="k">付き添い</div><div class="v">' + esc(r.attendant) + '</div></div>';
+  if (r.payPattern === 'collect') {
+    h += '<div class="collectbox"><div class="lab">現地で集める金額</div><div class="amt">' + CT.fmtMoney(r.amount) + '</div></div>';
+  } else {
+    h += '<div class="kv"><div class="k">金額</div><div class="v">' + CT.fmtMoney(r.amount) + '</div></div>';
+  }
+  /* 進み具合のボタン */
+  h += '<div style="margin-top:16px;">';
+  if (r.stage === 'waiting') {
+    h += '<div class="row"><button class="btn main grow" id="dAccept" style="min-height:60px;">受けます</button>' +
+      '<button class="btn warn grow" id="dDecline" style="min-height:60px;">受けられません</button></div>';
+  } else if (r.stage === 'fixed') {
+    h += '<button class="btn main big" id="dDepart">向かいます</button>';
+  } else if (r.stage === 'doing' && r.progress !== 'arrived') {
+    h += '<button class="btn main big" id="dArrive">着きました</button>';
+  } else if (r.stage === 'doing' && r.progress === 'arrived') {
+    h += '<button class="btn main big" id="dFinish">終わりました</button>';
+  }
+  h += '</div>';
+  /* 申し送り（任意） */
+  if (r.stage === 'doing' || r.stage === 'done') {
+    h += '<h2 class="sec">申し送り</h2>' +
+      '<div class="note" style="margin-bottom:6px;">患者さんの様子や、次に気をつける事があれば書いてください。書かなくても構いません。</div>' +
+      '<textarea id="dNote" placeholder="例：診察が長引きました">' + esc(r.handoverNote || '') + '</textarea>' +
+      '<div class="row" style="margin-top:10px;"><button class="btn main" id="dNoteBtn">申し送りを残す</button><span id="dNoteMsg" class="note"></span></div>';
+  }
+  h += '</div>';
+  $('view-jobs').innerHTML = h;
+  $('dBack').addEventListener('click', function () { detailId = null; renderJobs(); });
+  var acc = $('dAccept');
+  if (acc) acc.addEventListener('click', function () { CT.setStage(r, 'fixed', me().name + 'さんが受けました'); renderDetail(); });
+  var dec = $('dDecline');
+  if (dec) dec.addEventListener('click', function () {
+    var nm = me().name; r.contractorId = null;
+    CT.setStage(r, 'unrequested', nm + 'さんが受けられなかったので、まだ依頼していない状態に戻りました');
+    detailId = null; render();
+  });
+  var dep = $('dDepart');
+  if (dep) dep.addEventListener('click', function () { r.progress = 'departed'; CT.setStage(r, 'doing', '向かいました'); renderDetail(); });
+  var arr = $('dArrive');
+  if (arr) arr.addEventListener('click', function () { r.progress = 'arrived'; CT.logHistory(r, '着きました'); CT.save(); renderDetail(); });
+  var fin = $('dFinish');
+  if (fin) fin.addEventListener('click', function () { CT.setStage(r, 'done', '終わりました'); renderDetail(); });
+  var nb = $('dNoteBtn');
+  if (nb) nb.addEventListener('click', function () {
+    r.handoverNote = $('dNote').value;
+    CT.logHistory(r, '申し送りを残しました'); CT.save();
+    $('dNoteMsg').textContent = '残しました。元請けさんに伝わります。';
+  });
+}
+
+/* ---------- 自分の予定 ---------- */
+function renderPlans() {
+  var mine = S.privatePlans.filter(function (p) { return p.contractorId === meId; })
+    .sort(function (a, b) {
+      if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+      return CT.timeToMin(a.start) - CT.timeToMin(b.start);
+    });
+  var h = '<div class="scroll">';
+  h += '<div class="note" style="font-size:15px;margin-bottom:10px;">ここに入れた時間には、新しい依頼は入らなくなります。元請けさんには、その時間に予定がある事だけが伝わり、中身は見えません。</div>';
+  h += '<div class="card" style="cursor:default;">' +
+    '<label class="fl" style="margin-top:0;">日付</label><input type="date" id="plDate" value="' + CT.today() + '">' +
+    '<div class="row"><div class="grow"><label class="fl">始め</label><input type="time" id="plStart" value="12:00"></div>' +
+    '<div class="grow"><label class="fl">終わり</label><input type="time" id="plEnd" value="13:00"></div></div>' +
+    '<label class="fl">予定の名前（自分だけに見えます）</label><input type="text" id="plTitle" placeholder="例：私用">' +
+    '<div style="margin-top:12px;"><button class="btn main" id="plAdd">予定を入れる</button></div></div>';
+  h += '<h2 class="sec">入っている予定</h2>';
+  h += mine.length ? mine.map(function (p) {
+    return '<div class="planrow"><span style="font-weight:800;">' + CT.fmtDateShort(p.date) + '</span>' +
+      '<span>' + esc(p.start) + '〜' + esc(p.end) + '</span>' +
+      '<span class="grow" style="font-weight:700;">' + esc(p.title) + '</span>' +
+      '<button class="btn danger" data-del="' + p.id + '" style="min-height:44px;font-size:14px;">やめる</button></div>';
+  }).join('') : '<div class="empty">予定は入っていません。</div>';
+  h += '</div>';
+  $('view-plans').innerHTML = h;
+  $('plAdd').addEventListener('click', function () {
+    var date = $('plDate').value, st = $('plStart').value, en = $('plEnd').value;
+    if (!date || !st || !en) return;
+    S.privatePlans.push({ id: CT.newId('pp'), contractorId: meId, date: date, start: st, end: en, title: $('plTitle').value.trim() || '予定' });
+    CT.save(); renderPlans();
+  });
+  var dels = $('view-plans').querySelectorAll('[data-del]');
+  for (var i = 0; i < dels.length; i++) dels[i].addEventListener('click', function () {
+    var id = this.getAttribute('data-del');
+    S.privatePlans = S.privatePlans.filter(function (p) { return p.id !== id; });
+    CT.save(); renderPlans();
+  });
+}
+
+/* ---------- 始まり ---------- */
+$('hDate').textContent = CT.fmtDate(CT.today());
+(function () {
+  var btns = $('tabs').querySelectorAll('button');
+  for (var i = 0; i < btns.length; i++) btns[i].addEventListener('click', function () { goTab(this.getAttribute('data-tab')); });
+})();
+document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+document.addEventListener('touchmove', function (e) {
+  var t = e.target;
+  while (t && t !== document.body) {
+    if (t.classList && t.classList.contains('scroll')) return;
+    t = t.parentNode;
+  }
+  e.preventDefault();
+}, { passive: false });
+render();
+</script>
+</body>
+</html>
