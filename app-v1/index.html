@@ -117,7 +117,7 @@ main>section{flex:1; min-height:0; display:flex; flex-direction:column;}
 .btn.danger{color:var(--red); border-color:#e0b4ae;}
 .btn:disabled{opacity:.45;}
 .acct-row .btn{min-height:32px; padding:4px 9px; font-size:13px;}
-/* 業者追加・アカウント発行のフォーム：ラベル付きの入力欄を縦に並べ、大きく押しやすくする */
+/* 業者さん追加のフォーム：ラベル付きの入力欄を縦に並べ、大きく押しやすくする */
 .vform{display:flex; flex-direction:column; gap:9px; margin-top:8px; border-top:1px dashed var(--line); padding-top:10px;}
 .vform .fld label{display:block; font-size:14px; color:#7b8f9a; margin-bottom:3px;}
 .vform .fld input{width:100%; font-size:17px; padding:10px 12px; border:1.5px solid var(--line); border-radius:9px; min-height:48px; font-family:inherit;}
@@ -261,6 +261,26 @@ table.hist td{padding:2px 4px; border-bottom:1px solid #e4edf1;}
 .issued-panel .ip-lb{color:#47606e; font-size:14px; flex:0 0 92px;}
 .issued-panel .ip-vl{font-size:26px; font-weight:800; font-family:ui-monospace,Menlo,monospace; letter-spacing:.5px;}
 .issued-panel .ip-note{color:#47606e; font-size:13.5px; margin:6px 0 8px; line-height:1.5;}
+/* ホーム（元請けの入口） */
+.home-wrap{display:flex; flex-direction:column; gap:10px; max-width:840px; width:100%;}
+.home-date{font-size:21px; font-weight:800;}
+.home-count{background:#fff; border:1px solid var(--line); border-radius:13px; padding:12px 14px; font-size:17px;}
+.home-count .n{font-size:27px; font-weight:800;}
+.home-alert{background:#fdf6dd; border:1.5px solid #e3cf7a; border-radius:13px; padding:12px 14px; font-size:17px; font-weight:700; text-align:left; width:100%;}
+.home-alert .n{font-size:27px; font-weight:800; color:#8a5f06;}
+.home-prog{background:#fff; border:1px solid var(--line); border-radius:13px; padding:12px 14px; font-size:16.5px; line-height:1.6;}
+.home-nav{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+.home-nav button{border:1.5px solid var(--line); border-radius:14px; font-size:19px; font-weight:800; padding:18px 10px; min-height:64px; color:var(--blue-dark); background:#fff;}
+.home-nav button.first{background:var(--green); border-color:var(--green); color:#fff;}
+/* 協力業者：一覧の行と詳細 */
+.vrow{display:flex; align-items:center; gap:10px; width:100%; max-width:840px; background:#fff; border:1px solid var(--line); border-radius:13px; padding:12px 14px; text-align:left; font-family:inherit;}
+.vrow .vn3{font-size:18px; font-weight:800;}
+.vrow .vt3{color:#47606e; font-size:14px;}
+.vrow .spacer{flex:1;}
+.vdetail{background:#fff; border:1px solid var(--line); border-radius:13px; padding:12px 14px; max-width:840px; width:100%;}
+.vdetail h3{margin:0 0 2px; font-size:19px;}
+.logininfo{font-family:ui-monospace,Menlo,monospace; font-weight:800; font-size:16.5px;}
+.self-block{max-width:840px; width:100%; color:#47606e; font-size:14px; line-height:1.55; border-top:1px solid var(--line); padding-top:10px; margin-top:4px;}
 .modal-card .lb{color:#7b8f9a; font-size:14px; margin-top:9px;}
 footer{padding:7px 16px; color:#7b8f9a; font-size:12.5px; max-width:1240px; width:100%; margin:0 auto; display:flex; align-items:center; gap:14px; flex:0 0 auto;}
 footer .note{flex:1; line-height:1.45;}
@@ -288,14 +308,20 @@ footer .btn{min-height:30px; padding:5px 12px; font-size:13px;}
 </header>
 
 <nav class="tabs" id="main-tabs">
-  <button type="button" data-view="calendar" class="on">カレンダー</button>
+  <button type="button" data-view="home" class="on">ホーム</button>
+  <button type="button" data-view="calendar">カレンダー</button>
   <button type="button" data-view="patients">患者一覧</button>
   <button type="button" data-view="vendors">協力業者の管理</button>
 </nav>
 
 <main>
+  <!-- ホーム -->
+  <section id="view-home">
+    <div id="home-body"></div>
+  </section>
+
   <!-- カレンダー -->
-  <section id="view-calendar">
+  <section id="view-calendar" style="display:none">
     <div class="modebar">
       <div class="seg" id="mode-seg">
         <button type="button" data-mode="month">月</button>
@@ -323,7 +349,6 @@ footer .btn{min-height:30px; padding:5px 12px; font-size:13px;}
 
   <!-- 協力業者の管理 -->
   <section id="view-vendors" style="display:none">
-    <p style="color:#47606e; margin-top:0; margin-bottom:8px; line-height:1.5; font-size:14.5px;">協力業者さんごとに、ログイン用のアカウントを発行・停止できます。自社はアカウントを持ちません。</p>
     <div id="vendor-list"></div>
   </section>
 
@@ -349,18 +374,14 @@ footer .btn{min-height:30px; padding:5px 12px; font-size:13px;}
   <div class="modal-card" style="max-width:740px;" id="chart-settings-body"></div>
 </div>
 
-<!-- 患者追加モーダル（必須は氏名とフリガナだけ。残りは空でも登録でき、後からカルテで埋める） -->
+<!-- 患者追加モーダル（入力は氏名とフリガナだけ。電話は任意。残りの項目は登録後にカルテで足す） -->
 <div class="overlay" id="patient-add-modal">
   <div class="modal-card pform" style="max-width:560px;">
     <h3>患者を追加</h3>
-    <p style="color:#47606e; font-size:14.5px; line-height:1.55; margin:4px 0 12px;">氏名とフリガナだけ入れれば登録できます。残りは空のままでも構いません（後からカルテで埋められます）。</p>
+    <p style="color:#47606e; font-size:14.5px; line-height:1.55; margin:4px 0 12px;">氏名とフリガナだけ入れれば登録できます。登録すると、その方のカルテが開きます。</p>
     <div class="fld"><label>氏名 <span class="req">必須</span></label><input type="text" id="np-name" placeholder="例：佐藤 花子"></div>
     <div class="fld"><label>フリガナ <span class="req">必須</span>（一覧はフリガナ順に並びます）</label><input type="text" id="np-kana" placeholder="例：サトウ ハナコ"></div>
-    <div class="fld"><label>電話</label><input type="text" id="np-tel" placeholder="任意"></div>
-    <div class="fld"><label>住所</label><input type="text" id="np-addr" placeholder="任意"></div>
-    <div class="fld"><label>請求区分</label><input type="text" id="np-billing" placeholder="任意（例：生活保護（別請求）／実費）"></div>
-    <div class="fld"><label>資機材</label><input type="text" id="np-equip" placeholder="任意（「・」で区切る）"></div>
-    <div class="fld"><label>注意事項</label><textarea id="np-caution" placeholder="任意"></textarea></div>
+    <div class="fld"><label>電話（任意）</label><input type="text" id="np-tel" placeholder="任意"></div>
     <div style="display:flex; gap:10px; margin-top:12px;">
       <button type="button" class="btn primary" id="np-submit" style="min-height:50px; font-size:17px; padding:10px 26px;">追加する</button>
       <button type="button" class="btn" id="np-cancel" style="min-height:50px;">やめる</button>
@@ -400,7 +421,7 @@ footer .btn{min-height:30px; padding:5px 12px; font-size:13px;}
 <script>
 'use strict';
 var state = loadState();
-var ui = { view: 'calendar', mode: 'days2', anchor: dFmt(dToday()), chartPatient: null, chartFrom: 'patients' };
+var ui = { view: 'home', mode: 'days2', anchor: dFmt(dToday()), chartPatient: null, chartFrom: 'patients' };
 
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function $(id) { return document.getElementById(id); }
@@ -416,11 +437,12 @@ tickClock(); setInterval(tickClock, 20000);
 /* ---------- 画面切替 ---------- */
 function showView(v) {
   ui.view = v;
-  ['calendar', 'patients', 'vendors', 'chart'].forEach(function (x) {
+  ['home', 'calendar', 'patients', 'vendors', 'chart'].forEach(function (x) {
     $('view-' + x).style.display = (x === v) ? '' : 'none';
   });
   var tabs = document.querySelectorAll('#main-tabs button');
   tabs.forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-view') === v); });
+  if (v === 'home') renderHome();
   if (v === 'calendar') renderCalendar();
   if (v === 'patients') renderPatients();
   if (v === 'vendors') renderVendors();
@@ -429,6 +451,42 @@ function showView(v) {
 document.querySelectorAll('#main-tabs button').forEach(function (b) {
   b.addEventListener('click', function () { showView(b.getAttribute('data-view')); });
 });
+
+/* ---------- ホーム（起動直後の入口） ---------- */
+/* 朝開いたら、今日の全体と「やる事」がここで終わる：今日の予約、未振り分け、指示の進み具合、大きな入口4つ */
+function renderHome() {
+  var todayStr = dFmt(dToday());
+  var todays = state.bookings.filter(function (b) { return b.date === todayStr && b.status !== 'キャンセル'; });
+  var unassigned = state.bookings.filter(function (b) {
+    return !b.accountId && b.date >= todayStr && b.status !== 'キャンセル' && b.status !== '完了';
+  });
+  var ackWait = state.bookings.filter(function (b) {
+    return b.status !== 'キャンセル' && b.status !== '完了' &&
+      instructionsOf(b).some(function (i) { return !i.ackAt; });
+  }).length;
+  var hoWait = state.bookings.filter(function (b) { return b.status === '合流'; }).length;
+  var n = new Date();
+  $('home-body').innerHTML =
+    '<div class="home-wrap">' +
+    '<div class="home-date">' + (n.getMonth() + 1) + '月' + n.getDate() + '日（' + WD_JA[n.getDay()] + '）</div>' +
+    '<div class="home-count">今日の予約　<span class="n">' + todays.length + '</span> 件</div>' +
+    (unassigned.length ?
+      '<button type="button" class="home-alert" id="home-unassigned">まだ振り分けていない予約　<span class="n">' + unassigned.length + '</span> 件</button>' :
+      '<div class="home-count">振り分けは終わっています</div>') +
+    '<div class="home-prog">指示の進み具合<br>了解待ち　<b>' + ackWait + '</b> 件　／　申し送り待ち　<b>' + hoWait + '</b> 件</div>' +
+    '<div class="home-nav">' +
+    '<button type="button" class="first" id="home-entry">＋ 予約登録</button>' +
+    '<button type="button" id="home-cal">カレンダー</button>' +
+    '<button type="button" id="home-patients">患者一覧</button>' +
+    '<button type="button" id="home-vendors">協力業者の管理</button>' +
+    '</div></div>';
+  $('home-entry').addEventListener('click', openEntry);
+  $('home-cal').addEventListener('click', function () { showView('calendar'); });
+  $('home-patients').addEventListener('click', function () { showView('patients'); });
+  $('home-vendors').addEventListener('click', function () { showView('vendors'); });
+  var hu = $('home-unassigned');
+  if (hu) hu.addEventListener('click', function () { ui.anchor = todayStr; ui.mode = 'days2'; showView('calendar'); });
+}
 
 /* ---------- カレンダー ---------- */
 function bookingsOn(dateStr) {
@@ -443,7 +501,7 @@ function statusChip(b) {
   var todayStr = dFmt(dToday());
   if (b.date === todayStr) {
     var upcoming = bookingsOn(todayStr).filter(function (x) { return x.status !== '完了'; });
-    if (upcoming.length && upcoming[0].id === b.id) return '<span class="chip">次の案件</span>';
+    if (upcoming.length && upcoming[0].id === b.id) return '<span class="chip">次の仕事</span>';
   }
   return '<span class="chip">これから</span>';
 }
@@ -485,7 +543,7 @@ function dayPanel(d, idx) {
   var body = list.length ? list.map(bkCard).join('') : '<div class="empty-note">予約はありません</div>';
   return '<div class="daypanel' + (idx ? ' dim' : '') + '"><div class="dayhead">' +
     '<span class="dnum' + (d.getDay() === 0 ? ' sun' : (d.getDay() === 6 ? ' sat' : '')) + '">' + d.getDate() + '</span><span class="dwd">' + WD_JA[d.getDay()] + '曜日</span>' + chip +
-    '<span class="cnt">予約 ' + list.length + '件</span></div>' + body + '</div>';
+    (list.length ? '<span class="cnt">予約 ' + list.length + '件</span>' : '') + '</div>' + body + '</div>';
 }
 function rangeCells(start, count, onlyMonth, maxMini) {
   var todayStr = dFmt(dToday());
@@ -532,7 +590,7 @@ function shiftAnchor(dir) {
 
 /* ---------- 予約の詳細（振り分け） ---------- */
 var modalBookingId = null;
-/* 指示の記録（案件に紐付ける）。進み具合は 指示→既読→了解→申し送り→完了 で出す */
+/* 指示の記録（仕事に紐付ける）。進み具合は 指示→既読→了解→申し送り→完了 で出す */
 function instrHTML(b) {
   var list = instructionsOf(b);
   var items = list.length ? list.map(function (ins) {
@@ -540,7 +598,7 @@ function instrHTML(b) {
     return '<div class="instr-item"><div>' + st + '　' + esc(ins.text) + '</div><div class="im">送信 ' + esc(ins.at) +
       (ins.readAt ? '　／　既読 ' + esc(ins.readAt) : '') + (ins.ackAt ? '　／　了解 ' + esc(ins.ackAt) : '') + '</div></div>';
   }).join('') : '<div class="empty-note">指示はまだありません</div>';
-  return items + '<div class="instr-form"><input type="text" id="instr-text" placeholder="この案件への指示を書く"><button type="button" class="btn blue" id="instr-send" style="min-height:44px;">指示を送る</button></div>';
+  return items + '<div class="instr-form"><input type="text" id="instr-text" placeholder="指示を書く"><button type="button" class="btn blue" id="instr-send" style="min-height:44px;">指示を送る</button></div>';
 }
 function progHTML(b) {
   var list = instructionsOf(b);
@@ -561,8 +619,8 @@ function openBooking(bid) {
   if (!b) return;
   var p = patientOf(state, b.patientId);
   var activeAccts = state.accounts.filter(function (a) { return a.active; });
-  /* 担当の選択肢：未定／自社（アカウントではなく元請け自身が担当）／有効なアカウント。
-     埋まっている時間のアカウントは、色（●）だけで示して選べなくする。理由は出さない
+  /* 担当の選択肢：未定／自社（元請け自身が担当）／業者さんの使う人。
+     埋まっている時間の人は、色（●）だけで示して選べなくする。理由は出さない
      （私用・受けない設定・既に振られた予約のどれで埋まっているかは、元請け側には見せない）。 */
   var acctBtns = ['<button type="button" data-acct="" class="' + (!b.accountId ? 'sel' : '') + '">未定（あとで）</button>',
     '<button type="button" data-acct="self" class="' + (b.accountId === 'self' ? 'sel' : '') + '">自社</button>']
@@ -572,12 +630,12 @@ function openBooking(bid) {
       var busy = !isCur && !canAssign(state, a.id, b);
       return '<button type="button" data-acct="' + a.id + '" class="' + (isCur ? 'sel' : '') + '"' + (busy ? ' disabled' : '') + '>' +
         '<span class="avdot ' + (busy ? 'busy' : 'free') + '"></span>' +
-        esc(v ? v.name : '') + '・' + esc(a.person) + (busy ? '（この時間は埋まっています）' : (a.lineLinked ? '' : '（LINE未追加）')) + '</button>';
+        esc(v ? v.name : '') + '・' + esc(a.person) + (busy ? '（この時間は埋まっています）' : '') + '</button>';
     })).join('');
   var acctNote = '';
   if (b.accountId) {
     var cur = accountOf(state, b.accountId);
-    if (cur && !cur.active) acctNote = '<div class="lb" style="color:var(--red)">現在の担当アカウントは停止中です</div>';
+    if (cur && !cur.active) acctNote = '<div class="lb" style="color:var(--red)">今の担当の業者さんは、アプリが停止中です</div>';
   }
   var statuses = ['調整中', '配車済', '迎車', '合流', '完了', 'キャンセル'];
   var stBtns = statuses.map(function (s) {
@@ -587,10 +645,10 @@ function openBooking(bid) {
     '<h3>' + esc(p ? p.name : '') + '様の予約</h3>' +
     '<div style="font-size:18px; line-height:1.7;">' + dLabel(b.date) + '　' + esc(b.time) + ' 迎車<br>' +
     esc(b.from) + ' → ' + esc(b.to) + '<br><span style="color:#47606e; font-size:15px;">' + esc(b.fromAddr) + ' → ' + esc(b.toAddr) + '</span></div>' +
-    '<div class="lb">担当（自社、またはアカウントに振り分け）</div><div class="chipset" id="modal-accts">' + acctBtns + '</div>' + acctNote +
+    '<div class="lb">担当（自社、または業者さん）</div><div class="chipset" id="modal-accts">' + acctBtns + '</div>' + acctNote +
     '<div class="lb" style="font-weight:400; margin-top:2px;"><span class="avdot free"></span>空いている時間　<span class="avdot busy"></span>埋まっている時間（私用などの理由は表示されません）</div>' +
     '<div class="lb">状態</div><div class="chipset" id="modal-status">' + stBtns + '</div>' +
-    '<div class="lb">この案件への指示</div>' + instrHTML(b) +
+    '<div class="lb">指示</div>' + instrHTML(b) +
     '<div class="lb">進み具合</div><div class="prog">' + progHTML(b) + '</div>' +
     (b.handover ? '<div class="lb">申し送り（協力業者さんから）</div><div class="instr-item"><div>' +
       esc(((b.handover.chips || []).join('・')) || '') + (b.handover.text ? '　' + esc(b.handover.text) : '') +
@@ -658,7 +716,7 @@ $('patient-search').addEventListener('input', renderPatients);
 
 /* ---------- 患者の追加（必須は氏名とフリガナだけ。残りは空でも登録でき、後からカルテで埋める） ---------- */
 function openPatientAdd() {
-  ['np-name', 'np-kana', 'np-tel', 'np-addr', 'np-billing', 'np-equip', 'np-caution'].forEach(function (id) { $(id).value = ''; });
+  ['np-name', 'np-kana', 'np-tel'].forEach(function (id) { $(id).value = ''; });
   $('patient-add-modal').classList.add('open');
 }
 function closePatientAdd() { $('patient-add-modal').classList.remove('open'); }
@@ -673,15 +731,15 @@ $('np-submit').addEventListener('click', function () {
     var n = parseInt(String(p.id).replace(/\D/g, ''), 10);
     return isNaN(n) ? m : Math.max(m, n);
   }, 0);
-  var equipStr = $('np-equip').value.trim();
+  var newId = 'PT-' + ('00' + (maxN + 1)).slice(-3);
   state.patients.push({
-    id: 'PT-' + ('00' + (maxN + 1)).slice(-3),
+    id: newId,
     name: name, short: name.split(/[\s　]+/)[0], kana: kana, age: '',
-    tel: $('np-tel').value.trim(), addr: $('np-addr').value.trim(), building: '',
-    equip: equipStr ? equipStr.split(/[・,、]/).map(function (s) { return s.trim(); }).filter(function (s) { return s; }) : [],
+    tel: $('np-tel').value.trim(), addr: '', building: '',
+    equip: [],
     pickup: '', parking: '', elevator: '', stairs: '', keybox: '',
-    caution: $('np-caution').value.trim(),
-    billing: { type: $('np-billing').value.trim(), to: '', method: '' },
+    caution: '',
+    billing: { type: '', to: '', method: '' },
     emergency: { name: '', tel: '', rel: '' },
     /* 履歴・定番はまだ無い。予約登録では候補が無い分、通常の選択肢（日付・時刻の直選び、行き先の手入力）に倒す */
     pattern: { weekdays: [], lead: 2, note: '', legs: [{ time: '09:00', from: '', to: '', fromAddr: '', toAddr: '' }] },
@@ -689,7 +747,7 @@ $('np-submit').addEventListener('click', function () {
   });
   saveState(state); /* サーバーへも保存され、他の端末でも見える */
   closePatientAdd();
-  renderPatients();
+  openChart(newId, 'patients'); /* 登録したら、その人のカルテが開く。残りの項目はカルテで足す */
 });
 
 /* ---------- 都度追加する項目（患者カルテ・協力業者 共通） ---------- */
@@ -914,17 +972,17 @@ function closeChartSettings() { $('chart-settings').classList.remove('open'); }
 $('chart-settings').addEventListener('click', function (e) { if (e.target === this) closeChartSettings(); });
 
 /* ---------- 協力業者の管理 ---------- */
-var justIssued = null; /* 発行直後の表示（ID・パスワード）。閉じると一覧には出さない */
-var openOps = {};      /* アカウント行の「操作」を開いている行 */
-function issuedPanelHTML() {
-  if (!justIssued) return '';
-  return '<div class="issued-panel"><div class="ip-head">アカウントを発行しました。この内容を業者さんへ渡してください</div>' +
-    '<div class="ip-row"><span class="ip-lb">ログインID</span><span class="ip-vl">' + esc(justIssued.loginId) + '</span></div>' +
+var justIssued = null; /* 渡す画面に出すログイン情報（ID・パスワード）。閉じると一覧へ戻る */
+var openVendorId = null; /* 詳細を開いている業者さん */
+/* 渡す画面：IDとパスワードを大きく表示し、「このまま業者さんへ渡してください」とだけ書く */
+function handoverHTML() {
+  return '<div class="issued-panel"><div class="ip-head">このまま業者さんへ渡してください</div>' +
+    '<div class="ip-note">' + esc(justIssued.vendorName) + '・' + esc(justIssued.person) + ' さん用</div>' +
+    '<div class="ip-row"><span class="ip-lb">ID</span><span class="ip-vl">' + esc(justIssued.loginId) + '</span></div>' +
     '<div class="ip-row"><span class="ip-lb">パスワード</span><span class="ip-vl">' + esc(justIssued.password) + '</span></div>' +
-    '<div class="ip-note">' + esc(justIssued.vendorName) + '・' + esc(justIssued.person) + ' さん用です。パスワードは、この表示を閉じると一覧には出ません。</div>' +
-    '<button type="button" class="btn" id="issued-close" style="min-height:40px;">閉じる</button></div>';
+    '<button type="button" class="btn" id="issued-close" style="min-height:44px;">閉じる</button></div>';
 }
-/* ログインIDの自動生成：業者の連番（v1, v2…）＋アカウントの連番（-01, -02…）。重複しない */
+/* ログインIDの自動生成：業者の連番（v1, v2…）＋使う人の連番（-01, -02…）。重複しない */
 function vendorCode(vendorId) {
   var idx = 0, n = 0;
   state.vendors.forEach(function (v) { if (v.id === 'self') return; n++; if (v.id === vendorId) idx = n; });
@@ -941,100 +999,119 @@ function genPassword() {
   for (var i = 0; i < 7; i++) pw += all[Math.floor(Math.random() * all.length)];
   return pw + digits[Math.floor(Math.random() * digits.length)];
 }
+/* その業者さんがアプリを使える状態か（使う人のうち1人でも使えれば「使える」） */
+function vendorUsable(v) {
+  return state.accounts.some(function (a) { return a.vendorId === v.id && a.active; });
+}
+/* 使う人を1人足し、その場でログイン情報（IDとパスワード）を作って返す */
+function createLogin(vendorId, person) {
+  var maxAc = state.accounts.reduce(function (m, a) { var x = parseInt(String(a.id).replace(/\D/g, ''), 10); return isNaN(x) ? m : Math.max(m, x); }, 0);
+  var acNum = maxAc + 1;
+  var acct = { id: 'AC-' + (acNum < 10 ? '0' + acNum : '' + acNum), loginId: genLoginId(vendorId), password: genPassword(), vendorId: vendorId, person: person, active: true, lineLinked: false };
+  state.accounts.push(acct);
+  return acct;
+}
 /* 元請け側の設定：申し送りの義務化（初期はオフ。オンの間は、下請けは申し送り無しに完了できない） */
 function settingsPanelHTML() {
   var on = !!(state.settings && state.settings.requireHandover);
   return '<div class="set-panel"><div class="row"><b>申し送りの義務化</b>' +
     (on ? '<span class="chip orange">オン</span>' : '<span class="chip gray">オフ</span>') +
     '<span style="flex:1"></span><button type="button" class="btn" id="handover-toggle" style="min-height:40px;">' + (on ? 'オフにする' : 'オンにする') + '</button></div>' +
-    '<div style="color:#47606e; font-size:13.5px; margin-top:4px; line-height:1.5;">オンにすると、協力業者さんは申し送り（チップを選ぶか、一文を書く）をしないと案件を完了できません。初期はオフです。</div></div>';
+    '<div style="color:#47606e; font-size:13.5px; margin-top:4px; line-height:1.5;">オンにすると、協力業者さんは申し送り（チップを選ぶか、一文を書く）をしないと仕事を完了できません。初期はオフです。</div></div>';
 }
 function renderVendors() {
-  $('vendor-list').innerHTML = settingsPanelHTML() + issuedPanelHTML() + state.vendors.map(function (v) {
-    var isSelf = v.id === 'self'; /* 自社はアカウントを持たない（発行フォームを出さない） */
+  /* 渡す画面が出ている間は、それだけを出す。閉じたら一覧へ戻る */
+  if (justIssued) {
+    $('vendor-list').innerHTML = handoverHTML();
+    $('issued-close').addEventListener('click', function () { justIssued = null; renderVendors(); });
+    return;
+  }
+  var vendors = state.vendors.filter(function (v) { return v.id !== 'self'; });
+  var self = state.vendors.filter(function (v) { return v.id === 'self'; })[0];
+  var html = settingsPanelHTML();
+  html += vendors.map(function (v) {
+    var usable = vendorUsable(v);
+    var stChip = usable ? '<span class="chip">アプリ：使える</span>' : '<span class="chip gray">アプリ：停止中</span>';
+    if (openVendorId !== v.id) {
+      /* 一覧の行は、業者名・電話・アプリの状態だけ */
+      return '<button type="button" class="vrow" data-vopen="' + v.id + '"><span class="vn3">' + esc(v.full) + '</span>' +
+        '<span class="vt3">電話 ' + esc(v.tel || '―') + '</span><span class="spacer"></span>' + stChip + '</button>';
+    }
     var accts = state.accounts.filter(function (a) { return a.vendorId === v.id; });
-    var rows = accts.map(function (a) {
-      var cnt = state.bookings.filter(function (b) { return b.accountId === a.id && b.status !== '完了' && b.status !== 'キャンセル'; }).length;
-      /* 普段の行は担当者名・ログインID・状態だけ。停止/有効とLINEの切替は「操作」を開いた時だけ出す。パスワードは一覧に出さない */
-      var ops = openOps[a.id] ? '<div class="ar-line mt">' +
-        (a.lineLinked ? '<span class="chip blue">LINE連携済み</span>' : '<span class="chip orange">LINE未追加</span>') +
-        '<span class="per">担当中の予約 ' + cnt + '件</span><span class="spacer"></span>' +
-        '<button type="button" class="btn line-toggle" data-acct="' + a.id + '">' + (a.lineLinked ? 'LINEを未追加に戻す' : 'LINE連携済みにする') + '</button>' +
-        '<button type="button" class="btn ' + (a.active ? 'danger' : 'primary') + ' acct-toggle" data-acct="' + a.id + '">' + (a.active ? '停止する' : '有効にする') + '</button></div>' : '';
+    var people = accts.map(function (a) {
       return '<div class="acct-row"><div class="ar-line"><span class="per" style="font-weight:800; font-size:15.5px;">' + esc(a.person) + '</span>' +
-        '<span class="lid">' + esc(a.loginId) + '</span>' +
-        (a.active ? '<span class="chip">有効</span>' : '<span class="chip gray">停止中</span>') +
-        '<span class="spacer"></span>' +
-        '<button type="button" class="btn ops-toggle" data-acct="' + a.id + '">操作' + (openOps[a.id] ? ' ▲' : ' ▼') + '</button></div>' + ops + '</div>';
+        (a.active ? '<span class="chip">使える</span>' : '<span class="chip gray">停止中</span>') + '</div>' +
+        '<div class="ar-line"><span style="color:#47606e; font-size:13.5px;">ID</span><span class="logininfo">' + esc(a.loginId) + '</span>' +
+        '<span style="color:#47606e; font-size:13.5px;">パスワード</span><span class="logininfo">' + esc(a.password || '') + '</span></div></div>';
     }).join('');
-    return '<div class="vcard"><h3>' + esc(v.full) + '</h3><div class="vtel">電話 ' + esc(v.tel) + (isSelf ? '' : '　／　アカウント ' + accts.length + '件') + '</div>' +
-      (rows || (isSelf ? '' : '<div class="empty-note">アカウントがまだありません</div>')) +
-      (isSelf
-        ? '<div class="empty-note">自社はアカウントを持ちません（振り分けで「自社」を選んでください）。</div>'
-        : '<div class="vform">' +
-          '<div class="fld"><label>担当者名（このアカウントを使う人。例：山田さん）だけ入れれば発行できます。ログインIDとパスワードは自動で作られます</label><input type="text" placeholder="例：山田さん" id="iss-person-' + v.id + '"></div>' +
-          '<button type="button" class="btn blue iss-btn" data-vendor="' + v.id + '">アカウントを発行</button></div>') +
-      /* 都度追加する項目は自社にも協力業者にも付ける（アカウント発行とは別） */
+    return '<div class="vdetail"><h3>' + esc(v.full) + '</h3><div class="vtel">電話 ' + esc(v.tel || '―') + '</div>' +
+      '<div style="color:#7b8f9a; font-size:14px; margin-top:8px;">ログイン情報</div>' +
+      (people || '<div class="empty-note">使う人がまだいません</div>') +
+      '<div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;">' +
+      '<button type="button" class="btn ' + (usable ? 'danger' : 'primary') + ' v-stop" data-vendor="' + v.id + '">' + (usable ? 'アプリを停止する' : 'アプリを再開する') + '</button>' +
+      '<button type="button" class="btn" id="v-close">閉じる</button></div>' +
+      '<div class="vform" style="margin-top:12px;">' +
+      '<div class="fld"><label>使う人を追加（名前だけ入れれば、その人のIDとパスワードができます）</label><input type="text" placeholder="例：鈴木さん" id="add-person-' + v.id + '"></div>' +
+      '<button type="button" class="btn blue add-person-btn" data-vendor="' + v.id + '">追加する</button></div>' +
       '<div class="ci-area"><div class="ci-head">追加した項目</div>' + ciRowsHTML(v, 'vendor') +
       '<button type="button" class="btn ci-add" data-kind="vendor" data-id="' + v.id + '">＋ 項目を追加</button></div></div>';
-  }).join('') +
-  /* 協力業者の追加（初期状態は自社だけ。増えたらここから足す） */
-  '<div class="vcard"><h3>協力業者を追加</h3><div class="vtel">新しい協力業者さんを登録します。登録したら、その業者のカードからアカウントを発行してください。</div>' +
-  '<div class="vform">' +
-  '<div class="fld"><label>表示名（画面に出る短い名前。例：あおば）</label><input type="text" placeholder="例：あおば" id="nv-name"></div>' +
-  '<div class="fld"><label>電話番号（この業者さんの連絡先。例：082-000-0000）</label><input type="text" placeholder="例：082-000-0000" id="nv-tel"></div>' +
-  '<div class="fld"><label>正式な名前（任意。空の時は表示名と同じになります。例：あおば交通）</label><input type="text" placeholder="任意" id="nv-full"></div>' +
-  '<button type="button" class="btn blue" id="nv-add">業者を追加</button></div></div>';
+  }).join('');
+  /* 業者さんを追加：名前・電話・担当者名を入れたら、その場でログイン情報ができて渡す画面が出る */
+  html += '<div class="vcard"><h3>業者さんを追加</h3>' +
+    '<div class="vform">' +
+    '<div class="fld"><label>業者名（例：あおば交通）</label><input type="text" placeholder="例：あおば交通" id="nv-name"></div>' +
+    '<div class="fld"><label>電話番号（例：082-000-0000）</label><input type="text" placeholder="例：082-000-0000" id="nv-tel"></div>' +
+    '<div class="fld"><label>担当者名（アプリを使う人。例：山田さん）</label><input type="text" placeholder="例：山田さん" id="nv-person"></div>' +
+    '<button type="button" class="btn blue" id="nv-add">追加する</button></div></div>';
+  /* 自社は一覧と混ぜず、下の方に短く置く */
+  if (self) {
+    html += '<div class="self-block"><b>' + esc(self.full) + '</b>（自社）　電話 ' + esc(self.tel || '―') + '<br>自社の分は、予約の振り分けで「自社」を選んでください。' +
+      '<div class="ci-area"><div class="ci-head">追加した項目</div>' + ciRowsHTML(self, 'vendor') +
+      '<button type="button" class="btn ci-add" data-kind="vendor" data-id="' + self.id + '">＋ 項目を追加</button></div></div>';
+  }
+  $('vendor-list').innerHTML = html;
   var ht = $('handover-toggle');
   if (ht) ht.addEventListener('click', function () {
     if (!state.settings) state.settings = {};
     state.settings.requireHandover = !state.settings.requireHandover;
     saveState(state); renderVendors();
   });
-  $('nv-add').addEventListener('click', function () {
-    var name = $('nv-name').value.trim();
-    var full = $('nv-full').value.trim();
-    var tel = $('nv-tel').value.trim();
-    if (!name) { alert('表示名を入れてください'); return; }
-    var id = 'v' + Date.now().toString(36);
-    state.vendors.push({ id: id, name: name, full: full || name, tel: tel, customItems: [] });
-    saveState(state); renderVendors();
+  document.querySelectorAll('[data-vopen]').forEach(function (btn) {
+    btn.addEventListener('click', function () { openVendorId = btn.getAttribute('data-vopen'); renderVendors(); });
   });
-  var ic = $('issued-close');
-  if (ic) ic.addEventListener('click', function () { justIssued = null; renderVendors(); });
-  document.querySelectorAll('.ops-toggle').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      var id = btn.getAttribute('data-acct');
-      openOps[id] = !openOps[id]; renderVendors();
-    });
-  });
-  document.querySelectorAll('.acct-toggle').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      var a = accountOf(state, btn.getAttribute('data-acct'));
-      if (a) { a.active = !a.active; saveState(state); renderVendors(); }
-    });
-  });
-  document.querySelectorAll('.line-toggle').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      var a = accountOf(state, btn.getAttribute('data-acct'));
-      if (a) { a.lineLinked = !a.lineLinked; saveState(state); renderVendors(); }
-    });
-  });
-  document.querySelectorAll('.iss-btn').forEach(function (btn) {
+  var vc = $('v-close');
+  if (vc) vc.addEventListener('click', function () { openVendorId = null; renderVendors(); });
+  document.querySelectorAll('.v-stop').forEach(function (btn) {
     btn.addEventListener('click', function () {
       var vid = btn.getAttribute('data-vendor');
-      var person = $('iss-person-' + vid).value.trim();
-      if (!person) { alert('担当者名を入れてください'); return; }
-      var login = genLoginId(vid);   /* IDとパスワードは自動生成（元請けが考えて打つ手間を無くす） */
-      var pass = genPassword();
-      var maxAc = state.accounts.reduce(function (m, a) { var x = parseInt(String(a.id).replace(/\D/g, ''), 10); return isNaN(x) ? m : Math.max(m, x); }, 0);
-      var acNum = maxAc + 1;
-      state.accounts.push({ id: 'AC-' + (acNum < 10 ? '0' + acNum : '' + acNum), loginId: login, password: pass, vendorId: vid, person: person, active: true, lineLinked: false });
       var v = vendorOf(state, vid);
-      justIssued = { loginId: login, password: pass, person: person, vendorName: v ? v.name : '' };
+      var target = !(v && vendorUsable(v));
+      state.accounts.forEach(function (a) { if (a.vendorId === vid) a.active = target; });
       saveState(state); renderVendors();
-      var vl = $('vendor-list'); if (vl) vl.scrollTop = 0; /* 発行直後の表示を先頭に出す */
     });
+  });
+  document.querySelectorAll('.add-person-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var vid = btn.getAttribute('data-vendor');
+      var person = $('add-person-' + vid).value.trim();
+      if (!person) { alert('名前を入れてください'); return; }
+      var acct = createLogin(vid, person);
+      var v = vendorOf(state, vid);
+      justIssued = { loginId: acct.loginId, password: acct.password, person: person, vendorName: v ? v.name : '' };
+      saveState(state); renderVendors();
+    });
+  });
+  $('nv-add').addEventListener('click', function () {
+    var name = $('nv-name').value.trim();
+    var tel = $('nv-tel').value.trim();
+    var person = $('nv-person').value.trim();
+    if (!name) { alert('業者名を入れてください'); return; }
+    if (!person) { alert('担当者名を入れてください'); return; }
+    var id = 'v' + Date.now().toString(36);
+    state.vendors.push({ id: id, name: name, full: name, tel: tel, customItems: [] });
+    var acct = createLogin(id, person);
+    justIssued = { loginId: acct.loginId, password: acct.password, person: person, vendorName: name };
+    saveState(state); renderVendors();
   });
   bindCustomItems($('vendor-list'));
 }
@@ -1239,8 +1316,9 @@ function registerEntry() {
   });
   state.bookings.sort(function (a, b) { return (a.date + a.time) < (b.date + b.time) ? -1 : 1; });
   saveState(state);
+  var regDate = entry.date;
   closeEntry();
-  ui.anchor = dFmt(dToday()); ui.mode = 'days2';
+  ui.anchor = regDate; ui.mode = 'days2'; /* 登録後は、その日のカレンダーへ戻って入れた予約が見える形にする */
   showView('calendar');
 }
 
@@ -1249,9 +1327,9 @@ $('btn-reset').addEventListener('click', function () {
   if (!confirm('データを初期状態に戻しますか？（登録した予約や申し送りは消え、サーバー側も初期状態に戻ります）')) return;
   state = resetState();
   ui.anchor = dFmt(dToday());
-  showView('calendar');
+  showView('home');
 });
-renderCalendar();
+showView('home');
 
 /* ---------- 同期（仮の接続） ---------- */
 function paintSyncChip() {
@@ -1262,7 +1340,8 @@ function paintSyncChip() {
   el.className = 'syncchip' + (m.status === 'offline' ? ' off' : (m.status === 'conflict' ? ' conf' : ''));
 }
 function refreshCurrentView() {
-  if (ui.view === 'calendar') renderCalendar();
+  if (ui.view === 'home') renderHome();
+  else if (ui.view === 'calendar') renderCalendar();
   else if (ui.view === 'patients') renderPatients();
   else if (ui.view === 'vendors') renderVendors();
   else if (ui.view === 'chart' && ui.chartPatient) { var p = patientOf(state, ui.chartPatient); if (p) renderChartBody(p); }

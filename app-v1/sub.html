@@ -20,11 +20,15 @@ input{font-family:inherit;}
 header{background:#fff; color:var(--ink); border:1.5px solid var(--line); border-top:none; padding:9px 14px; border-radius:0 0 14px 14px; margin:0 -12px 10px; flex:0 0 auto;}
 header .vn{font-size:20px; font-weight:800;}
 header .sub2{font-size:13.5px; opacity:.95; margin-top:2px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
-.lifechip{border:1.5px solid var(--green); color:var(--green-dark); border-radius:999px; padding:1px 10px; font-size:12.5px; font-weight:700;}
-.syncchip{border-radius:999px; padding:1px 10px; font-size:12.5px; font-weight:700; background:#eef6e0; color:var(--green-dark); border:1px solid #bcd9a8;}
-.syncchip.off{background:#fdecea; color:var(--red); border-color:#e0b4ae;}
-.syncchip.conf{background:#fdf0d5; color:#8a5f06; border-color:#ecd29a;}
-.logout{margin-left:auto; background:transparent; color:var(--green-dark); border:1.5px solid var(--green); border-radius:9px; font-size:14px; padding:6px 10px; min-height:38px; white-space:nowrap;}
+/* ログイン後のヘッダー：業者名と担当者名だけを小さく出す */
+.hd-row{display:flex; align-items:center; gap:9px;}
+.hd-names{display:flex; align-items:baseline; gap:8px; min-width:0;}
+.vn2{font-size:16.5px; font-weight:800; white-space:nowrap;}
+.per2{font-size:13.5px; color:#47606e; white-space:nowrap;}
+/* 接続の表示は、切れている時だけ控えめに出す（繋がっている時は空） */
+.syncnote{color:var(--red); font-size:12.5px; font-weight:700;}
+.syncnote:empty{display:none;}
+.logout{margin-left:auto; background:transparent; color:var(--green-dark); border:1.5px solid var(--green); border-radius:9px; font-size:13px; padding:5px 9px; min-height:34px; white-space:nowrap;}
 h2.sec{font-size:18px; margin:2px 0 8px;}
 .note{color:#47606e; font-size:14px; line-height:1.55; margin:8px 2px;}
 /* ログイン */
@@ -35,10 +39,24 @@ h2.sec{font-size:18px; margin:2px 0 8px;}
 .login-btn{display:block; width:100%; border:none; border-radius:12px; font-size:19px; font-weight:800; padding:14px; min-height:56px; color:#fff; background:var(--blue);}
 .linkrow{margin-top:14px;}
 .linkrow a{color:var(--blue-dark); font-weight:700; font-size:15px;}
-/* 案件一覧 */
-.datetabs{display:flex; gap:8px; margin-bottom:9px; flex:0 0 auto;}
-.datetabs button{flex:1; border:1px solid var(--line); background:#fff; border-radius:11px; font-size:17px; padding:9px; min-height:46px;}
-.datetabs button.on{background:var(--blue); color:#fff; border-color:var(--blue); font-weight:700;}
+/* ホーム */
+.home-label{font-size:17px; font-weight:800; margin:2px 0 7px;}
+.home-none{font-size:17px; padding:8px 2px 2px;}
+.home-tom{font-size:16.5px; font-weight:700; padding:10px 2px 0; margin-top:12px; border-top:1px solid var(--line);}
+.case-card.big{padding:13px 14px;}
+.case-card.big .t{font-size:23px;}
+.case-card.big .nm{font-size:24px;}
+.case-card.big .rt{font-size:17px;}
+.notice{display:block; width:100%; background:var(--amber-bg); border:1.5px solid #e3cf7a; color:#7a5200; border-radius:12px; font-size:16.5px; font-weight:800; padding:11px 12px; text-align:left; margin-top:12px;}
+.home-btns{margin-top:auto; display:flex; flex-direction:column; gap:9px; padding-top:14px;}
+.home-btns .bigbtn{min-height:56px; font-size:19px;}
+/* 14日分の一覧 */
+.dayblock{display:flex; flex-direction:column; gap:7px; margin-bottom:13px;}
+.dayhead{font-size:16.5px; font-weight:800;}
+.none-line{color:#93a5ad; font-size:14px; padding:1px 2px;}
+.backbtn{background:none; border:none; color:var(--green-dark); font-size:16px; font-weight:700; padding:4px 2px 8px; text-align:left; flex:0 0 auto;}
+.bottombar{flex:0 0 auto; padding-top:8px;}
+.bottombar .bigbtn{min-height:54px; font-size:18px;}
 .case-list{display:flex; flex-direction:column; gap:8px;}
 .case-card{display:block; width:100%; background:#fff; border:1px solid var(--line); border-left:7px solid var(--green); border-radius:12px; padding:9px 12px; text-align:left;}
 .case-card.done{border-left-color:#b9c6cd; opacity:.75;}
@@ -48,9 +66,8 @@ h2.sec{font-size:18px; margin:2px 0 8px;}
 .chip{border-radius:999px; padding:2px 11px; font-size:13px; font-weight:700; background:#eef6e0; color:#4d6b1f; border:1px solid #cfe0ae; float:right;}
 .chip.gray{background:#eef1f3; color:#5c6d77; border-color:#d3dde2;}
 .chip.blue{background:#e3eef5; color:var(--blue-dark); border-color:#bcd4e2;}
-.foot-note{color:#7b8f9a; font-size:12.5px; line-height:1.5; margin-top:auto; padding-top:8px;}
 .empty-note{color:#7b8f9a; font-size:16px; padding:14px 4px;}
-/* 案件の詳細 */
+/* 仕事の詳細 */
 .detail{display:flex; flex-direction:column; gap:7px; flex:1; min-height:0;}
 .panel{background:#fff; border:1px solid var(--line); border-radius:13px; padding:9px 11px;}
 .panel h4{margin:0 0 4px; color:var(--blue-dark); font-size:15px;}
@@ -87,7 +104,12 @@ h2.sec{font-size:18px; margin:2px 0 8px;}
 .own-card .t{font-weight:800; color:#47606e; font-size:15px; white-space:nowrap;}
 .own-card .nm2{font-weight:700; font-size:16px; flex:1; min-width:0;}
 .delbtn{border:1px solid #e0b4ae; color:var(--red); background:#fff; border-radius:8px; font-size:13px; padding:5px 10px; min-height:34px; flex:0 0 auto;}
-.subbtn{flex:1; border:1.5px dashed #9db8a4; background:#fff; color:var(--green-dark); border-radius:11px; font-size:15px; font-weight:700; padding:9px 4px; min-height:44px;}
+/* 予定を入れるフォーム（種類の2択） */
+.type2{display:flex; gap:8px; margin:2px 0 4px;}
+.type2 button{flex:1; border:1.5px solid var(--line); background:#fff; border-radius:11px; font-size:16.5px; font-weight:700; padding:10px; min-height:48px; color:var(--ink);}
+.type2 button.on{background:var(--blue); color:#fff; border-color:var(--blue);}
+.form-panel select{width:100%; font-size:16px; padding:9px 10px; border:1.5px solid var(--line); border-radius:9px; min-height:44px; background:#fff; color:var(--ink); font-family:inherit;}
+.form-panel input:disabled{opacity:.45;}
 .form-panel label{display:block; font-size:13px; font-weight:700; color:var(--blue-dark); margin:7px 0 3px;}
 .form-panel input[type="date"],.form-panel input[type="time"],.form-panel input[type="text"]{width:100%; font-size:16px; padding:9px 10px; border:1.5px solid var(--line); border-radius:9px; min-height:44px; background:#fff; color:var(--ink); font-family:inherit;}
 .form-panel .trow{display:flex; gap:10px;}
@@ -117,23 +139,41 @@ h2.sec{font-size:18px; margin:2px 0 8px;}
 'use strict';
 var state = loadState();
 var LOGIN_KEY = 'caretaxi_v1_sub_login';
-var ui = { accountId: null, dayOff: 0, detailId: null, loginError: '', loginBusy: false, showPvForm: false, showBlForm: false, hoChips: [], hoText: '' };
+var ui = { accountId: null, view: 'home', detailId: null, detailFrom: 'home', formFrom: 'home', formType: 'own', formDate: null, formStart: '12:00', formEnd: '13:00', formAllDay: false, formTitle: '', loginError: '', loginBusy: false, hoChips: [], hoText: '' };
 try { ui.accountId = localStorage.getItem(LOGIN_KEY) || null; } catch (e) {}
 
 /* ---------- 同期状態の表示 ---------- */
-function syncChipHTML() {
+/* 繋がっている時はは何も出さない。切れている時だけ、控えめに知らせる。 */
+function syncNoteText() {
   var m = syncMeta();
-  var cls = m.status === 'offline' ? ' off' : (m.status === 'conflict' ? ' conf' : '');
-  return '<span class="syncchip' + cls + '" data-syncchip>' + esc(syncStatusLabel(m)) + '</span>';
+  if (m.status === 'offline') return '接続できていません';
+  if (m.status === 'conflict') return '他の端末で更新されました';
+  return '';
+}
+function syncNoteHTML() {
+  return '<span class="syncnote" data-syncnote>' + esc(syncNoteText()) + '</span>';
 }
 function updateSyncChips() {
-  var m = syncMeta();
-  document.querySelectorAll('[data-syncchip]').forEach(function (el) {
-    el.textContent = syncStatusLabel(m);
-    el.className = 'syncchip' + (m.status === 'offline' ? ' off' : (m.status === 'conflict' ? ' conf' : ''));
-  });
+  var t = syncNoteText();
+  document.querySelectorAll('[data-syncnote]').forEach(function (el) { el.textContent = t; });
 }
 onSyncChange(function () { updateSyncChips(); });
+
+/* ログイン後の共通ヘッダー：業者名と担当者名だけを小さく、ログアウトは隅に小さく */
+function appHeaderHTML(a) {
+  var v = vendorOf(state, a.vendorId);
+  return '<header><div class="hd-row"><div class="hd-names"><span class="vn2">' + esc(v ? v.full : '') + '</span>' +
+    '<span class="per2">' + esc(a.person) + '</span></div>' + syncNoteHTML() +
+    '<button type="button" class="logout" id="btn-logout">ログアウト</button></div></header>';
+}
+function bindLogout() {
+  var b = $('btn-logout');
+  if (b) b.addEventListener('click', function () {
+    ui.accountId = null; ui.detailId = null; ui.view = 'home';
+    try { localStorage.removeItem(LOGIN_KEY); } catch (e) {}
+    render();
+  });
+}
 
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function $(id) { return document.getElementById(id); }
@@ -148,13 +188,16 @@ function render() {
   state = loadState();
   var a = myAccount();
   if (!a) { renderLogin(); return; }
-  if (ui.detailId) renderDetail(a); else renderList(a);
+  if (ui.detailId) { renderDetail(a); return; }
+  if (ui.view === 'form') { renderForm(a); return; }
+  if (ui.view === 'list') { renderList(a); return; }
+  renderHome(a);
 }
 
-/* ---------- ログイン（自分のアカウントのIDとパスワードで入る通常の形） ---------- */
+/* ---------- ログイン（元請けさんから渡されたIDとパスワードで入る通常の形） ---------- */
 function renderLogin() {
   $('app').innerHTML =
-    '<header><div class="vn">下請けアプリ</div><div class="sub2">協力業者さん用 ' + syncChipHTML() + '</div></header>' +
+    '<header><div class="vn">下請けアプリ</div><div class="sub2">協力業者さん用 ' + syncNoteHTML() + '</div></header>' +
     '<h2 class="sec">ログイン</h2>' +
     '<form class="login-form" id="login-form">' +
     (ui.loginError ? '<div class="login-error">' + esc(ui.loginError) + '</div>' : '') +
@@ -164,8 +207,8 @@ function renderLogin() {
     '<input type="password" id="login-pw" autocomplete="current-password" placeholder="パスワード">' +
     '<button type="submit" class="login-btn">ログイン</button>' +
     '</form>' +
-    '<p class="note">元請けさんから発行された、自分のアカウントのIDとパスワードでログインします。パスワードはアカウントごとに違います。自分のアカウントに振り分けられた案件だけが見えます。</p>' +
-    '<p class="note">データはサーバーと同期されます。接続できていない時は、この端末に残っている控えが表示されます（上の「未接続」の表示が目印です）。</p>' +
+    '<p class="note">元請けさんから発行された、自分のIDとパスワードでログインします。自分に振り分けられた仕事だけが見えます。</p>' +
+    '<p class="note">データはサーバーと同期されます。接続できていない時は、この端末に残っている控えが表示されます（上の「接続できていません」の表示が目印です）。</p>' +
     '<div class="linkrow"><a href="index.html">元請けアプリを開く ›</a></div>';
   $('login-form').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -178,14 +221,14 @@ function renderLogin() {
     remoteLogin(id, pw).then(function (res) {
       ui.loginBusy = false;
       if (!res.ok) {
-        ui.loginError = res.reason === 'inactive' ? 'このアカウントは停止中です。元請けさんへお問い合わせください。'
+        ui.loginError = res.reason === 'inactive' ? 'このIDは今使えません。元請けさんへお問い合わせください。'
           : res.reason === 'no-state' ? 'サーバーにデータがまだありません。元請けアプリを先に開いてください。'
           : 'IDまたはパスワードが違います。';
         renderLogin();
         return;
       }
       ui.loginError = '';
-      ui.accountId = res.account.id; ui.detailId = null; ui.dayOff = 0;
+      ui.accountId = res.account.id; ui.detailId = null; ui.view = 'home';
       try { localStorage.setItem(LOGIN_KEY, ui.accountId); } catch (e2) {}
       refreshFromServer(function () { render(); });
     });
@@ -194,47 +237,29 @@ function renderLogin() {
 
 /* ---------- 自分の予定・受けない時間（この端末の持ち主だけのもの） ---------- */
 /* 私用の中身は元請けさんには見せない。元請け側に伝わるのは「その時間が埋まっている」ことだけ。
-   受けない時間（拒否スイッチ）も同じ効果で、中身は無い。 */
-function ownSectionHTML(a, dateStr) {
-  var pvs = (state.privates || []).filter(function (x) { return x.accountId === a.id && x.date === dateStr; })
-    .sort(function (x, y) { return x.start < y.start ? -1 : 1; });
-  var bls = (state.blocks || []).filter(function (x) { return x.accountId === a.id && x.date === dateStr; })
-    .sort(function (x, y) { return x.start < y.start ? -1 : 1; });
-  var html = '<h2 class="sec" style="margin-top:4px;">自分の予定</h2>';
-  if (!pvs.length && !bls.length) html += '<div class="empty-note">この日の自分の予定はありません</div>';
-  html += pvs.map(function (x) {
-    return '<div class="own-card"><span class="t">' + esc(x.start) + '〜' + esc(x.end) + '</span><span class="nm2">' + esc(x.title) + '</span>' +
-      '<button type="button" class="delbtn" data-pvdel="' + x.id + '">消す</button></div>';
-  }).join('');
-  html += bls.map(function (x) {
-    var allDay = x.start === '00:00' && x.end === '23:59';
-    return '<div class="own-card block"><span class="t">' + (allDay ? '終日' : esc(x.start) + '〜' + esc(x.end)) + '</span><span class="nm2">受けない時間</span>' +
-      '<button type="button" class="delbtn" data-bldel="' + x.id + '">消す</button></div>';
-  }).join('');
-  html += '<div style="display:flex; gap:8px;">' +
-    '<button type="button" class="subbtn" id="btn-pv-form">＋ 自分の予定を入れる</button>' +
-    '<button type="button" class="subbtn" id="btn-bl-form">＋ 受けない時間</button></div>';
-  if (ui.showPvForm) {
-    html += '<div class="panel form-panel"><h4>自分の予定を入れる</h4>' +
-      '<label>日付</label><input type="date" id="pv-date" value="' + dateStr + '">' +
-      '<div class="trow"><div><label>開始</label><input type="time" id="pv-start" value="12:00"></div><div><label>終了</label><input type="time" id="pv-end" value="13:00"></div></div>' +
-      '<label>内容（自分用です。元請けさんには見えません）</label><input type="text" id="pv-title" placeholder="例：自分の通院">' +
-      '<div class="mmeta">入れた時間には、元請けさんから仕事を振り分けられなくなります。</div>' +
-      '<button type="button" class="bigbtn" id="pv-save">入れる</button></div>';
-  }
-  if (ui.showBlForm) {
-    html += '<div class="panel form-panel"><h4>受けない時間を設定</h4>' +
-      '<label>日付</label><input type="date" id="bl-date" value="' + dateStr + '">' +
-      '<label class="chk"><input type="checkbox" id="bl-allday" checked> 終日受けない</label>' +
-      '<div class="trow"><div><label>開始</label><input type="time" id="bl-start" value="12:00"></div><div><label>終了</label><input type="time" id="bl-end" value="13:00"></div></div>' +
-      '<div class="mmeta">設定した時間には、仕事を振り分けられなくなります。理由は元請けさんには伝わりません。</div>' +
-      '<button type="button" class="bigbtn" id="bl-save">設定する</button></div>';
-  }
-  return html;
+   受けない時間も同じ効果で、中身は無い。データは従来どおり privates / blocks の2リストに分けて持つが、
+   画面では1つの一覧に時刻順で混ぜて出す。 */
+/* その日の自分の予定と「受けない」を、時刻順に1つへまとめた一覧を返す */
+function ownEntries(a, dateStr) {
+  var out = [];
+  (state.privates || []).forEach(function (x) {
+    if (x.accountId === a.id && x.date === dateStr) out.push({ kind: 'pv', id: x.id, start: x.start, end: x.end, title: x.title });
+  });
+  (state.blocks || []).forEach(function (x) {
+    if (x.accountId === a.id && x.date === dateStr) out.push({ kind: 'bl', id: x.id, start: x.start, end: x.end, title: '' });
+  });
+  out.sort(function (x, y) { return (x.start + x.kind) < (y.start + y.kind) ? -1 : 1; });
+  return out;
 }
-function bindOwnSection(a) {
-  var bf = $('btn-pv-form'); if (bf) bf.addEventListener('click', function () { ui.showPvForm = !ui.showPvForm; ui.showBlForm = false; render(); });
-  var bb = $('btn-bl-form'); if (bb) bb.addEventListener('click', function () { ui.showBlForm = !ui.showBlForm; ui.showPvForm = false; render(); });
+function ownRowHTML(e) {
+  var allDay = e.start === '00:00' && e.end === '23:59';
+  var t = allDay ? '終日' : esc(e.start) + '〜' + esc(e.end);
+  var label = e.kind === 'bl' ? '受けない' : esc(e.title);
+  var del = e.kind === 'bl' ? 'data-bldel="' + e.id + '"' : 'data-pvdel="' + e.id + '"';
+  return '<div class="own-card' + (e.kind === 'bl' ? ' block' : '') + '"><span class="t">' + t + '</span>' +
+    '<span class="nm2">' + label + '</span><button type="button" class="delbtn" ' + del + '>消す</button></div>';
+}
+function bindOwnDeletes() {
   document.querySelectorAll('[data-pvdel]').forEach(function (el) {
     el.addEventListener('click', function () {
       var fresh = loadState();
@@ -249,31 +274,68 @@ function bindOwnSection(a) {
       saveState(fresh); state = fresh; render();
     });
   });
-  var ps = $('pv-save');
-  if (ps) ps.addEventListener('click', function () {
-    var date = $('pv-date').value, start = $('pv-start').value, end = $('pv-end').value;
-    var title = $('pv-title').value.trim() || '私用';
-    if (!date || !start || !end || start >= end) { alert('日付と時間（開始＜終了）を入れてください'); return; }
+}
+
+/* ---------- 予定を入れる（ボタン1つ・種類は2択） ---------- */
+function openForm(from) {
+  ui.view = 'form'; ui.formFrom = from || 'home';
+  ui.formType = 'own'; ui.formDate = dFmt(dToday());
+  ui.formStart = '12:00'; ui.formEnd = '13:00'; ui.formAllDay = false; ui.formTitle = '';
+  render();
+}
+function captureFormDraft() {
+  var d = $('f-date'); if (d) ui.formDate = d.value;
+  var s = $('f-start'); if (s) ui.formStart = s.value;
+  var e = $('f-end'); if (e) ui.formEnd = e.value;
+  var ad = $('f-allday'); if (ad) ui.formAllDay = ad.checked;
+  var t = $('f-title'); if (t) ui.formTitle = t.value;
+}
+function renderForm(a) {
+  var opts = '';
+  for (var off = 0; off < 14; off++) {
+    var d = dAdd(dToday(), off), ds = dFmt(d);
+    var lbl = (off === 0 ? '今日 ' : off === 1 ? '明日 ' : '') + dLabel(ds);
+    opts += '<option value="' + ds + '"' + (ui.formDate === ds ? ' selected' : '') + '>' + lbl + '</option>';
+  }
+  $('app').innerHTML = appHeaderHTML(a) +
+    '<div class="panel form-panel"><h4>予定を入れる</h4>' +
+    '<div class="type2">' +
+    '<button type="button" id="ft-own" class="' + (ui.formType === 'own' ? 'on' : '') + '">自分の予定</button>' +
+    '<button type="button" id="ft-block" class="' + (ui.formType === 'block' ? 'on' : '') + '">受けない</button></div>' +
+    '<label>日付</label><select id="f-date">' + opts + '</select>' +
+    '<label class="chk"><input type="checkbox" id="f-allday"' + (ui.formAllDay ? ' checked' : '') + '> 終日</label>' +
+    '<div class="trow"><div><label>開始</label><input type="time" id="f-start" value="' + esc(ui.formStart) + '"' + (ui.formAllDay ? ' disabled' : '') + '></div>' +
+    '<div><label>終了</label><input type="time" id="f-end" value="' + esc(ui.formEnd) + '"' + (ui.formAllDay ? ' disabled' : '') + '></div></div>' +
+    (ui.formType === 'own' ? '<label>内容</label><input type="text" id="f-title" placeholder="例：自分の通院" value="' + esc(ui.formTitle) + '">' : '') +
+    '<div class="mmeta">この時間は、仕事が入りません</div>' +
+    '<button type="button" class="bigbtn" id="f-save">入れる</button>' +
+    '<button type="button" class="bigbtn gray" id="f-cancel" style="margin-top:8px;">やめる</button></div>';
+  bindLogout();
+  $('ft-own').addEventListener('click', function () { captureFormDraft(); ui.formType = 'own'; render(); });
+  $('ft-block').addEventListener('click', function () { captureFormDraft(); ui.formType = 'block'; render(); });
+  $('f-date').addEventListener('change', function () { ui.formDate = this.value; });
+  $('f-allday').addEventListener('change', function () { captureFormDraft(); render(); });
+  $('f-cancel').addEventListener('click', function () { ui.view = ui.formFrom; render(); });
+  $('f-save').addEventListener('click', function () {
+    captureFormDraft();
+    var start = ui.formAllDay ? '00:00' : ui.formStart;
+    var end = ui.formAllDay ? '23:59' : ui.formEnd;
+    if (!ui.formDate || !start || !end || start >= end) { alert('日付と時間（開始＜終了）を入れてください'); return; }
     var fresh = loadState();
-    if (!Array.isArray(fresh.privates)) fresh.privates = [];
-    fresh.privates.push({ id: 'PV' + Date.now().toString(36), accountId: a.id, date: date, start: start, end: end, title: title });
-    saveState(fresh); state = fresh; ui.showPvForm = false; render();
-  });
-  var bs = $('bl-save');
-  if (bs) bs.addEventListener('click', function () {
-    var date = $('bl-date').value;
-    var allDay = $('bl-allday').checked;
-    var start = allDay ? '00:00' : $('bl-start').value;
-    var end = allDay ? '23:59' : $('bl-end').value;
-    if (!date || !start || !end || start >= end) { alert('日付と時間（開始＜終了）を入れてください'); return; }
-    var fresh = loadState();
-    if (!Array.isArray(fresh.blocks)) fresh.blocks = [];
-    fresh.blocks.push({ id: 'BL' + Date.now().toString(36), accountId: a.id, date: date, start: start, end: end });
-    saveState(fresh); state = fresh; ui.showBlForm = false; render();
+    if (ui.formType === 'own') {
+      if (!Array.isArray(fresh.privates)) fresh.privates = [];
+      fresh.privates.push({ id: 'PV' + Date.now().toString(36), accountId: a.id, date: ui.formDate, start: start, end: end, title: ui.formTitle.trim() || '私用' });
+    } else {
+      if (!Array.isArray(fresh.blocks)) fresh.blocks = [];
+      fresh.blocks.push({ id: 'BL' + Date.now().toString(36), accountId: a.id, date: ui.formDate, start: start, end: end });
+    }
+    saveState(fresh); state = fresh;
+    ui.view = 'list';
+    render();
   });
 }
 
-/* ---------- 案件一覧（自分のアカウント分だけ） ---------- */
+/* ---------- 仕事一覧（自分の分だけ） ---------- */
 function myBookings(a, dateStr) {
   return state.bookings.filter(function (b) { return b.accountId === a.id && b.date === dateStr && b.status !== 'キャンセル'; })
     .sort(function (x, y) { return x.time < y.time ? -1 : 1; });
@@ -284,41 +346,91 @@ function caseChip(b) {
   if (b.status === '合流') return '<span class="chip blue">搬送中</span>';
   return '<span class="chip">これから</span>';
 }
-function renderList(a) {
-  var v = vendorOf(state, a.vendorId);
-  var dateStr = dFmt(dAdd(dToday(), ui.dayOff));
-  var list = myBookings(a, dateStr);
-  var cards = list.length ? list.map(function (b) {
-    var p = patientOf(state, b.patientId);
-    return '<button type="button" class="case-card' + (b.status === '完了' ? ' done' : '') + '" data-bid="' + b.id + '">' +
-      caseChip(b) + '<span class="t">' + esc(b.time) + '</span>' +
-      '<span class="nm">' + esc(p ? p.short : '') + '様</span>' +
-      '<div class="rt">' + esc(b.from) + ' → ' + esc(b.to) + '</div></button>';
-  }).join('') : '<div class="empty-note">この日の担当案件はありません</div>';
-  $('app').innerHTML =
-    '<header><div class="vn">' + esc(v ? v.full : '') + '</div>' +
-    '<div class="sub2"><span>' + esc(a.person) + '（' + esc(a.loginId) + '）</span><span class="lifechip">生活道路通知：入</span>' + syncChipHTML() +
-    '<button type="button" class="logout" id="btn-logout">ログアウト</button></div></header>' +
-    '<div class="datetabs"><button type="button" data-off="0" class="' + (ui.dayOff === 0 ? 'on' : '') + '">今日 ' + dShort(dFmt(dToday())) + '</button>' +
-    '<button type="button" data-off="1" class="' + (ui.dayOff === 1 ? 'on' : '') + '">明日 ' + dShort(dFmt(dAdd(dToday(), 1))) + '</button></div>' +
-    '<h2 class="sec">' + (ui.dayOff === 0 ? '今日' : '明日') + 'の担当案件　' + list.length + '件</h2>' +
-    '<div class="scrollarea"><div class="case-list">' + cards + '</div>' + ownSectionHTML(a, dateStr) + '</div>' +
-    '<div class="foot-note">自分に振り分けられた案件と、自分の予定だけが表示されます。他の業者さんの案件は表示されません。自分の予定の中身は、元請けさんには見えません。</div>';
-  $('btn-logout').addEventListener('click', function () {
-    ui.accountId = null; ui.detailId = null;
-    try { localStorage.removeItem(LOGIN_KEY); } catch (e) {}
-    render();
-  });
-  document.querySelectorAll('.datetabs button').forEach(function (el) {
-    el.addEventListener('click', function () { ui.dayOff = +(el.getAttribute('data-off')); render(); });
-  });
+function caseCardHTML(b, big) {
+  var p = patientOf(state, b.patientId);
+  return '<button type="button" class="case-card' + (b.status === '完了' ? ' done' : '') + (big ? ' big' : '') + '" data-bid="' + b.id + '">' +
+    caseChip(b) + '<span class="t">' + esc(b.time) + '</span>' +
+    '<span class="nm">' + esc(p ? p.short : '') + '様</span>' +
+    '<div class="rt">' + esc(b.from) + ' → ' + esc(b.to) + '</div></button>';
+}
+function bindCaseCards(from) {
   document.querySelectorAll('[data-bid]').forEach(function (el) {
-    el.addEventListener('click', function () { ui.detailId = el.getAttribute('data-bid'); ui.hoChips = []; ui.hoText = ''; render(); });
+    el.addEventListener('click', function () {
+      ui.detailId = el.getAttribute('data-bid'); ui.detailFrom = from; ui.hoChips = []; ui.hoText = '';
+      render();
+    });
   });
-  bindOwnSection(a);
+}
+/* まだ開いていない指示（未読）がある仕事を、古い順に返す */
+function unreadBookings(a) {
+  return state.bookings.filter(function (b) {
+    return b.accountId === a.id && b.status !== 'キャンセル' &&
+      instructionsOf(b).some(function (ins) { return !ins.readAt; });
+  }).sort(function (x, y) { return (x.date + x.time) < (y.date + y.time) ? -1 : 1; });
 }
 
-/* ---------- 案件の詳細 ---------- */
+/* ---------- ホーム（ログイン後の入口） ---------- */
+function renderHome(a) {
+  var todayStr = dFmt(dToday());
+  var tJobs = myBookings(a, todayStr);
+  var tmJobs = myBookings(a, dFmt(dAdd(dToday(), 1)));
+  var unread = unreadBookings(a);
+  var html = appHeaderHTML(a);
+  if (tJobs.length) {
+    html += '<h2 class="sec">今日の仕事　' + tJobs.length + '件</h2>' + caseCardHTML(tJobs[0], true);
+  } else {
+    html += '<div class="home-none">今日の仕事はありません</div>';
+  }
+  html += '<div class="home-tom">明日の仕事　' + tmJobs.length + '件</div>';
+  html += unread.map(function (b) {
+    var p = patientOf(state, b.patientId);
+    return '<button type="button" class="notice" data-unread="' + b.id + '">新しい指示があります（' + esc(p ? p.short : '') + '様 ' + esc(b.time) + 'の仕事）</button>';
+  }).join('');
+  html += '<div class="home-btns">' +
+    '<button type="button" class="bigbtn" id="btn-to-list">予定を見る</button>' +
+    '<button type="button" class="bigbtn green" id="btn-to-form">予定を入れる</button></div>';
+  $('app').innerHTML = html;
+  bindLogout();
+  bindCaseCards('home');
+  document.querySelectorAll('[data-unread]').forEach(function (el) {
+    el.addEventListener('click', function () {
+      ui.detailId = el.getAttribute('data-unread'); ui.detailFrom = 'home'; ui.hoChips = []; ui.hoText = '';
+      render();
+    });
+  });
+  $('btn-to-list').addEventListener('click', function () { ui.view = 'list'; render(); });
+  $('btn-to-form').addEventListener('click', function () { openForm('home'); });
+}
+
+/* ---------- 予定一覧（今日から14日分を日ごとに並べる） ---------- */
+function renderList(a) {
+  var blocks = '';
+  for (var off = 0; off < 14; off++) {
+    var d = dAdd(dToday(), off), ds = dFmt(d);
+    var jobs = myBookings(a, ds);
+    var owns = ownEntries(a, ds);
+    var head = (off === 0 ? '今日　' : off === 1 ? '明日　' : '') + dShort(ds);
+    var inner = '';
+    if (!jobs.length && !owns.length) {
+      inner = '<div class="none-line">なし</div>';
+    } else {
+      inner = jobs.map(function (b) { return caseCardHTML(b, false); }).join('') +
+        owns.map(ownRowHTML).join('');
+    }
+    blocks += '<div class="dayblock"><div class="dayhead">' + head + '</div>' + inner + '</div>';
+  }
+  $('app').innerHTML = appHeaderHTML(a) +
+    '<button type="button" class="backbtn" id="btn-home">‹ ホームへ戻る</button>' +
+    '<div class="scrollarea">' + blocks + '</div>' +
+    '<div class="bottombar"><button type="button" class="bigbtn" id="btn-add">＋ 予定を入れる</button></div>';
+  bindLogout();
+  bindCaseCards('list');
+  bindOwnDeletes();
+  $('btn-home').addEventListener('click', function () { ui.view = 'home'; render(); });
+  $('btn-add').addEventListener('click', function () { openForm('list'); });
+}
+
+/* ---------- 仕事の詳細 ---------- */
 /* 指示のパネル：開いた時点で既読が付き、「了解」はボタン1つで返す */
 function instrPanelHTML(b) {
   var list = instructionsOf(b);
@@ -347,8 +459,8 @@ function handoverPanelHTML(b) {
 }
 function renderDetail(a) {
   var b = state.bookings.filter(function (x) { return x.id === ui.detailId && x.accountId === a.id; })[0];
-  if (!b) { ui.detailId = null; renderList(a); return; }
-  /* 詳細を開いた時点で、この案件の指示は既読にする（ボタンは増やさない） */
+  if (!b) { ui.detailId = null; ui.view = ui.detailFrom || 'home'; render(); return; }
+  /* 詳細を開いた時点で、この仕事の指示は既読にする（ボタンは増やさない） */
   if (instructionsOf(b).some(function (ins) { return !ins.readAt; })) {
     var fresh0 = loadState();
     var fb0 = fresh0.bookings.filter(function (x) { return x.id === b.id; })[0];
@@ -374,7 +486,7 @@ function renderDetail(a) {
     actions = '<div class="gps-box"><b>完了しています</b>' + (b.meetAt ? '　合流 ' + esc(b.meetAt) : '') + '</div>' + (b.handover ? handoverPanelHTML(b) : '');
   }
   $('app').innerHTML =
-    '<header><div class="sub2" style="margin-top:0;"><span style="font-size:17px; font-weight:800;">案件の詳細</span><span>' + dLabel(b.date) + '</span>' + syncChipHTML() +
+    '<header><div class="sub2" style="margin-top:0;"><span style="font-size:17px; font-weight:800;">仕事の詳細</span><span>' + dLabel(b.date) + '</span>' + syncNoteHTML() +
     '<button type="button" class="logout" id="btn-back">‹ 戻る</button></div></header>' +
     '<div class="detail">' +
     '<div class="panel route">' + caseChip(b) +
@@ -396,7 +508,7 @@ function renderDetail(a) {
     instrPanelHTML(b) +
     '<div class="detail-actions">' + actions + '</div>' +
     '</div>';
-  $('btn-back').addEventListener('click', function () { ui.detailId = null; render(); });
+  $('btn-back').addEventListener('click', function () { ui.detailId = null; ui.view = ui.detailFrom || 'home'; render(); });
   function setStatus(st, extra) {
     var fresh = loadState();
     var fb = fresh.bookings.filter(function (x) { return x.id === b.id; })[0];
@@ -464,8 +576,9 @@ document.addEventListener('visibilitychange', function () {
 startAutoRefresh(function () {
   updateSyncChips();
   if (!ui.accountId) return;
+  if (ui.view === 'form') return; /* 予定を入れている間は描き直さない */
   var ae = document.activeElement;
-  if (ae && (ae.tagName === 'TEXTAREA' || ae.tagName === 'INPUT')) return;
+  if (ae && (ae.tagName === 'TEXTAREA' || ae.tagName === 'INPUT' || ae.tagName === 'SELECT')) return;
   render();
 });
 </script>
