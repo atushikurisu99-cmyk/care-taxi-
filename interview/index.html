@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>お仕事の進め方についてのアンケート</title>
+<style>
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+    font-size: 19px;
+    line-height: 1.7;
+    color: #1a1a1a;
+    background: #f4f6f5;
+  }
+  /* 進み具合バー */
+  #progressBar {
+    position: sticky; top: 0; z-index: 50;
+    background: #ffffff;
+    border-bottom: 2px solid #2e6f5e;
+    padding: 10px 16px 12px;
+  }
+  #progressBar .pTitle { font-size: 15px; color: #555; }
+  #progressText { font-size: 19px; font-weight: bold; margin: 2px 0 6px; }
+  #progressTrack { height: 12px; background: #dfe7e3; border-radius: 6px; overflow: hidden; }
+  #progressFill { height: 100%; width: 0%; background: #2e6f5e; transition: width .25s; }
+  main { max-width: 780px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 26px; line-height: 1.5; margin: 8px 0 14px; }
+  .intro { background: #fff; border-radius: 12px; padding: 18px 20px; margin-bottom: 28px; }
+  .intro p { margin: 0 0 10px; }
+  .intro p:last-child { margin-bottom: 0; }
+  section { margin-bottom: 36px; }
+  h2 {
+    font-size: 23px; margin: 0 0 14px; padding: 10px 14px;
+    background: #2e6f5e; color: #fff; border-radius: 8px;
+  }
+  .q {
+    background: #fff; border-radius: 12px; padding: 18px 20px 20px;
+    margin-bottom: 18px; box-shadow: 0 1px 3px rgba(0,0,0,.08);
+  }
+  .qText { font-size: 20px; font-weight: bold; margin: 0 0 6px; }
+  .qHint { font-size: 16px; color: #555; margin: 0 0 12px; }
+  .choices { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+  .choice {
+    appearance: none; border: 2px solid #9db8b0; background: #fff; color: #1a1a1a;
+    font-size: 19px; font-family: inherit; line-height: 1.4;
+    min-height: 56px; padding: 10px 18px; border-radius: 10px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .choice:active { background: #e6efec; }
+  .choice.selected { background: #2e6f5e; border-color: #2e6f5e; color: #fff; font-weight: bold; }
+  .choice .num {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 30px; height: 30px; padding: 0 4px; border-radius: 50%;
+    background: #fff; color: #2e6f5e; font-weight: bold; font-size: 18px;
+  }
+  .choice:not(.selected) .num { display: none; }
+  .orderList { font-size: 17px; color: #2e6f5e; font-weight: bold; margin-top: 12px; min-height: 1.5em; }
+  textarea, input[type="text"] {
+    width: 100%; font-size: 19px; font-family: inherit; line-height: 1.5;
+    padding: 12px 14px; border: 2px solid #b9c8c3; border-radius: 10px; margin-top: 12px;
+    background: #fff; color: #1a1a1a;
+  }
+  textarea { min-height: 84px; resize: vertical; }
+  .addRow { display: flex; gap: 10px; margin-top: 12px; align-items: stretch; }
+  .addRow input[type="text"] { margin-top: 0; flex: 1; }
+  .addBtn {
+    appearance: none; border: 2px solid #2e6f5e; background: #eef4f1; color: #2e6f5e;
+    font-size: 18px; font-family: inherit; font-weight: bold;
+    min-height: 56px; padding: 8px 20px; border-radius: 10px; cursor: pointer; white-space: nowrap;
+  }
+  .addBtn:active { background: #d9e7e1; }
+  .bigBtn {
+    display: block; width: 100%; appearance: none; border: none; cursor: pointer;
+    background: #2e6f5e; color: #fff; font-size: 22px; font-weight: bold; font-family: inherit;
+    min-height: 64px; padding: 14px; border-radius: 12px; margin-top: 8px;
+  }
+  .bigBtn:active { background: #255a4d; }
+  .subBtn {
+    display: block; width: 100%; appearance: none; cursor: pointer;
+    background: #fff; color: #2e6f5e; border: 2px solid #2e6f5e;
+    font-size: 20px; font-weight: bold; font-family: inherit;
+    min-height: 60px; padding: 12px; border-radius: 12px; margin-top: 14px;
+  }
+  .closing { background: #fff; border-radius: 12px; padding: 18px 20px; margin-bottom: 24px; }
+  .closing p { margin: 0 0 10px; }
+  .closing p:last-child { margin-bottom: 0; }
+  /* 確認画面 */
+  #reviewView { display: none; }
+  .rItem { background: #fff; border-radius: 12px; padding: 16px 20px; margin-bottom: 14px; }
+  .rSec { font-size: 21px; font-weight: bold; color: #2e6f5e; margin: 24px 0 10px; }
+  .rQ { font-weight: bold; margin: 0 0 4px; }
+  .rA { margin: 0; white-space: pre-wrap; }
+  .rA.empty { color: #999; }
+  .trial { font-size: 14px; color: #777; text-align: center; margin-top: 18px; }
+</style>
+</head>
+<body>
+
+<div id="progressBar">
+  <div class="pTitle">お仕事の進め方についてのアンケート</div>
+  <div id="progressText">全31問・あと31問です</div>
+  <div id="progressTrack"><div id="progressFill"></div></div>
+</div>
+
+<main>
+  <!-- 回答画面 -->
+  <div id="formView">
+    <h1>協力業者さんに、円滑に仕事をお願いできるシステムについて</h1>
+    <div class="intro">
+      <p>いつもありがとうございます。システムの形を、現場のやり方に合わせて作るために、普段のお仕事の進め方を教えてください。</p>
+      <p>ほとんどの質問は、押して選ぶだけで答えられます。答えにくい所、分からない所は、空けて頂いて大丈夫です。後から口頭で伺う形でも構いません。</p>
+    </div>
+    <div id="sections"></div>
+    <div class="closing">
+      <p>ありがとうございました。</p>
+      <p>教えて頂いた内容に合わせて、システムの形を決めていきます。空いている所は、後日お話の中で伺います。</p>
+    </div>
+    <button class="bigBtn" id="toReview" type="button">回答を確認する</button>
+    <p class="trial">これは試作です。回答はこの端末の中にだけ保存されます。</p>
+  </div>
+
+  <!-- 確認画面 -->
+  <div id="reviewView">
+    <h1>回答の確認</h1>
+    <div id="reviewList"></div>
+    <button class="subBtn" id="backToForm" type="button">回答に戻る</button>
+    <p class="trial">これは試作です。回答はこの端末の中にだけ保存されます。</p>
+  </div>
+</main>
+
+<script>
+"use strict";
+/* ============ 質問の定義 ============ */
+/* type: single=1つ選ぶ / multi=当てはまるものを全部選ぶ / order=順番に押す / text=自由欄のみ */
+/* freeText:true で短い自由欄を追加 / addable:true で項目を追加できる */
+var SECTIONS = [
+  { title: "1．予約の受け方について", questions: [
+    { id: "q1_order", type: "order",
+      text: "電話で予約を受ける時、聞く順番を教えてください。",
+      hint: "聞く順に押してください。押すと番号が付きます。もう一度押すと取り消せます。この順番は、そのままアプリの予約登録の画面の並びになります。",
+      options: ["名前","電話番号","迎え場所","行き先","日時","体の状態","介助の有無","付き添い","その他"],
+      addable: true, addPlaceholder: "足りない項目があれば追加できます" },
+    { id: "q1_freq", type: "single",
+      text: "予約は、定期的な通院と、その都度の予約、どちらが多いですか。",
+      options: ["定期が多い","その都度が多い","半々くらい"] },
+    { id: "q1_confirm", type: "single",
+      text: "前日や当日に、確認の連絡はしていますか。",
+      options: ["している","していない","場合による"] },
+    { id: "q1_trouble", type: "single",
+      text: "予約の変更や取り消しで、困るのはどんな時ですか。",
+      options: ["直前の取り消し","時間の変更が多い","行き先の変更","連絡がつかない"],
+      freeText: true, freePlaceholder: "その他、困る時があればお書きください" }
+  ]},
+  { title: "2．患者さんの情報について", questions: [
+    { id: "q2_items", type: "multi",
+      text: "患者さんの情報は、今は何に書いていますか。書いている項目を教えてください。",
+      hint: "当てはまるものを全部選んでください。",
+      options: ["住所","電話番号","体の状態","介助の仕方","注意事項","家族の連絡先","かかりつけの病院","その他"] },
+    { id: "q2_notes", type: "text",
+      text: "注意事項として、必ず書くようにしている事は何ですか。",
+      freePlaceholder: "お書きください" },
+    { id: "q2_memo", type: "multi",
+      text: "タイムツリーのメモには、普段どんな事を書いていますか。",
+      hint: "当てはまるものを全部選んでください。",
+      options: ["迎え場所の目印","体の状態の変化","家族からの連絡","時間の注意","その他"],
+      freeText: true, freePlaceholder: "よく書く例があればお書きください" },
+    { id: "q2_migrate", type: "single",
+      text: "タイムツリーに入っている予定は、どの範囲をシステムへ移したいですか。",
+      options: ["全部","これからの分だけ","決めていない"] }
+  ]},
+  { title: "3．請求の形について", questions: [
+    { id: "q3_types", type: "multi",
+      text: "請求の区分には、どんな種類がありますか。名前だけで構いません。",
+      hint: "当てはまるものを全部選んでください。足りない区分は追加できます。",
+      options: ["生活保護","自費","介護保険","その他"],
+      addable: true, addPlaceholder: "足りない区分を追加できます" },
+    { id: "q3_to", type: "multi",
+      text: "請求先は、どんな所がありますか。",
+      hint: "当てはまるものを全部選んでください。足りない請求先は追加できます。",
+      options: ["役所","施設","本人","家族","その他"],
+      addable: true, addPlaceholder: "足りない請求先を追加できます" },
+    { id: "q3_closing", type: "single",
+      text: "請求の締め日と、請求する日を教えてください。",
+      options: ["月末締め","20日締め","10日締め","決まっていない"],
+      freeText: true, freePlaceholder: "請求する日など、お書きください" },
+    { id: "q3_form", type: "single",
+      text: "請求書の決まった形はありますか。",
+      hint: "「ある」と答えた方は、後日見せて頂けると助かります。",
+      options: ["ある","ない"] },
+    { id: "q3_receipt", type: "single",
+      text: "領収書が必要になるのは、どんな時ですか。",
+      options: ["現金の時","施設から言われた時","本人に求められた時","ほとんどない"] }
+  ]},
+  { title: "4．協力業者さんとの連絡について", questions: [
+    { id: "q4_line", type: "multi",
+      text: "今、グループLINEで流している患者さんの情報は、どれですか。",
+      hint: "当てはまるものを全部選んでください。",
+      options: ["名前","住所","電話番号","体の状態","注意事項","その他"] },
+    { id: "q4_needed", type: "multi",
+      text: "協力業者さんが現場で必ず必要とする情報は、何ですか。",
+      hint: "当てはまるものを全部選んでください。",
+      options: ["名前","住所","電話番号","体の状態","注意事項","その他"] },
+    { id: "q4_order_from", type: "single",
+      text: "仕事の指示は、どなたが出していますか。",
+      options: ["自分だけ","家族や事務所の人も出す","決まっていない"] },
+    { id: "q4_done", type: "single",
+      text: "仕事が終わった事は、どなたが確認していますか。",
+      options: ["自分","業者さんからの連絡で分かる","特に確認していない"] },
+    { id: "q4_handover", type: "multi",
+      text: "終わった後に、必ず聞きたい事（申し送り）は何ですか。",
+      hint: "当てはまるものを全部選んでください。",
+      options: ["体の状態の変化","次回の注意点","家族からの伝言","特にない"],
+      exclusive: ["特にない"],
+      freeText: true, freePlaceholder: "その他、聞きたい事があればお書きください" }
+  ]},
+  { title: "5．仕事をお願いする時について", questions: [
+    { id: "q5_rule", type: "single",
+      text: "協力業者さんへ仕事をお願いする順番は、どうやって決めていますか。",
+      options: ["近い業者さんから","得意な分野で","順番に","患者さんとの相性で"] },
+    { id: "q5_ability", type: "multi",
+      text: "業者さんによって、できる事に違いはありますか。",
+      hint: "当てはまるものを全部選んでください。",
+      options: ["ストレッチャー対応","大きな車いす","階段のある家","長距離","その他"] },
+    { id: "q5_pair", type: "single",
+      text: "患者さんと業者さんの相性で、決まっている組み合わせはありますか。",
+      options: ["ある","ない"] },
+    { id: "q5_noreply", type: "single",
+      text: "お願いした業者さんと連絡がつかない時は、どうしていますか。",
+      options: ["次の業者さんへお願いする","自分が行く","時間を置いてかけ直す"] },
+    { id: "q5_interval", type: "single",
+      text: "仕事と仕事の間は、どれくらい空けるようにしていますか。",
+      options: ["30分","1時間","決めていない"] },
+    { id: "q5_facility", type: "text",
+      text: "よく行く病院や施設で、現場の注意点があれば教えてください。",
+      freePlaceholder: "お書きください" },
+    { id: "q5_emergency", type: "single",
+      text: "急な仕事や緊急の時の連絡は、どうしていますか。",
+      options: ["電話","グループLINE","決まっていない"] }
+  ]},
+  { title: "6．規模と、使う道具について", questions: [
+    { id: "q6_patients", type: "single",
+      text: "患者さんは、全体で何名ほどいらっしゃいますか。",
+      options: ["〜20名","21〜50名","51〜100名","100名以上"] },
+    { id: "q6_jobs", type: "single",
+      text: "1日の仕事は、何件ほどありますか。",
+      options: ["〜5件","6〜10件","11〜20件","20件以上"] },
+    { id: "q6_vendors", type: "single",
+      text: "協力業者さんは、何社ほどいらっしゃいますか。",
+      options: ["〜3社","4〜6社","7〜10社","10社以上"] },
+    { id: "q6_phone", type: "single",
+      text: "協力業者さんのスマートフォンは、iPhoneとAndroidのどちらが多いですか。",
+      options: ["iPhoneが多い","Androidが多い","半々"] },
+    { id: "q6_analog", type: "single",
+      text: "機械が苦手な協力業者さんは、いらっしゃいますか。",
+      options: ["いる","いない"] },
+    { id: "q6_call", type: "text",
+      text: "現場では、患者さんや協力業者さんを、普段どう呼んでいますか。",
+      freePlaceholder: "お書きください" }
+  ]}
+];
+
+var TOTAL = 0;
+SECTIONS.forEach(function(s){ TOTAL += s.questions.length; });
+
+/* ============ 状態の保存・復元 ============ */
+var LS_KEY = "caretaxiInterviewV1";
+var state = {}; // qid -> { selected:[], order:[], text:"", custom:[] }
+function blankAnswer(){ return { selected: [], order: [], text: "", custom: [] }; }
+function loadState(){
+  try {
+    var raw = localStorage.getItem(LS_KEY);
+    if (raw) state = JSON.parse(raw) || {};
+  } catch(e){ state = {}; }
+  SECTIONS.forEach(function(s){ s.questions.forEach(function(q){
+    if (!state[q.id]) state[q.id] = blankAnswer();
+    ["selected","order","custom"].forEach(function(k){ if (!Array.isArray(state[q.id][k])) state[q.id][k] = []; });
+    if (typeof state[q.id].text !== "string") state[q.id].text = "";
+  });});
+}
+function saveState(){
+  try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch(e){}
+}
+
+/* ============ 描画 ============ */
+var sectionsEl = document.getElementById("sections");
+function allOptions(q){
+  return q.options.concat(state[q.id].custom);
+}
+function buildPage(){
+  sectionsEl.innerHTML = "";
+  SECTIONS.forEach(function(sec){
+    var secEl = document.createElement("section");
+    var h2 = document.createElement("h2"); h2.textContent = sec.title; secEl.appendChild(h2);
+    sec.questions.forEach(function(q){
+      secEl.appendChild(buildQuestion(q));
+    });
+    sectionsEl.appendChild(secEl);
+  });
+  updateProgress();
+}
+function buildQuestion(q){
+  var a = state[q.id];
+  var box = document.createElement("div"); box.className = "q"; box.id = "box_" + q.id;
+  var p = document.createElement("p"); p.className = "qText"; p.textContent = q.text; box.appendChild(p);
+  if (q.hint) { var h = document.createElement("p"); h.className = "qHint"; h.textContent = q.hint; box.appendChild(h); }
+
+  if (q.type === "single" || q.type === "multi" || q.type === "order") {
+    var wrap = document.createElement("div"); wrap.className = "choices"; wrap.id = "choices_" + q.id;
+    allOptions(q).forEach(function(opt){
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "choice"; b.dataset.qid = q.id; b.dataset.opt = opt;
+      if (q.type === "order") {
+        var idx = a.order.indexOf(opt);
+        if (idx >= 0) {
+          b.classList.add("selected");
+          b.innerHTML = "";
+          var num = document.createElement("span"); num.className = "num"; num.textContent = String(idx + 1);
+          b.appendChild(num); b.appendChild(document.createTextNode(opt));
+        } else {
+          b.textContent = opt;
+        }
+      } else {
+        if (a.selected.indexOf(opt) >= 0) b.classList.add("selected");
+        b.textContent = opt;
+      }
+      b.addEventListener("click", function(){ onChoice(q, opt); });
+      wrap.appendChild(b);
+    });
+    box.appendChild(wrap);
+    if (q.type === "order") {
+      var ol = document.createElement("div"); ol.className = "orderList"; ol.id = "orderList_" + q.id;
+      ol.textContent = orderText(q);
+      box.appendChild(ol);
+    }
+  }
+
+  if (q.addable) {
+    var row = document.createElement("div"); row.className = "addRow";
+    var inp = document.createElement("input");
+    inp.type = "text"; inp.placeholder = q.addPlaceholder || "項目を追加できます";
+    inp.id = "addInput_" + q.id;
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.className = "addBtn"; btn.textContent = "追加する";
+    btn.addEventListener("click", function(){ addCustom(q, inp); });
+    row.appendChild(inp); row.appendChild(btn);
+    box.appendChild(row);
+  }
+
+  if (q.type === "text" || q.freeText) {
+    var ta = document.createElement("textarea");
+    ta.placeholder = q.freePlaceholder || "お書きください";
+    ta.value = a.text;
+    ta.id = "text_" + q.id;
+    ta.addEventListener("input", function(){
+      state[q.id].text = ta.value; saveState(); updateProgress();
+    });
+    box.appendChild(ta);
+  }
+  return box;
+}
+function orderText(q){
+  var a = state[q.id];
+  if (!a.order.length) return "";
+  return "順番：" + a.order.map(function(o, i){ return (i + 1) + "．" + o; }).join(" → ");
+}
+function refreshQuestion(q){
+  var old = document.getElementById("box_" + q.id);
+  if (old) old.replaceWith(buildQuestion(q));
+  updateProgress();
+}
+
+/* ============ 回答の操作 ============ */
+function onChoice(q, opt){
+  var a = state[q.id];
+  if (q.type === "single") {
+    a.selected = (a.selected[0] === opt) ? [] : [opt];
+  } else if (q.type === "multi") {
+    var i = a.selected.indexOf(opt);
+    if (q.exclusive && q.exclusive.indexOf(opt) >= 0) {
+      a.selected = (i >= 0) ? [] : [opt];
+    } else {
+      if (q.exclusive) {
+        a.selected = a.selected.filter(function(o){ return q.exclusive.indexOf(o) < 0; });
+      }
+      i = a.selected.indexOf(opt);
+      if (i >= 0) a.selected.splice(i, 1); else a.selected.push(opt);
+    }
+  } else if (q.type === "order") {
+    var j = a.order.indexOf(opt);
+    if (j >= 0) a.order.splice(j, 1); else a.order.push(opt);
+  }
+  saveState();
+  refreshQuestion(q);
+}
+function addCustom(q, inp){
+  var v = (inp.value || "").trim();
+  if (!v) return;
+  var a = state[q.id];
+  var maxCustom = (q.type === "order") ? 1 : 3;
+  if (a.custom.length >= maxCustom) { inp.value = ""; return; }
+  if (allOptions(q).indexOf(v) >= 0) { inp.value = ""; return; }
+  a.custom.push(v);
+  inp.value = "";
+  saveState();
+  refreshQuestion(q);
+}
+
+/* ============ 進み具合 ============ */
+function isAnswered(q){
+  var a = state[q.id];
+  return a.selected.length > 0 || a.order.length > 0 || (a.text || "").trim().length > 0;
+}
+function updateProgress(){
+  var done = 0;
+  SECTIONS.forEach(function(s){ s.questions.forEach(function(q){ if (isAnswered(q)) done++; }); });
+  var left = TOTAL - done;
+  document.getElementById("progressText").textContent =
+    left === 0 ? "全" + TOTAL + "問・全部お答え頂きました" : "全" + TOTAL + "問・あと" + left + "問です";
+  document.getElementById("progressFill").style.width = (TOTAL ? (done / TOTAL * 100) : 0) + "%";
+}
+
+/* ============ 確認画面 ============ */
+function answerText(q){
+  var a = state[q.id];
+  var parts = [];
+  if (q.type === "order" && a.order.length) {
+    parts.push(a.order.map(function(o, i){ return (i + 1) + "．" + o; }).join(" → "));
+  }
+  if (a.selected.length) {
+    var ordered = allOptions(q).filter(function(o){ return a.selected.indexOf(o) >= 0; });
+    parts.push(ordered.join("、"));
+  }
+  if ((a.text || "").trim()) parts.push(a.text.trim());
+  return parts.join("\n");
+}
+function buildReview(){
+  var list = document.getElementById("reviewList");
+  list.innerHTML = "";
+  SECTIONS.forEach(function(sec){
+    var h = document.createElement("div"); h.className = "rSec"; h.textContent = sec.title; list.appendChild(h);
+    sec.questions.forEach(function(q){
+      var item = document.createElement("div"); item.className = "rItem";
+      var rq = document.createElement("p"); rq.className = "rQ"; rq.textContent = q.text; item.appendChild(rq);
+      var ra = document.createElement("p"); ra.className = "rA";
+      var t = answerText(q);
+      if (t) { ra.textContent = t; } else { ra.textContent = "未回答"; ra.classList.add("empty"); }
+      item.appendChild(ra);
+      list.appendChild(item);
+    });
+  });
+}
+document.getElementById("toReview").addEventListener("click", function(){
+  buildReview();
+  document.getElementById("formView").style.display = "none";
+  document.getElementById("reviewView").style.display = "block";
+  window.scrollTo(0, 0);
+});
+document.getElementById("backToForm").addEventListener("click", function(){
+  document.getElementById("reviewView").style.display = "none";
+  document.getElementById("formView").style.display = "block";
+  window.scrollTo(0, 0);
+});
+
+/* ============ 初期化 ============ */
+loadState();
+buildPage();
+</script>
+</body>
+</html>
