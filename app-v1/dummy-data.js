@@ -128,5 +128,5 @@ function buildSeed() {
   });
   bookings.sort(function (a, b) { return (a.date + a.time) < (b.date + b.time) ? -1 : 1; });
 
-  return { version: 2, seededAt: dFmt(today), vendors: vendors, accounts: accounts, patients: patients, bookings: bookings, chartItems: defaultChartItems() };
+  return { version: 2, seededAt: dFmt(today), vendors: vendors, accounts: accounts, patients: patients, bookings: bookings, chartItems: defaultChartItems(), privates: [], blocks: [], settings: { requireHandover: false } };
 }

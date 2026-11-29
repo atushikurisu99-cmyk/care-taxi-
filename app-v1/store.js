@@ -39,7 +39,17 @@ function modeOf(arr) {
    buildSeed() を呼んで初期状態を作る。dummy-data.js が無い場合は空の状態で立ち上がる。 */
 function initialState() {
   if (typeof buildSeed === 'function') return buildSeed();
-  return { version: 2, seededAt: dFmt(dToday()), vendors: [], accounts: [], patients: [], bookings: [], chartItems: defaultChartItems() };
+  return { version: 2, seededAt: dFmt(dToday()), vendors: [], accounts: [], patients: [], bookings: [], chartItems: defaultChartItems(), privates: [], blocks: [], settings: { requireHandover: false } };
+}
+/* 状態の正規化：後から足した項目（下請けの私用・受けない時間・設定）が無い古い状態でも
+   壊れないよう、読み込みのたびに欠けた分を初期値で補う。値は書き換えない。 */
+function normalizeState(s) {
+  if (!s) return s;
+  if (!Array.isArray(s.privates)) s.privates = [];
+  if (!Array.isArray(s.blocks)) s.blocks = [];
+  if (!s.settings || typeof s.settings !== 'object') s.settings = {};
+  if (typeof s.settings.requireHandover !== 'boolean') s.settings.requireHandover = false;
+  return s;
 }
 
 /* ---------- 保存・読み込み（ローカル控え＋サーバー同期） ---------- */
@@ -48,7 +58,7 @@ function readLocalState() {
     var raw = localStorage.getItem(LS_KEY);
     if (!raw) return null;
     var s = JSON.parse(raw);
-    return (s && s.version === 2) ? s : null;
+    return (s && s.version === 2) ? normalizeState(s) : null;
   } catch (e) { return null; }
 }
 function writeLocalState(s) { try { localStorage.setItem(LS_KEY, JSON.stringify(s)); } catch (e) {} }
@@ -193,6 +203,15 @@ function refreshFromServer(done) {
     if (done) done(changed);
   }).catch(function () { setSyncStatus('offline'); if (done) done(false); });
 }
+/* 連動：開いている間は一定間隔でサーバーを取り直す（相手側の変更が手操作なしで出るように）。
+   取り込めた時だけ onChanged を呼ぶ。画面の描き直しは各アプリ側の判断に任せる
+   （入力中のフォームがある時は描き直しを見送れるようにするため）。 */
+function startAutoRefresh(onChanged) {
+  setInterval(function () {
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+    refreshFromServer(function (changed) { if (changed && onChanged) onChanged(); });
+  }, 20000);
+}
 /* ログイン照合：サーバー側の発行済みアカウントで照合する。
    サーバーに届かない時だけ、この端末の控えで照合する（未接続の表示は別途出る）。 */
 function remoteLogin(loginId, password) {
@@ -223,6 +242,49 @@ function assignLabel(state, b) {
   var v = vendorOf(state, a.vendorId);
   return v ? v.name : '未定';
 }
+
+/* ---------- 空き状況（振り分け可否の判定） ---------- */
+/* 予約1件が占める時間の目安。予約データに終了時刻が無いため、開始から60分を目安にする（仮置き）。 */
+var BOOKING_SPAN_MIN = 60;
+function tMin(time) { var p = String(time || '0:00').split(':'); return (+p[0]) * 60 + (+p[1] || 0); }
+function rangesOverlap(s1, e1, s2, e2) { return s1 < e2 && s2 < e1; }
+function bookingRange(b) { var s = tMin(b.time); return { start: s, end: s + BOOKING_SPAN_MIN }; }
+/* その業者（アカウント）の、その日に埋まっている時間帯を「時刻の範囲だけ」で返す。
+   元請け側はこの結果だけを見て「埋まっている」ことだけを知る。
+   私用の中身（タイトル等）は、ここでも元請け側の表示でも一切扱わない・出さない。
+   理由（私用／受けない設定／既に振られた予約）も区別して返さない。 */
+function busyRangesFor(state, accountId, dateStr, excludeBookingId) {
+  var out = [];
+  (state.bookings || []).forEach(function (b) {
+    if (b.accountId !== accountId || b.date !== dateStr || b.status === 'キャンセル') return;
+    if (excludeBookingId && b.id === excludeBookingId) return;
+    out.push(bookingRange(b));
+  });
+  (state.privates || []).forEach(function (pv) {
+    if (pv.accountId !== accountId || pv.date !== dateStr) return;
+    out.push({ start: tMin(pv.start), end: tMin(pv.end) });
+  });
+  (state.blocks || []).forEach(function (bl) {
+    if (bl.accountId !== accountId || bl.date !== dateStr) return;
+    out.push({ start: tMin(bl.start), end: tMin(bl.end) });
+  });
+  return out;
+}
+function accountBusyAt(state, accountId, dateStr, startTime, endTime, excludeBookingId) {
+  var s = tMin(startTime), e = tMin(endTime);
+  return busyRangesFor(state, accountId, dateStr, excludeBookingId).some(function (r) {
+    return rangesOverlap(s, e, r.start, r.end);
+  });
+}
+/* その予約をそのアカウントへ振れるか（予約の開始〜60分で判定し、自分自身の予約は除く） */
+function canAssign(state, accountId, booking) {
+  return !accountBusyAt(state, accountId, booking.date, booking.time, tAddMinutes(booking.time, BOOKING_SPAN_MIN), booking.id);
+}
+
+/* 申し送りのチップ（仮置き：項目名は現場の物なので元請けさんへの取材で決める。
+   2026-11-29 指示機能の設計メモの仮置き） */
+var HANDOVER_CHIPS = ['特になし', '体調に変化あり', '家族・施設へ連絡済み', '次回の注意あり'];
+function instructionsOf(b) { return (b && Array.isArray(b.instructions)) ? b.instructions : []; }
 
 /* ---------- 傾向の計算（履歴から都度計算する。決め打ちしない） ---------- */
 function tendency(p) {
