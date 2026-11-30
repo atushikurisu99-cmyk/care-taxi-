@@ -316,16 +316,57 @@
     for (var i = 0; i < state.billTos.length; i++) if (state.billTos[i].id === id) return state.billTos[i];
     return null;
   }
+  /* 請求先のうち、実名の宛先だけ。本人・家族は宛先の名前ではなく種類なので含めない。
+     これまでのデータで請求先の中に残っている「本人」「家族」の項目も、ここでは除く。 */
+  function payerBillTos() {
+    return state.billTos.filter(function (b) { return b.name !== '本人' && b.name !== '家族'; });
+  }
+  /* 宛て先の種類を、これまでの持ち方（billToId が「本人」「家族」の項目を指す形）からも読み取る。 */
+  function kindOfBillToId(id) {
+    if (!id) return null;
+    var b = billTo(id);
+    if (b) {
+      if (b.name === '本人') return 'self';
+      if (b.name === '家族') return 'family';
+      return 'payer';
+    }
+    if (id === 'bt-1') return 'self';
+    if (id === 'bt-2') return 'family';
+    return 'payer';
+  }
+  /* 患者さんの請求の宛て先。{ kind:'self'|'family'|'payer'|null, billToId, billName }
+     新しい持ち方は billKind、古い持ち方は billToId から読み取る。 */
+  function billDestOfPatient(p) {
+    if (!p) return { kind: null, billToId: null, billName: '' };
+    if (p.billKind) {
+      return { kind: p.billKind, billToId: p.billKind === 'payer' ? (p.billToId || null) : null, billName: p.billName || '' };
+    }
+    var k = kindOfBillToId(p.billToId);
+    if (k === 'payer') return { kind: 'payer', billToId: p.billToId, billName: '' };
+    if (k) return { kind: k, billToId: null, billName: p.billName || '' };
+    return { kind: null, billToId: null, billName: p.billName || '' };
+  }
+  /* 仕事の請求の宛て先。仕事に決めが無ければ、患者さんの決めを引き継ぐ。 */
+  function billDestOfRes(r) {
+    var p = r.patientId ? patient(r.patientId) : null;
+    if (r.billKind) {
+      return { kind: r.billKind, billToId: r.billKind === 'payer' ? (r.billToId || null) : null, billName: (p && p.billName) || '' };
+    }
+    var k = kindOfBillToId(r.billToId);
+    if (k === 'payer') return { kind: 'payer', billToId: r.billToId, billName: '' };
+    if (k) return { kind: k, billToId: null, billName: (p && p.billName) || '' };
+    return billDestOfPatient(p);
+  }
   /* 請求の宛名。種類の名前（本人・家族）ではなく、実際に請求する相手の名前を返す。
      本人あては患者さんの名前、家族あてはカルテで決めた家族の方の名前（billName）。 */
   function billToName(r) {
     if (r.payPattern === 'insurance') return '介護保険の介助分';
     if (r.payPattern === 'welfare') return '生活保護の移送費';
-    var b = billTo(r.billToId);
     var p = r.patientId ? patient(r.patientId) : null;
-    if (b && b.name === '本人') return p ? p.name : '本人';
-    if (b && b.name === '家族') return (p && p.billName) ? p.billName : '家族';
-    return b ? b.name : (p ? p.name : '本人');
+    var d = billDestOfRes(r);
+    if (d.kind === 'family') return d.billName || '家族';
+    if (d.kind === 'payer') { var b = billTo(d.billToId); if (b) return b.name; }
+    return p ? p.name : '本人';
   }
 
   /* ---------- 変更の道具 ---------- */
@@ -501,6 +542,9 @@
     reservation: reservation,
     billTo: billTo,
     billToName: billToName,
+    payerBillTos: payerBillTos,
+    billDestOfPatient: billDestOfPatient,
+    billDestOfRes: billDestOfRes,
     logHistory: logHistory,
     setStage: setStage,
     contractorBusy: contractorBusy,

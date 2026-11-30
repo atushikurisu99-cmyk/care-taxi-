@@ -24,7 +24,7 @@ window.CT_RICH_SEED = function () {
         { label: '広島市民病院', note: '広島市中区基町7番33号／透析室は本館3階。行き帰りとも正面入口で乗り降りします' }
       ],
       usualWeekdays: [1, 3, 5], usualTimes: ['8:30', '13:00'],
-      usualJob: '透析の送迎（往復）', billToId: 'bt-1', payPattern: 'bill'
+      usualJob: '透析の送迎（往復）', billKind: 'self', payPattern: 'bill'
     },
     {
       id: 'pt-2', name: '佐藤花子', furigana: 'さとうはなこ', birth: '1936-11-03',
@@ -38,7 +38,7 @@ window.CT_RICH_SEED = function () {
         { label: '広島赤十字・原爆病院', note: '広島市中区千田町1丁目9番6号／眼科。2か月に1回' }
       ],
       usualWeekdays: [2, 4], usualTimes: ['9:00', '14:30'],
-      usualJob: '受診の送迎（往復）', billToId: 'bt-2', payPattern: 'bill', billName: '佐藤正夫'
+      usualJob: '受診の送迎（往復）', billKind: 'family', payPattern: 'bill', billName: '佐藤正夫'
     },
     {
       id: 'pt-3', name: '鈴木一郎', furigana: 'すずきいちろう', birth: '1941-02-25',
@@ -51,7 +51,7 @@ window.CT_RICH_SEED = function () {
         { label: '広島大学病院', note: '広島市南区霞1丁目2番3号／救急入口側から入ります' }
       ],
       usualWeekdays: [], usualTimes: ['10:00'],
-      usualJob: '転院・退院の送迎', billToId: 'bt-3', payPattern: 'bill'
+      usualJob: '転院・退院の送迎', billKind: 'payer', billToId: 'bt-3', payPattern: 'bill'
     },
     {
       id: 'pt-4', name: '高橋美代', furigana: 'たかはしみよ', birth: '1939-08-19',
@@ -83,13 +83,16 @@ window.CT_RICH_SEED = function () {
     }
   ];
 
-  function R(id, patientId, off, time, dur, job, from, to, amount, breakdown, payPattern, billToId, contractorId, stage, extra) {
+  /* billDest は宛て先の決め：'self'（本人）／'family'（家族）／請求先のid（実名の宛先）／null */
+  function R(id, patientId, off, time, dur, job, from, to, amount, breakdown, payPattern, billDest, contractorId, stage, extra) {
     var r = {
       id: id, patientId: patientId, date: d(off), time: time, durationMin: dur,
       jobType: job, fromPlace: from, toPlace: to,
       conditions: [], equipment: [], attendant: '',
       amount: amount, breakdown: breakdown || '',
-      payPattern: payPattern, billToId: billToId || null,
+      payPattern: payPattern,
+      billKind: (billDest === 'self' || billDest === 'family') ? billDest : (billDest ? 'payer' : null),
+      billToId: (billDest && billDest !== 'self' && billDest !== 'family') ? billDest : null,
       contractorId: contractorId || null, stage: stage, progress: '',
       handoverNote: '', timeNote: '', instructions: [], history: []
     };
@@ -115,18 +118,18 @@ window.CT_RICH_SEED = function () {
   var dialysisDays = [-2, -5, -7, -9, -12, -14, -16, -19, -21, -26, -33, -40, -47, -54, -61, -68];
   dialysisDays.forEach(function (off, i) {
     donePair('pt-1', off, '08:30', '13:00', '透析の送迎', '自宅', '広島市民病院', 3200,
-      '運賃 2,400円 ＋ 介助料 800円', 'bill', 'bt-1',
+      '運賃 2,400円 ＋ 介助料 800円', 'bill', 'self',
       i === 0 ? '透析の後、少しふらつきがありました。次回も帰りはゆっくり介助してください。' : '');
   });
   /* 佐藤さん：受診の往復 */
   [-6, -13, -20, -27, -41, -55].forEach(function (off) {
     donePair('pt-2', off, '09:00', '14:30', '受診の送迎', '自宅', '県立広島病院', 4800,
-      '運賃 3,600円 ＋ 介助料 1,200円', 'bill', 'bt-2', '');
+      '運賃 3,600円 ＋ 介助料 1,200円', 'bill', 'family', '');
   });
   add('pt-2', -34, '10:00', 60, '受診の送迎（行き）', '自宅', '広島赤十字・原爆病院', 4200,
-    '運賃 3,200円 ＋ 介助料 1,000円', 'bill', 'bt-2', 'self', 'done', { history: [{ at: d(-34), text: '終わりました' }] });
+    '運賃 3,200円 ＋ 介助料 1,000円', 'bill', 'family', 'self', 'done', { history: [{ at: d(-34), text: '終わりました' }] });
   add('pt-2', -34, '12:30', 60, '受診の送迎（帰り）', '広島赤十字・原爆病院', '自宅', 4200,
-    '運賃 3,200円 ＋ 介助料 1,000円', 'bill', 'bt-2', 'self', 'done',
+    '運賃 3,200円 ＋ 介助料 1,000円', 'bill', 'family', 'self', 'done',
     { handoverNote: '眼科は混んでいて、帰りが30分遅れました。', history: [{ at: d(-34), text: '終わりました' }] });
   /* 鈴木さん：転院・退院 */
   add('pt-3', -8, '10:00', 120, '退院の送迎', '広島大学病院', '介護施設ひだまり', 8600,
@@ -160,18 +163,18 @@ window.CT_RICH_SEED = function () {
   /* ---------- 今日・明日の予約（まだ依頼していない） ---------- */
   /* 田中さん：今日の透析、行きと帰り */
   add('pt-1', 0, '08:30', 60, '透析の送迎（行き）', '自宅', '広島市民病院', 3200,
-    '運賃 2,400円 ＋ 介助料 800円', 'bill', 'bt-1', null, 'unrequested',
+    '運賃 2,400円 ＋ 介助料 800円', 'bill', 'self', null, 'unrequested',
     { conditions: ['車椅子（リクライニング）', '透析'], equipment: ['リクライニング車椅子'] });
   add('pt-1', 0, '13:00', 60, '透析の送迎（帰り）', '広島市民病院', '自宅', 3200,
-    '運賃 2,400円 ＋ 介助料 800円', 'bill', 'bt-1', null, 'unrequested',
+    '運賃 2,400円 ＋ 介助料 800円', 'bill', 'self', null, 'unrequested',
     { conditions: ['車椅子（リクライニング）', '透析'], equipment: ['リクライニング車椅子'] });
   /* 佐藤さん：今日の行きは終わっていて、帰りは後から追加された物（イレギュラーの実例） */
   add('pt-2', 0, '09:00', 90, '受診の送迎（行き）', '自宅', '県立広島病院', 4800,
-    '運賃 3,600円 ＋ 介助料 1,200円', 'bill', 'bt-2', 'self', 'done',
+    '運賃 3,600円 ＋ 介助料 1,200円', 'bill', 'family', 'self', 'done',
     { conditions: ['車椅子', '歩く事はできるが介助が要る'], equipment: ['車椅子'],
       history: [{ at: todayLabel, text: '自社で受けました' }, { at: todayLabel, text: '終わりました' }] });
   add('pt-2', 0, '未定', 60, '受診の送迎（帰り）', '県立広島病院', '自宅', 4800,
-    '運賃 3,600円 ＋ 介助料 1,200円', 'bill', 'bt-2', null, 'unrequested',
+    '運賃 3,600円 ＋ 介助料 1,200円', 'bill', 'family', null, 'unrequested',
     { conditions: ['車椅子', '歩く事はできるが介助が要る'], equipment: ['車椅子'],
       timeNote: '診察が終わってから、病院へ迎えの連絡が来ます。時刻は未定です。',
       instructions: [{ at: todayLabel + ' 09:40', text: '帰りは診察が終わり次第です。病院から連絡が来たら、出発をお願いします。' }],
@@ -198,9 +201,8 @@ window.CT_RICH_SEED = function () {
 
   return {
     patients: patients,
+    /* 請求先は実名の宛先だけ。本人・家族は種類なので、ここには入れない */
     billTos: [
-      { id: 'bt-1', name: '本人' },
-      { id: 'bt-2', name: '家族' },
       { id: 'bt-3', name: '介護施設ひだまり', closeDay: 10 }
     ],
     contractors: [],

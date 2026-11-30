@@ -417,9 +417,9 @@
 <div id="paperView"></div>
 <div id="imgView"></div>
 <div id="printArea"></div>
-<script src="dummy-data.js?v=20261130x"></script>
-<script src="dummy-data-rich.js?v=20261130x"></script>
-<script src="store.js?v=20261130x"></script>
+<script src="dummy-data.js?v=20261130z"></script>
+<script src="dummy-data-rich.js?v=20261130z"></script>
+<script src="store.js?v=20261130z"></script>
 <script>
 'use strict';
 var S = CT.state;
@@ -609,6 +609,14 @@ function calGoToday() {
   calWeekStart = weekStart(t); calDayTop = t;
   renderCal();
 }
+/* 「今日」ボタンが要る表示かどうか。見ている表示が今日の位置から離れている時だけ出す */
+function calAwayFromToday() {
+  var t = CT.today();
+  var v = effCalView();
+  if (v === 'month') return calMonth !== CT.monthOf(t);
+  if (v === 'weeks') return t < calWeekStart || t > CT.addDays(calWeekStart, 13);
+  return calDayTop !== t;
+}
 /* 日付が変わった仕事を、どの表示でも見える場所へ寄せる */
 function calJumpTo(date) {
   calMonth = CT.monthOf(date); calSelDay = date;
@@ -682,7 +690,7 @@ function renderCal() {
     '<button class="btn calnav" id="calPrev">' + labels.prev + '</button>' +
     '<div class="ttl">' + calTitle() + '</div>' +
     '<button class="btn calnav" id="calNext">' + labels.next + '</button>' +
-    '<button class="btn calnav" id="calToday">今日</button>' +
+    (calAwayFromToday() ? '<button class="btn calnav" id="calToday">今日</button>' : '') +
     '<span class="grow"></span>' +
     '<div class="seg">' +
     '<button data-calview="days"' + (v === 'days' ? ' class="on"' : '') + '>今日と明日</button>' +
@@ -695,7 +703,7 @@ function renderCal() {
   } else if (v === 'weeks') {
     var wcells = [];
     for (var i = 0; i < 14; i++) wcells.push(CT.addDays(calWeekStart, i));
-    h += calGridHtml(wcells, 8, false);
+    h += calGridHtml(wcells, 5, false);
   } else {
     var mcells = monthCells(calMonth);
     h += calGridHtml(mcells, mcells.length / 7 >= 6 ? 2 : 3, true);
@@ -704,7 +712,7 @@ function renderCal() {
   $('view-cal').innerHTML = h;
   $('calPrev').addEventListener('click', function () { calMove(-1); });
   $('calNext').addEventListener('click', function () { calMove(1); });
-  $('calToday').addEventListener('click', calGoToday);
+  var ctBtn = $('calToday'); if (ctBtn) ctBtn.addEventListener('click', calGoToday);
   var segs = $('view-cal').querySelectorAll('[data-calview]');
   for (var s2 = 0; s2 < segs.length; s2++) segs[s2].addEventListener('click', function () {
     calView = this.getAttribute('data-calview');
@@ -857,13 +865,14 @@ function openResDetail(id) {
     var make = function (reqTo) {
       var t = $('retTime').value;
       var base = r.jobType.replace(/（行き）|（帰り）/g, '');
+      var rdest = CT.billDestOfRes(r);
       var nr = {
         id: CT.newId('rv'), patientId: r.patientId, date: r.date,
         time: t || '未定', durationMin: r.durationMin,
         jobType: base + '（帰り）', fromPlace: r.toPlace, toPlace: r.fromPlace,
         conditions: (r.conditions || []).slice(), equipment: (r.equipment || []).slice(),
         attendant: r.attendant || '',
-        amount: r.amount, payPattern: r.payPattern, billToId: r.billToId || null,
+        amount: r.amount, payPattern: r.payPattern, billKind: rdest.kind, billToId: rdest.billToId,
         contractorId: null, stage: 'unrequested', progress: '', handoverNote: '',
         breakdown: r.breakdown || '',
         timeNote: t ? '' : '時刻は未定です。終わり次第、連絡が来ます。',
@@ -994,7 +1003,7 @@ function startRegistration(presetDate) {
   reg = {
     step: 'patient', patientId: null, date: presetDate || null, time: null,
     jobType: '', fromPlace: '', toPlace: '', conditions: [], equipment: [], attendant: '',
-    amount: '', payPattern: 'collect', billToId: null, durationMin: 60
+    amount: '', payPattern: 'collect', billKind: null, billToId: null, durationMin: 60
   };
   renderReg();
 }
@@ -1024,7 +1033,9 @@ function renderReg() {
       reg.conditions = (p.conditions || []).slice();
       reg.equipment = (p.equipment || []).slice();
       reg.payPattern = p.payPattern || 'collect';
-      reg.billToId = p.billToId || null;
+      var pdest = CT.billDestOfPatient(p);
+      reg.billKind = pdest.kind;
+      reg.billToId = pdest.billToId;
       var places = p.usualPlaces || [];
       for (var j = 0; j < places.length; j++) {
         if (places[j].label === '自宅') reg.fromPlace = '自宅';
@@ -1107,9 +1118,14 @@ function renderReg() {
     Object.keys(CT.PAYPATTERN).map(function (k) { return '<button class="opt' + (reg.payPattern === k ? ' on' : '') + '" data-v="' + k + '">' + CT.PAYPATTERN[k] + '</button>'; }).join('') + '</div>' +
     '</div></div>';
   h += '<div id="rgBillTo" style="' + (reg.payPattern === 'bill' ? '' : 'display:none;') + '">' +
+    '<label class="fl">請求の宛て先</label><div class="optrow" id="rgBillKind">' +
+    [['self', '本人'], ['family', '家族'], ['payer', '請求先から選ぶ']].map(function (k) {
+      return '<button class="opt' + (reg.billKind === k[0] ? ' on' : '') + '" data-v="' + k[0] + '">' + k[1] + '</button>';
+    }).join('') + '</div>' +
+    '<div id="rgBillPayer" style="' + (reg.billKind === 'payer' ? '' : 'display:none;') + '">' +
     '<div class="row" style="align-items:flex-end;"><div class="grow"><label class="fl">請求先</label><div class="optrow" id="rgBill">' +
-    S.billTos.map(function (b) { return '<button class="opt' + (reg.billToId === b.id ? ' on' : '') + '" data-v="' + b.id + '">' + esc(b.name) + '</button>'; }).join('') + '</div></div>' +
-    '<div style="flex:0 0 320px;"><div class="row"><input type="text" id="rgBillNew" placeholder="請求先を登録（例：○○病院）"><button class="btn" id="rgBillAdd" style="white-space:nowrap;flex:0 0 auto;">登録</button></div></div></div></div>';
+    CT.payerBillTos().map(function (b) { return '<button class="opt' + (reg.billToId === b.id ? ' on' : '') + '" data-v="' + b.id + '">' + esc(b.name) + '</button>'; }).join('') + '</div></div>' +
+    '<div style="flex:0 0 320px;"><div class="row"><input type="text" id="rgBillNew" placeholder="請求先を登録（例：○○病院）"><button class="btn" id="rgBillAdd" style="white-space:nowrap;flex:0 0 auto;">登録</button></div></div></div></div></div>';
   h += '<div class="row" style="margin-top:12px;"><button class="btn" id="regBack3">← 時刻を選び直す</button>' +
     '<button class="btn main big grow" id="rgDone">この内容で登録する</button></div>';
   openSheet('予約を入れる', h, true);
@@ -1142,13 +1158,18 @@ function renderReg() {
     reg.payPattern = v;
     $('rgBillTo').style.display = (v === 'bill') ? '' : 'none';
   });
+  single('rgBillKind', function (v) {
+    reg.billKind = v;
+    var rp = $('rgBillPayer');
+    if (rp) rp.style.display = (v === 'payer') ? '' : 'none';
+  });
   single('rgBill', function (v) { reg.billToId = v; });
   var ba = $('rgBillAdd');
   if (ba) ba.addEventListener('click', function () {
     var v = $('rgBillNew').value.trim(); if (!v) return;
     var nb = { id: CT.newId('bt'), name: v };
     S.billTos.push(nb); CT.save();
-    reg.billToId = nb.id; reg.payPattern = 'bill';
+    reg.billToId = nb.id; reg.payPattern = 'bill'; reg.billKind = 'payer';
     renderReg();
   });
   $('regBack3').addEventListener('click', function () { reg.step = 'time'; renderReg(); });
@@ -1162,7 +1183,9 @@ function renderReg() {
       fromPlace: reg.fromPlace, toPlace: reg.toPlace,
       conditions: reg.conditions.slice(), equipment: reg.equipment.slice(),
       attendant: reg.attendant, amount: reg.amount,
-      payPattern: reg.payPattern, billToId: reg.payPattern === 'bill' ? reg.billToId : null,
+      payPattern: reg.payPattern,
+      billKind: reg.payPattern === 'bill' ? (reg.billKind || 'self') : null,
+      billToId: (reg.payPattern === 'bill' && reg.billKind === 'payer') ? reg.billToId : null,
       contractorId: null, stage: 'unrequested', progress: '', handoverNote: '',
       history: [{ at: CT.today() + ' ' + '登録', text: '予約を入れました' }]
     };
@@ -1245,8 +1268,9 @@ function renderKarte() {
     '<div class="kv"><div class="k">曜日</div><div class="v">' + esc(wd || '―') + '</div></div>' +
     '<div class="kv"><div class="k">時刻</div><div class="v">' + esc((p.usualTimes || []).join('、') || '―') + '</div></div>');
   var kbt0 = p.billToId ? CT.billTo(p.billToId) : null;
+  var kdest0 = CT.billDestOfPatient(p);
   karteMoneySel = {
-    payPattern: p.payPattern || 'collect', billToId: p.billToId || null, billName: p.billName || '',
+    payPattern: p.payPattern || 'collect', billKind: kdest0.kind, billToId: kdest0.billToId, billName: kdest0.billName,
     closeDay: effCloseDay(p, kbt0), billDay: effBillDay(p, kbt0)
   };
   h += '<div class="acc"><button class="ah">お金の決め方<span>▽</span></button><div class="ab" id="kMoneyBody"></div></div>';
@@ -1284,8 +1308,9 @@ function renderKarteMoney(p) {
   var sel = karteMoneySel;
   if (!sel) {
     var bt0 = p.billToId ? CT.billTo(p.billToId) : null;
+    var dest0 = CT.billDestOfPatient(p);
     sel = karteMoneySel = {
-      payPattern: p.payPattern || 'collect', billToId: p.billToId || null, billName: p.billName || '',
+      payPattern: p.payPattern || 'collect', billKind: dest0.kind, billToId: dest0.billToId, billName: dest0.billName,
       closeDay: effCloseDay(p, bt0), billDay: effBillDay(p, bt0)
     };
   }
@@ -1294,21 +1319,26 @@ function renderKarteMoney(p) {
       return '<button class="opt' + (sel.payPattern === k ? ' on' : '') + '" data-v="' + k + '">' + CT.PAYPATTERN[k] + '</button>';
     }).join('') + '</div>';
   if (sel.payPattern === 'bill') {
-    h += '<label class="fl">請求先</label><div class="optrow" id="kBill">' +
-      S.billTos.map(function (b) {
-        return '<button class="opt' + (sel.billToId === b.id ? ' on' : '') + '" data-v="' + b.id + '">' + esc(b.name) + '</button>';
+    h += '<label class="fl">請求の宛て先</label><div class="optrow" id="kBillKind">' +
+      [['self', '本人'], ['family', '家族'], ['payer', '請求先から選ぶ']].map(function (k) {
+        return '<button class="opt' + (sel.billKind === k[0] ? ' on' : '') + '" data-v="' + k[0] + '">' + k[1] + '</button>';
       }).join('') + '</div>';
-    if (sel.billToId) {
-      var bsel = CT.billTo(sel.billToId);
-      var bname = bsel ? bsel.name : '';
-      if (bname === '家族') {
-        h += '<label class="fl">請求先の名前</label><input type="text" id="kBillName" value="' + esc(sel.billName) + '" placeholder="例：佐藤正夫">' +
-          '<div class="note">家族の方のお名前です。請求書の宛名になります。</div>';
-      } else if (bname === '本人') {
-        h += '<div class="note">請求書の宛名は、患者さんの名前（' + esc(p.name) + ' 様）になります。</div>';
-      } else if (bsel) {
-        h += '<div class="note">請求書の宛名は「' + esc(bname) + ' 様」になります。</div>';
+    if (sel.billKind === 'self') {
+      h += '<div class="note">請求書の宛名は、患者さんの名前（' + esc(p.name) + ' 様）になります。</div>';
+    } else if (sel.billKind === 'family') {
+      h += '<label class="fl">家族の方のお名前</label><input type="text" id="kBillName" value="' + esc(sel.billName) + '" placeholder="例：佐藤正夫">' +
+        '<div class="note">請求書の宛名になります。</div>';
+    } else if (sel.billKind === 'payer') {
+      h += '<label class="fl">請求先</label><div class="optrow" id="kBill">' +
+        CT.payerBillTos().map(function (b) {
+          return '<button class="opt' + (sel.billToId === b.id ? ' on' : '') + '" data-v="' + b.id + '">' + esc(b.name) + '</button>';
+        }).join('') + '</div>';
+      if (sel.billToId) {
+        var bsel = CT.billTo(sel.billToId);
+        if (bsel) h += '<div class="note">請求書の宛名は「' + esc(bsel.name) + ' 様」になります。</div>';
       }
+    }
+    if (sel.billKind) {
       h += '<label class="fl">請求の締め日</label><div><select id="kCd">' + dayOptsHtml(sel.closeDay, false) + '</select></div>' +
         '<label class="fl">請求日</label><div><select id="kBd">' + dayOptsHtml(sel.billDay, true) + '</select></div>' +
         '<div class="note">締め日は、この患者さんの請求を区切る日です。請求日を決めておくと、その日に、まだ請求していない仕事が残っている時に知らせが出ます。</div>';
@@ -1322,6 +1352,14 @@ function renderKarteMoney(p) {
     for (var i = 0; i < bs.length; i++) bs[i].addEventListener('click', function () { fn(this.getAttribute('data-v')); });
   }
   single('kPay', function (v) { sel.payPattern = v; renderKarteMoney(p); });
+  single('kBillKind', function (v) {
+    sel.billKind = v;
+    /* 患者さん自身の決めが無い間は、宛て先の決め方を引き継ぐ（請求先はその項目の決め、それ以外は月末締め） */
+    var btK = (v === 'payer' && sel.billToId) ? CT.billTo(sel.billToId) : null;
+    if (p.billCloseDay === undefined || p.billCloseDay === null) sel.closeDay = billToClose(btK);
+    if (p.billBillDay === undefined || p.billBillDay === null) sel.billDay = effBillDay(p, btK);
+    renderKarteMoney(p);
+  });
   single('kBill', function (v) {
     sel.billToId = v;
     /* 患者さん自身の決めが無い間は、選んだ請求先の決め方を引き継ぐ */
@@ -1338,15 +1376,18 @@ function renderKarteMoney(p) {
   var go = $('kPayGo');
   if (go) go.addEventListener('click', function () {
     p.payPattern = sel.payPattern;
-    p.billToId = (sel.payPattern === 'bill') ? sel.billToId : null;
-    if (sel.payPattern !== 'bill') delete p.billName;
     if (sel.payPattern === 'bill') {
-      var bselGo = CT.billTo(sel.billToId);
-      if (bselGo && bselGo.name === '家族') { p.billName = (sel.billName || '').trim(); }
+      p.billKind = sel.billKind || 'self';
+      p.billToId = (p.billKind === 'payer') ? sel.billToId : null;
+      if (p.billKind === 'family') { p.billName = (sel.billName || '').trim(); }
       else { delete p.billName; }
       p.billCloseDay = (sel.closeDay === 'end' || sel.closeDay === '' || sel.closeDay === undefined || sel.closeDay === null) ? 'end' : +sel.closeDay;
       if (sel.billDay === '' || sel.billDay === undefined || sel.billDay === null) { delete p.billBillDay; }
       else { p.billBillDay = (sel.billDay === 'end') ? 'end' : +sel.billDay; }
+    } else {
+      delete p.billKind;
+      p.billToId = null;
+      delete p.billName;
     }
     CT.save(); renderKarte();
   });
@@ -1501,7 +1542,7 @@ function renderMenu() {
   h += '<button class="pick" data-menu="contractors"><span class="n">協力業者さん</span>' +
     '<span class="s" style="display:block;">協力業者さんの登録と情報（' + S.contractors.length + '人）</span></button>';
   h += '<button class="pick" data-menu="billtos"><span class="n">請求先</span>' +
-    '<span class="s" style="display:block;">請求先の名前（' + S.billTos.length + '件）</span></button>';
+    '<span class="s" style="display:block;">請求先の名前（' + CT.payerBillTos().length + '件）</span></button>';
   h += '<button class="pick" data-menu="settings"><span class="n">設定</span>' +
     '<span class="s" style="display:block;">元請けの名前・請求書のひな形・支払い日の決め方</span></button>';
   h += '</div>';
@@ -1517,20 +1558,22 @@ function renderMenu() {
 /* ---------- 請求先 ---------- */
 var billToFormOpen = false;
 function renderBillTos() {
+  var payers = CT.payerBillTos();
   var h = '<div class="scroll">';
   h += '<div style="margin-bottom:10px;"><button class="btn" id="btBack">← メニューへ戻る</button></div>';
-  h += '<div class="row" style="margin-bottom:12px;"><span class="grow" style="font-weight:800;">請求先 ' + S.billTos.length + '件</span>' +
+  h += '<div class="row" style="margin-bottom:12px;"><span class="grow" style="font-weight:800;">請求先 ' + payers.length + '件</span>' +
     '<button class="btn main" id="btAddBtn">＋ 請求先を登録</button></div>';
   if (billToFormOpen) {
     h += '<div class="card" style="cursor:default;">' +
       '<label class="fl" style="margin-top:0;">請求先の名前</label><input type="text" id="nbName" placeholder="例：○○病院">' +
       '<div style="margin-top:12px;"><button class="btn main" id="nbGo">登録する</button></div></div>';
   }
-  h += S.billTos.map(function (bt) {
+  h += payers.map(function (bt) {
     return '<div class="card" style="cursor:default;">' +
       '<div style="font-size:20px;font-weight:900;">' + esc(bt.name) + '</div>' +
       '<div class="note">締め日と請求日は、カルテで患者さんごとに決めます。</div></div>';
   }).join('');
+  h += '<div class="note">本人あて・家族あての請求は、カルテの「お金の決め方」で患者さんごとに決めます。</div>';
   h += '<div class="note">介護保険の介助分と生活保護の移送費は、決まった請求先として扱います（この一覧には出ません）。</div>';
   h += '</div>';
   $('view-billtos').innerHTML = h;
@@ -1690,13 +1733,16 @@ function unpaidJobs(cid, monthLabel, ps) {
 function dueBillTos() {
   var t = CT.today(); var out = []; var bs = billedSet(); var seen = {};
   S.patients.forEach(function (p) {
-    if ((p.payPattern || 'collect') !== 'bill' || !p.billToId) return;
-    var bt = CT.billTo(p.billToId); if (!bt) return;
+    if ((p.payPattern || 'collect') !== 'bill') return;
+    var dest = CT.billDestOfPatient(p);
+    if (!dest.kind) return;
+    var bt = dest.kind === 'payer' ? CT.billTo(dest.billToId) : null;
+    if (dest.kind === 'payer' && !bt) return;
     var bd = effBillDay(p, bt);
     if (bd === '' || bd === undefined || bd === null) return;
     if (!isDayOf(t, bd)) return;
     var cd = effCloseDay(p, bt);
-    var name = CT.billToName({ patientId: p.id, billToId: p.billToId, payPattern: p.payPattern });
+    var name = CT.billToName({ patientId: p.id, billKind: dest.kind, billToId: dest.billToId, payPattern: p.payPattern });
     var key = name + '|' + cd + '|' + bd;
     if (seen[key]) return; seen[key] = 1;
     var label = latestClosedLabel(cd);

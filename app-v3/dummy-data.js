@@ -20,14 +20,12 @@ window.CT_LIGHT_SEED = function () {
         usualWeekdays: [1, 3, 5],
         usualTimes: ['8:30', '13:00'],
         usualJob: '透析の送迎',
-        billToId: 'bt-1',
+        billKind: 'self',
         payPattern: 'bill'
       }
     ],
-    billTos: [
-      { id: 'bt-1', name: '本人' },
-      { id: 'bt-2', name: '家族' }
-    ],
+    /* 請求先は実名の宛先だけ。本人・家族は種類なので、ここには入れない */
+    billTos: [],
     contractors: [],
     reservations: [],
     privatePlans: [],
