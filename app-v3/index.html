@@ -160,11 +160,32 @@
   .dcard .t { font-size: 18px; font-weight: 900; }
   .dcard .n { font-size: 16px; font-weight: 800; }
   .dcard .s { font-size: 13.5px; color: #5c6f66; line-height: 1.4; }
-  /* カレンダー（当日表示：タイムライン＝配車ボード）。時間の幅は固定で、画面に合わせて縮めない。
-     1日分を無理に収めず、ボードの中だけ横スクロールさせる。行の名前は左に貼り付けて残す */
+  /* カレンダー（当日表示：タイムライン＝配車ボード）。左右2列で、左がボードと今週の予約状況、
+     右が下請けさんの状態と請求書等の予定。狭い画面では右列を左列の下に置く。
+     時間の幅は、ボードの見える幅で8時間半が見えるよう計算する。1日分を無理に収めず、
+     ボードの中だけ横スクロールさせる。行の名前は左に貼り付けて残す */
   .tlwrap { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
   .tlwrap .calinit { padding: 8px 8px 0; }
-  .tlscroll { flex: 1 1 auto; min-height: 0; overflow: auto; margin: 8px 8px 0; background: #fff; border: 1.5px solid #d7e2dc; border-radius: 12px; }
+  .tlcols { flex: 1 1 auto; min-height: 0; display: flex; padding: 8px; }
+  .tlmain { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  .tlside { flex: 0 0 320px; margin-left: 8px; min-height: 0; display: flex; flex-direction: column; }
+  .tlside > * + * { margin-top: 8px; }
+  .tlpanel { background: #fff; border: 1.5px solid #d7e2dc; border-radius: 12px; padding: 10px 12px; overflow-y: auto; }
+  .tlpanel h3 { font-size: 15.5px; font-weight: 900; margin-bottom: 6px; }
+  #tlStatusPanel { flex: 0 1 auto; }
+  #tlBillPanel { flex: 1 1 auto; min-height: 0; }
+  .tlperson { padding: 7px 0; }
+  .tlperson + .tlperson { border-top: 1px solid #e7eee9; }
+  .tlperson .tpn { font-size: 14.5px; font-weight: 900; }
+  .tlperson .tpd { font-size: 13.5px; font-weight: 700; color: #44564d; line-height: 1.45; margin-top: 1px; }
+  .tlscroll { flex: 1 1 auto; min-height: 0; overflow: auto; background: #fff; border: 1.5px solid #d7e2dc; border-radius: 12px; }
+  @media (max-width: 900px) {
+    .tlcols { flex-direction: column; overflow-y: auto; }
+    .tlmain { flex: 0 0 auto; }
+    .tlmain .tlscroll { flex: 0 0 auto; height: 500px; }
+    .tlside { flex: 0 0 auto; margin-left: 0; margin-top: 8px; }
+    .tlpanel { overflow-y: visible; }
+  }
   .tlboard { position: relative; }
   .tlhead { display: flex; position: sticky; top: 0; z-index: 7; background: #f4f8f5; border-bottom: 2px solid #d7e2dc; height: 32px; }
   .tlcorner { flex: 0 0 104px; position: sticky; left: 0; z-index: 8; background: #f4f8f5; font-size: 13px; font-weight: 800; color: #5c6f66; display: flex; align-items: center; padding: 0 8px; border-right: 1.5px solid #d7e2dc; }
@@ -178,8 +199,8 @@
   .tlgrid i.hr { border-left-color: #c3d2c9; }
   .tlnow { position: absolute; top: 0; bottom: 0; width: 2px; background: #d43a3a; z-index: 3; pointer-events: none; }
   .tlblk { position: absolute; z-index: 2; border: 1px solid #b9ccc2; border-radius: 8px; padding: 3px 6px; overflow: hidden; cursor: pointer; }
-  .tlblk .tt { font-size: 11px; font-weight: 800; color: #44564d; line-height: 1.3; white-space: nowrap; }
-  .tlblk .tn { font-size: 13.5px; font-weight: 900; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tlblk .tt { font-size: 11px; font-weight: 800; color: #44564d; line-height: 1.3; }
+  .tlblk .tn { font-size: 13.5px; font-weight: 900; line-height: 1.3; }
   .tlblk .ts { font-size: 11px; font-weight: 700; color: #44564d; line-height: 1.3; }
   .tlblk.unrequested { background: #ffe3b3; } .tlblk.waiting { background: #fff3a6; }
   .tlblk.fixed { background: #cdeeda; } .tlblk.doing { background: #c3dcff; }
@@ -191,8 +212,8 @@
   .tlchip.unrequested { background: #ffe3b3; } .tlchip.waiting { background: #fff3a6; }
   .tlchip.fixed { background: #cdeeda; } .tlchip.doing { background: #c3dcff; }
   .tlchip.done { background: #e8e8e8; color: #666; }
-  /* 当日表示の下の「今週の予定」 */
-  .tlweek { flex: 0 0 auto; padding: 10px 8px 8px; }
+  /* 当日表示の左列の下「今週の予約状況」 */
+  .tlweek { flex: 0 0 auto; padding: 10px 0 0; }
   .tlweek h2.sec { margin: 0 0 8px; }
   .wkrow { display: flex; }
   .wkrow > * + * { margin-left: 8px; }
@@ -474,9 +495,9 @@
 <div id="paperView"></div>
 <div id="imgView"></div>
 <div id="printArea"></div>
-<script src="dummy-data.js?v=20261130af"></script>
-<script src="dummy-data-rich.js?v=20261130af"></script>
-<script src="store.js?v=20261130af"></script>
+<script src="dummy-data.js?v=20261130ag"></script>
+<script src="dummy-data-rich.js?v=20261130ag"></script>
+<script src="store.js?v=20261130ag"></script>
 <script>
 'use strict';
 var S = CT.state;
@@ -715,18 +736,51 @@ function calInitHtml(v) {
 }
 
 /* ---------- 当日表示（タイムライン＝配車ボード） ----------
-   行＝行く人（まだ依頼していない／自社／協力業者さん）、列＝時間（7:00〜19:00）。
-   時間の幅は固定で画面に合わせて縮めない。1日分を無理に収めず、ボードの中だけ横スクロールさせる。
-   今日を開いた時は、今の時刻の赤線が画面の左から3分の1ほどの定位置に来るよう、
-   初期の横スクロール位置を合わせる（右側は後からスクロールして見る）。 */
-var TL_START = 7 * 60, TL_END = 19 * 60; /* 時間軸の範囲（分） */
-var TL_HOURW = 78; /* 1時間の幅px。固定で、画面幅に合わせて変えない */
-var TL_LABELW = 104, TL_MITEIW = 84, TL_SPACER = 700; /* 名前の列／未定の区画／右端の余り（赤線を定位置へ寄せるため） */
+   行＝行く人（まだ依頼していない／自社／協力業者さん）、列＝時間（6:30〜19:00）。
+   画面に出る時間の幅は8時間半（6:30〜15:00が一度に見える大きさ）とし、1時間の幅は
+   ボードの見える幅（右列を除いた左列の幅）から計算する。画面の大きさが変われば計算し直す。
+   1日分を無理に収めず、ボードの中だけ横スクロールさせる（手でずらす事も出来る）。
+   今日を開いている間は、赤線（今の時刻）が見える幅の左から3分の1の定位置に留まるよう、
+   窓の始まり（現時刻−2時間50分、ただし6:30より前にはしない）に合わせて、
+   表示が1分ごとに少しずつ右へずれる。朝の早い時間は窓の始まりが6:30に固定され、
+   赤線は窓の中を右へ動く。 */
+var TL_START = 6 * 60 + 30, TL_END = 19 * 60; /* 時間軸の範囲（分） */
+var TL_WINH = 8.5; /* 一度に見える時間の幅（時間） */
+var TL_LABELW = 104, TL_MITEIW = 124; /* 名前の列／未定の区画（どちらも固定幅） */
 var TL_LANEH = 64, TL_CHIPH = 36;
+var tlViewW = 0; /* ボードの見える幅（実測px）。まだ測れていない時は仮の幅で描いてから合わせ直す */
+var TL_HOURW = 78; /* 1時間の幅px。tlViewW から計算する */
+var tlSpacer = 700; /* 右端の余り（赤線を定位置へ寄せるため） */
 var tlRenderedDay = null; /* 直前に描いた当日表示の日。同じ日の描き直しでは横スクロール位置を保つため */
-var tlCenterPending = true; /* 次に当日表示を描く時、赤線を定位置へ寄せるかどうか */
-function tlTrackW() { return TL_MITEIW + (TL_END - TL_START) / 60 * TL_HOURW + TL_SPACER; }
+var tlCenterPending = true; /* 次に当日表示を描く時、窓の位置を決め直すかどうか */
+var tlFollowMin = -1; /* 赤線への合わせ直しを最後にした時刻（分） */
+var tlRefitting = false; /* 幅の合わせ直しで描き直している最中かどうか */
+function tlHourW() { return tlViewW > TL_LABELW ? (tlViewW - TL_LABELW) / TL_WINH : 78; }
+function tlTrackW() { return TL_MITEIW + (TL_END - TL_START) / 60 * TL_HOURW + tlSpacer; }
 function tlX(min) { return TL_MITEIW + (min - TL_START) / 60 * TL_HOURW; }
+/* 窓の始まり（分）。現時刻−2時間50分を基本に、6:30より前にはしない */
+function tlWindowStart() { return Math.max(TL_START, tlNowMin() - 170); }
+function tlTargetScroll() { return tlX(tlWindowStart()); }
+/* 文字の幅と行数の見積もり（ブロックの中身が切れないよう、高さを先に決めるため）。
+   半角はフォントの約0.56倍、全角はフォントと同じ幅として数える */
+var TL_FS = { tt: 11, tn: 13.5, ts: 11 };
+function tlTextW(s, fs) {
+  var w = 0;
+  for (var i = 0; i < s.length; i++) w += (s.charCodeAt(i) < 128 ? fs * 0.56 : fs);
+  return w;
+}
+function tlLines(s, fs, innerW) {
+  if (!s) return 1;
+  return Math.max(1, Math.ceil(tlTextW(s, fs) / Math.max(12, innerW)));
+}
+/* ブロックの中身（時刻・名前・状態）が収まる高さ（border-box の高さ） */
+function tlBlkH(r, innerW) {
+  var p = CT.patient(r.patientId);
+  return 9 +
+    tlLines(CT.fmtTime(r), TL_FS.tt, innerW) * 15 +
+    tlLines(p ? p.name : '', TL_FS.tn, innerW) * 18 +
+    tlLines(CT.STAGE[r.stage] || '', TL_FS.ts, innerW) * 15;
+}
 function tlTimed(r) { return !!(r.time && /^\d{1,2}:\d{2}$/.test(r.time)); }
 function tlNowMin() { var d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
 
@@ -762,7 +816,8 @@ function dayTimelineHtml(date) {
 
   var head = '<div class="tlhead"><div class="tlcorner">担当者</div><div class="tlhtrack" style="width:' + tlTrackW() + 'px;">' +
     '<span style="left:0;width:' + TL_MITEIW + 'px;text-align:center;padding-left:0;">未定</span>';
-  for (var hh = TL_START / 60; hh <= TL_END / 60; hh++) {
+  head += '<span style="left:' + tlX(TL_START) + 'px;">6:30</span>';
+  for (var hh = 7; hh <= TL_END / 60; hh++) {
     head += '<span style="left:' + tlX(hh * 60) + 'px;">' + hh + ':00</span>';
   }
   head += '</div></div>';
@@ -770,21 +825,36 @@ function dayTimelineHtml(date) {
   var rowsHtml = '';
   rows.forEach(function (row) {
     row.timed.sort(function (a, b) { return a.start - b.start; });
-    var laneEnd = [];
+    var laneEnd = [], laneItems = [];
     row.timed.forEach(function (it) {
       var li = 0;
       while (li < laneEnd.length && laneEnd[li] > it.start) li++;
       it.lane = li; laneEnd[li] = it.start + it.dur;
+      (laneItems[li] = laneItems[li] || []).push(it);
     });
-    var hgt = Math.max(Math.max(1, laneEnd.length) * TL_LANEH, row.untimed.length * (TL_CHIPH + 4) + 4, TL_LANEH);
+    /* レーンごとに、ブロックの幅（空いている所は次の仕事の手前まで広げる）と
+       高さ（中身の文字が切れずに収まる高さ）を決める。行の高さはレーンの合計 */
+    var laneTop = [], laneH = [], topAcc = 0;
+    laneItems.forEach(function (items, li) {
+      var h = TL_LANEH;
+      items.forEach(function (it, ix) {
+        var slotW = Math.max(30, it.dur / 60 * TL_HOURW - 4);
+        var nextX = (ix + 1 < items.length) ? tlX(items[ix + 1].start) : tlX(TL_END);
+        it.w = Math.max(slotW, Math.min(nextX - tlX(it.start) - 4, TL_HOURW * 2));
+        it.h = it.plan ? 0 : tlBlkH(it.job, it.w - 16);
+        if (!it.plan) h = Math.max(h, it.h + 6);
+      });
+      laneH[li] = h; laneTop[li] = topAcc; topAcc += h;
+    });
+    var hgt = Math.max(topAcc, row.untimed.length * (TL_CHIPH + 4) + 4, TL_LANEH);
     var inner = '';
     row.timed.forEach(function (it) {
-      var x = tlX(it.start), w = Math.max(30, it.dur / 60 * TL_HOURW - 4), top = it.lane * TL_LANEH + 3;
+      var x = tlX(it.start), top = laneTop[it.lane] + 3;
       if (it.plan) {
-        inner += '<div class="tlplan" style="left:' + x + 'px;top:' + top + 'px;width:' + w + 'px;height:' + (TL_LANEH - 6) + 'px;">予定</div>';
+        inner += '<div class="tlplan" style="left:' + x + 'px;top:' + top + 'px;width:' + it.w + 'px;height:' + (laneH[it.lane] - 6) + 'px;">予定</div>';
       } else {
         var r = it.job, p = CT.patient(r.patientId);
-        inner += '<div class="tlblk ' + r.stage + '" data-res="' + r.id + '" style="left:' + x + 'px;top:' + top + 'px;width:' + w + 'px;height:' + (TL_LANEH - 6) + 'px;">' +
+        inner += '<div class="tlblk ' + r.stage + '" data-res="' + r.id + '" style="left:' + x + 'px;top:' + top + 'px;width:' + it.w + 'px;height:' + it.h + 'px;">' +
           '<div class="tt">' + esc(CT.fmtTime(r)) + '</div>' +
           '<div class="tn">' + esc(p ? p.name : '') + '</div>' +
           '<div class="ts">' + esc(CT.STAGE[r.stage]) + '</div></div>';
@@ -802,7 +872,7 @@ function dayTimelineHtml(date) {
   /* 格子線（30分刻み）と、今日だけ出す今の時刻の赤線 */
   var grid = '<div class="tlgrid" style="left:' + TL_LABELW + 'px;top:32px;width:' + tlTrackW() + 'px;">';
   for (var gi = 0; gi <= (TL_END - TL_START) / 30; gi++) {
-    grid += '<i class="' + (gi % 2 === 0 ? 'hr' : '') + '" style="left:' + (TL_MITEIW + gi * (TL_HOURW / 2)) + 'px;"></i>';
+    grid += '<i class="' + ((TL_START + gi * 30) % 60 === 0 ? 'hr' : '') + '" style="left:' + (TL_MITEIW + gi * (TL_HOURW / 2)) + 'px;"></i>';
   }
   var nowMin = tlNowMin();
   if (date === CT.today() && nowMin >= TL_START && nowMin <= TL_END) {
@@ -817,7 +887,7 @@ function dayTimelineHtml(date) {
 function dayWeekHtml(date) {
   var ws = weekStart(date);
   var t = CT.today();
-  var h = '<div class="tlweek"><h2 class="sec">今週の予定</h2><div class="wkrow">';
+  var h = '<div class="tlweek"><h2 class="sec">今週の予約状況</h2><div class="wkrow">';
   for (var i = 0; i < 7; i++) {
     var ds = CT.addDays(ws, i);
     var l = resByDate(ds);
@@ -829,8 +899,82 @@ function dayWeekHtml(date) {
   }
   return h + '</div></div>';
 }
+/* 右列の上の枠「下請けさんの状態」。試作には下請け側の「向かう・到着」の操作が無いので、
+   今日の仕事と今の時刻から組み立てる（今の時刻にかかる仕事→次の仕事→終わりました→仕事なし） */
+function dayStatusHtml() {
+  var t = CT.today(); var nm = tlNowMin();
+  var people = [{ cid: 'self', label: '自社' }];
+  S.contractors.forEach(function (ct) { if (ct.registered) people.push({ cid: ct.id, label: ct.name + 'さん' }); });
+  var rows = people.map(function (pp) {
+    var jobs = sortedRes(S.reservations.filter(function (r) {
+      return r.date === t && r.stage !== 'cancelled' && r.contractorId === pp.cid;
+    }));
+    var detail;
+    if (!jobs.length) {
+      detail = '今日の仕事はありません';
+    } else {
+      var cur = null, next = null;
+      jobs.forEach(function (r) {
+        if (r.stage === 'done') return;
+        if (!tlTimed(r)) { if (!next) next = r; return; }
+        var s = CT.timeToMin(r.time), e = s + (r.durationMin || 60);
+        if (s <= nm && nm < e) { if (!cur) cur = r; }
+        else if (s > nm) { if (!next) next = r; }
+      });
+      if (cur) {
+        var p1 = CT.patient(cur.patientId);
+        detail = esc(CT.fmtTime(cur)) + ' ' + esc(p1 ? p1.name : '') + 'さん ' + esc(cur.fromPlace) + ' → ' + esc(cur.toPlace);
+      } else if (next) {
+        var p2 = CT.patient(next.patientId);
+        detail = '次は ' + esc(CT.fmtTime(next)) + ' ' + esc(p2 ? p2.name : '') + 'さん';
+      } else {
+        detail = '今日の仕事は終わりました';
+      }
+    }
+    return '<div class="tlperson"><div class="tpn">' + esc(pp.label) + '</div><div class="tpd">' + detail + '</div></div>';
+  });
+  return '<div class="tlpanel" id="tlStatusPanel"><h3>下請けさんの状態</h3>' + rows.join('') + '</div>';
+}
+/* 右列の下の枠「請求書等の予定」。請求日が決まっている宛て先ごとに、
+   次の請求日と、まだ請求していない仕事の件数・金額を、請求日が近い順に出す */
+function dayBillHtml() {
+  var t = CT.today(); var bs = billedSet(); var groups = {}; var list = [];
+  S.patients.forEach(function (p) {
+    if ((p.payPattern || 'collect') !== 'bill') return;
+    var dest = CT.billDestOfPatient(p);
+    if (!dest.kind) return;
+    var bt = dest.kind === 'payer' ? CT.billTo(dest.billToId) : null;
+    if (dest.kind === 'payer' && !bt) return;
+    var bd = effBillDay(p, bt);
+    if (bd === '' || bd === undefined || bd === null) return;
+    var cd = effCloseDay(p, bt);
+    var name = CT.billToName({ patientId: p.id, billKind: dest.kind, billToId: dest.billToId, payPattern: p.payPattern });
+    var key = name + '|' + cd + '|' + bd;
+    if (!groups[key]) { var g = { name: name, kind: dest.kind, cd: cd, bd: bd, jobs: [] }; groups[key] = g; list.push(g); }
+  });
+  list.forEach(function (g) {
+    g.jobs = sortedRes(S.reservations.filter(function (r) {
+      return r.stage === 'done' && r.payPattern !== 'collect' && CT.billToName(r) === g.name &&
+        closeDayOfRes(r) === g.cd && !bs[r.id];
+    }));
+    var m = CT.monthOf(t);
+    var cand = closeDateStr(m, g.bd);
+    g.next = (cand >= t) ? cand : closeDateStr(CT.addMonths(m, 1), g.bd);
+  });
+  list = list.filter(function (g) { return g.jobs.length; });
+  list.sort(function (a, b) { return a.next < b.next ? -1 : (a.next > b.next ? 1 : 0); });
+  var h = '<div class="tlpanel" id="tlBillPanel"><h3>請求書等の予定</h3>';
+  if (!list.length) h += '<div class="tpd">請求の予定はありません</div>';
+  list.forEach(function (g) {
+    h += '<div class="tlperson"><div class="tpn">' + esc(g.name) + ((g.kind === 'self' || g.kind === 'family') ? 'さん' : '') + '</div>' +
+      '<div class="tpd">' + mdText(g.next) + '　' + g.jobs.length + '件　' + CT.fmtMoney(sumOf(g.jobs)) + '</div></div>';
+  });
+  return h + '</div>';
+}
 function dayViewHtml() {
-  return '<div class="tlwrap">' + calInitHtml('day') + dayTimelineHtml(calDaySel) + dayWeekHtml(calDaySel) + '</div>';
+  return '<div class="tlwrap">' + calInitHtml('day') +
+    '<div class="tlcols"><div class="tlmain">' + dayTimelineHtml(calDaySel) + dayWeekHtml(calDaySel) + '</div>' +
+    '<div class="tlside">' + dayStatusHtml() + dayBillHtml() + '</div></div></div>';
 }
 /* マス表示（1ヶ月・2週間で共に使う）。マスには件数と、収まる範囲で仕事（時刻と名前）を出す */
 function calGridHtml(cells, maxMini, isMonth) {
@@ -875,6 +1019,12 @@ function renderCal() {
   /* 当日表示の描き直しでは、同じ日を見ている間はボードのスクロール位置を保つ */
   var oldTlSc = $('view-cal').querySelector('.tlscroll');
   var keepTl = oldTlSc ? { l: oldTlSc.scrollLeft, t: oldTlSc.scrollTop } : null;
+  /* 前回のボードの実測があれば、1時間の幅をそこから計算し直す */
+  if (oldTlSc && oldTlSc.clientWidth > 0) {
+    tlViewW = oldTlSc.clientWidth;
+    TL_HOURW = tlHourW();
+    tlSpacer = Math.max(700, tlViewW);
+  }
   var v = effCalView();
   var labels = calNavLabels();
   var h = '<div class="calbar"><div class="calrow">' +
@@ -927,17 +1077,31 @@ function renderCal() {
     tlCenterPending = true;
     renderCal();
   });
-  /* 当日表示：ボードの横スクロール位置。今日を開いた時は赤線を左から3分の1の定位置へ。
-     同じ日を見ている間の描き直し（連動の更新など）では、利用者のスクロール位置を保つ */
+  /* 当日表示：ボードの横スクロール位置。日を移った時は窓の始まりに合わせる
+     （今日は赤線が定位置に来る位置、他の日は6:30）。同じ日を見ている間の描き直し
+     （連動の更新など）では、利用者のスクロール位置を保つ（今日の自動のずれは分ごとの処理が担う） */
   if (v === 'day') {
     var tlSc = $('view-cal').querySelector('.tlscroll');
     if (tlSc) {
-      var nm2 = tlNowMin();
-      if (tlCenterPending && calDaySel === CT.today() && nm2 >= TL_START && nm2 <= TL_END) {
-        tlSc.scrollLeft = Math.max(0, Math.round(TL_LABELW + tlX(nm2) - tlSc.clientWidth / 3));
+      if (tlCenterPending) {
+        tlSc.scrollLeft = (calDaySel === CT.today()) ? tlTargetScroll() : TL_MITEIW;
       } else if (keepTl && tlRenderedDay === calDaySel) {
         tlSc.scrollLeft = keepTl.l;
         tlSc.scrollTop = keepTl.t;
+      }
+      tlFollowMin = tlNowMin();
+      /* 初回など実測が取れていなかった時は、実際のボード幅に合わせて一度だけ描き直す */
+      if (!tlRefitting && tlSc.clientWidth > 0 && Math.abs(tlSc.clientWidth - tlViewW) > 2) {
+        tlViewW = tlSc.clientWidth;
+        var nh2 = tlHourW();
+        if (Math.abs(nh2 - TL_HOURW) >= 0.5) {
+          TL_HOURW = nh2;
+          tlSpacer = Math.max(700, tlViewW);
+          tlRefitting = true;
+          renderCal();
+          tlRefitting = false;
+          return;
+        }
       }
     }
     tlRenderedDay = calDaySel;
@@ -954,6 +1118,42 @@ function renderCal() {
   var adds = $('view-cal').querySelectorAll('[data-add]');
   for (var n = 0; n < adds.length; n++) adds[n].addEventListener('click', function () { startRegistration(this.getAttribute('data-add')); });
 }
+
+/* 当日表示で今日を開いている間、時刻が進んだら窓を赤線に合わせ直す（表示が少しずつ右へずれる）。
+   手でずらした時は、次の合わせ直しで連動に戻る。15秒ごとに確認し、分の変わり目でだけ動かす */
+function tlFollowNow() {
+  if (curTab !== 'cal' || effCalView() !== 'day' || calDaySel !== CT.today()) return;
+  var sc = $('view-cal').querySelector('.tlscroll');
+  if (!sc) return;
+  var nm = tlNowMin();
+  if (nm === tlFollowMin) return;
+  tlFollowMin = nm;
+  var line = sc.querySelector('.tlnow');
+  if (nm >= TL_START && nm <= TL_END) {
+    if (!line) { tlCenterPending = true; renderCal(); return; }
+    line.style.display = '';
+    line.style.left = (tlX(nm) - 1) + 'px';
+    sc.scrollLeft = tlTargetScroll();
+  } else if (line) {
+    line.style.display = 'none';
+  }
+}
+setInterval(tlFollowNow, 15000);
+/* 画面の大きさが変わったら、ボードの実測を取り直して1時間の幅を計算し直す */
+var tlResizeTimer = null;
+window.addEventListener('resize', function () {
+  if (tlResizeTimer) clearTimeout(tlResizeTimer);
+  tlResizeTimer = setTimeout(function () {
+    if (curTab !== 'cal' || effCalView() !== 'day') return;
+    var sc = $('view-cal').querySelector('.tlscroll');
+    if (!sc || !sc.clientWidth) return;
+    if (Math.abs(sc.clientWidth - tlViewW) > 2) {
+      tlViewW = sc.clientWidth;
+      var nh = tlHourW();
+      if (Math.abs(nh - TL_HOURW) >= 0.5) { TL_HOURW = nh; tlSpacer = Math.max(700, tlViewW); renderCal(); }
+    }
+  }, 200);
+});
 
 /* ---------- 予約の詳しい内容と、依頼の流れ ---------- */
 function progressText(r) {
