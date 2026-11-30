@@ -200,7 +200,7 @@ window.CT_RICH_SEED = function () {
     patients: patients,
     billTos: [
       { id: 'bt-1', name: '本人' },
-      { id: 'bt-2', name: '家族（長女）' },
+      { id: 'bt-2', name: '家族' },
       { id: 'bt-3', name: '介護施設ひだまり' }
     ],
     contractors: [],

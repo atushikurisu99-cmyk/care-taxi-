@@ -67,6 +67,20 @@
   .card .time { font-size: 21px; font-weight: 900; }
   .card .name { font-size: 19px; font-weight: 800; }
   .card .sub { font-size: 15px; color: #5c6f66; margin-top: 3px; line-height: 1.45; }
+  /* 仕事のカード：小さくまとめ、広い画面では横に並べる。状態で色の強弱を付ける */
+  .jobgrid { display: grid; grid-template-columns: 1fr; gap: 9px; }
+  @media (min-width: 700px) { .jobgrid { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 1150px) { .jobgrid { grid-template-columns: 1fr 1fr 1fr; } }
+  .jobgrid .card { margin-bottom: 0; }
+  .card.job { padding: 10px 12px; }
+  .card.job .time { font-size: 19px; }
+  .card.job .name { font-size: 18px; }
+  .card.job .sub { font-size: 14.5px; color: #44564d; margin-top: 2px; line-height: 1.4; }
+  .card.job.unrequested { background: #fff6de; border-color: #e0a83c; border-left-width: 10px; }
+  .card.job.waiting { background: #fffbe8; border-color: #d8c400; border-left-width: 10px; }
+  .card.job.done, .card.job.cancelled { background: #e9ebe9; border-color: #c9cec9; }
+  .card.job.done .time, .card.job.done .name, .card.job.cancelled .time, .card.job.cancelled .name { color: #5f6f66; }
+  .card.job.done .sub, .card.job.cancelled .sub { color: #7a8a82; }
   .chip {
     display: inline-block; padding: 3px 10px; border-radius: 999px;
     font-size: 13px; font-weight: 800; white-space: nowrap;
@@ -84,8 +98,8 @@
   .calbar .seg { display: flex; gap: 6px; }
   .calbar .seg button { min-height: 46px; padding: 4px 14px; border-radius: 10px; border: 2px solid #b9ccc2; background: #fff; font-size: 16px; font-weight: 800; cursor: pointer; }
   .calbar .seg button.on { background: #2e7d4f; color: #fff; border-color: #2e7d4f; }
-  .calbody { flex: 1 1 auto; overflow: hidden; display: flex; flex-direction: column; }
-  .mgrid { flex: 1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 4px; padding: 8px; overflow: hidden; }
+  .calbody { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .mgrid { flex: 1 1 auto; min-height: 0; min-width: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: repeat(6, minmax(0, 1fr)); gap: 4px; padding: 8px; overflow: hidden; }
   .mcell { background: #fff; border: 1.5px solid #d7e2dc; border-radius: 10px; padding: 4px; overflow: hidden; cursor: pointer; }
   .mcell.today { border-color: #2e7d4f; border-width: 2.5px; }
   .mcell.dim { opacity: .45; }
@@ -149,11 +163,19 @@
   }
   .opt.on { background: #2e7d4f; border-color: #2e7d4f; color: #fff; }
   .pick {
-    display: block; width: 100%; text-align: left; background: #fff; border: 2px solid #d7e2dc;
-    border-radius: 12px; padding: 12px 14px; margin-bottom: 9px; cursor: pointer;
+    display: block; width: 100%; text-align: left; background: #fff; border: 2px solid #b9ccc2;
+    border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; cursor: pointer;
   }
-  .pick .n { font-size: 19px; font-weight: 800; }
+  .pick .n { font-size: 21px; font-weight: 800; }
   .pick .s { font-size: 14.5px; color: #5c6f66; margin-top: 2px; line-height: 1.45; }
+  .pick .cdrow { display: block; margin-top: 9px; }
+  .pick .cdlab { font-size: 15.5px; font-weight: 800; color: #33503f; margin-right: 6px; }
+  .pick .cd {
+    display: inline-block; background: #eef5f0; border: 1.5px solid #9db8a8; color: #1c2b26;
+    border-radius: 999px; padding: 3px 11px; font-size: 15.5px; font-weight: 800; margin: 0 6px 4px 0;
+  }
+  .pick .veh { display: block; font-size: 16px; font-weight: 700; color: #33503f; margin-top: 7px; }
+  .pick .busy { display: block; font-size: 16px; font-weight: 800; color: #a33b3b; margin-top: 7px; }
   .pick:disabled { opacity: .55; }
   .steps { display: flex; gap: 6px; margin-bottom: 12px; }
   .steps span { flex: 1; text-align: center; font-size: 13.5px; font-weight: 800; padding: 7px 2px; border-radius: 8px; background: #e6eee9; color: #5c6f66; }
@@ -188,6 +210,11 @@
   .foot { margin-top: 22px; padding-top: 12px; border-top: 1px solid #d7e2dc; display: flex; gap: 8px; flex-wrap: wrap; }
   .foot button { min-height: 44px; font-size: 14px; padding: 4px 12px; }
   .note { font-size: 14px; color: #7a8a82; line-height: 1.6; }
+  /* 予約の内容シートは、文字を濃く・大きくして読みやすくする */
+  #sheetBody.detail .note { font-size: 15.5px; color: #44564d; }
+  #sheetBody.detail .kv .k { font-size: 15.5px; color: #44564d; }
+  #sheetBody.detail .hist { font-size: 15px; color: #44564d; }
+  #sheetBody.detail .empty { color: #5c6f66; }
 </style>
 </head>
 <body>
@@ -223,9 +250,9 @@
   </div>
   <div class="sh-body" id="sheetBody"></div>
 </aside>
-<script src="dummy-data.js?v=20261130d"></script>
-<script src="dummy-data-rich.js?v=20261130d"></script>
-<script src="store.js?v=20261130d"></script>
+<script src="dummy-data.js?v=20261130h"></script>
+<script src="dummy-data-rich.js?v=20261130h"></script>
+<script src="store.js?v=20261130h"></script>
 <script>
 'use strict';
 var S = CT.state;
@@ -268,6 +295,7 @@ function render() {
 /* ---------- シート ---------- */
 function openSheet(title, html) {
   $('sheetTitle').textContent = title;
+  $('sheetBody').classList.remove('detail');
   $('sheetBody').innerHTML = html;
   $('sheetBody').scrollTop = 0;
   $('shade').classList.add('on');
@@ -284,7 +312,7 @@ function resCard(r, showDate) {
   var c = r.contractorId ? CT.contractor(r.contractorId) : null;
   var sub = esc(r.jobType) + '　' + esc(r.fromPlace) + ' → ' + esc(r.toPlace);
   if (c) sub += '<br>行く人：' + esc(c.name);
-  return '<div class="card" data-res="' + r.id + '">' +
+  return '<div class="card job ' + r.stage + '" data-res="' + r.id + '">' +
     '<div class="top"><span class="time">' + (showDate ? CT.fmtDateShort(r.date) + ' ' : '') + esc(r.time) + '</span>' +
     '<span class="name">' + esc(p ? p.name : '') + 'さん</span><span class="grow"></span>' + chip(r.stage) + '</div>' +
     '<div class="sub">' + sub + '</div></div>';
@@ -306,14 +334,14 @@ function renderHome() {
     '<div class="sumbox' + (unreq.length ? ' alert' : '') + '"><div class="n">' + unreq.length + '</div><div class="t">まだ依頼していません</div></div>' +
     '<div class="sumbox' + (waiting.length ? ' alert' : '') + '"><div class="n">' + waiting.length + '</div><div class="t">返事待ち</div></div></div>';
   h += '<h2 class="sec">今日の仕事</h2>';
-  h += todays.length ? todays.map(function (r) { return resCard(r, false); }).join('') : '<div class="empty">今日の仕事はまだありません。</div>';
+  h += todays.length ? '<div class="jobgrid">' + todays.map(function (r) { return resCard(r, false); }).join('') + '</div>' : '<div class="empty">今日の仕事はまだありません。</div>';
   if (unreq.length) {
     h += '<h2 class="sec">まだ依頼していない予約</h2>';
-    h += unreq.map(function (r) { return resCard(r, true); }).join('');
+    h += '<div class="jobgrid">' + unreq.map(function (r) { return resCard(r, true); }).join('') + '</div>';
   }
   if (waiting.length) {
     h += '<h2 class="sec">返事待ち</h2>';
-    h += waiting.map(function (r) { return resCard(r, true); }).join('');
+    h += '<div class="jobgrid">' + waiting.map(function (r) { return resCard(r, true); }).join('') + '</div>';
   }
   h += '<div class="foot">' +
     '<button class="btn" id="seedRich">例の多いデータに切り替える</button>' +
@@ -454,8 +482,7 @@ function openResDetail(id) {
 
   if (r.stage !== 'cancelled') {
     h += '<h2 class="sec">帰りの仕事</h2><div id="retBox">' +
-      '<button class="btn" id="retAddBtn">帰りの仕事を作る</button>' +
-      '<div class="note" style="margin-top:6px;">この仕事の帰り（迎え場所と行き先が反対の仕事）を作ります。時刻は未定のままでも作れます。</div></div>';
+      '<button class="btn" id="retAddBtn">帰りの仕事を作る</button></div>';
   }
 
   var insts = r.instructions || [];
@@ -480,6 +507,7 @@ function openResDetail(id) {
       r.history.slice().reverse().map(function (x) { return '<div>' + esc(x.at) + '　' + esc(x.text) + '</div>'; }).join('') + '</div>';
   }
   openSheet('予約の内容', h);
+  $('sheetBody').classList.add('detail');
   renderResAction(r);
   var rb = $('retAddBtn');
   if (rb) rb.addEventListener('click', function () {
@@ -558,13 +586,14 @@ function renderResAction(r) {
     h += '<button class="pick" data-req="self"><span class="n">自社で行く</span></button>';
     S.contractors.forEach(function (ct) {
       var busy = CT.contractorBusy(ct.id, r.date, r.time, r.durationMin, r.id);
+      var kana = (ct.kana && ct.kana !== ct.name) ? '（' + esc(ct.kana) + '）' : '';
       h += '<button class="pick" data-req="' + ct.id + '"' + (busy ? ' disabled' : '') + '>' +
-        '<span class="n">' + esc(ct.name) + (ct.kana ? '（' + esc(ct.kana) + '）' : '') + 'さんに依頼する</span></button>';
-      var bits = [];
-      if (ct.vehicle) bits.push('車両：' + esc(ct.vehicle));
-      if (ct.canDo && ct.canDo.length) bits.push('できる事：' + esc(ct.canDo.join('、')));
-      if (busy) bits.push('この時間は、予定か別の仕事が入っています');
-      if (bits.length) h += '<div class="note" style="margin:-3px 0 10px;">' + bits.join('　') + '</div>';
+        '<span class="n">' + esc(ct.name) + kana + 'さんに依頼する</span>' +
+        (ct.canDo && ct.canDo.length ? '<span class="cdrow"><span class="cdlab">できる事</span>' +
+          ct.canDo.map(function (cd) { return '<span class="cd">' + esc(cd) + '</span>'; }).join('') + '</span>' : '') +
+        (ct.vehicle ? '<span class="veh">車両：' + esc(ct.vehicle) + '</span>' : '') +
+        (busy ? '<span class="busy">この時間は、予定か別の仕事が入っています</span>' : '') +
+        '</button>';
     });
     if (!S.contractors.length) h += '<div class="empty">協力業者さんはまだいません。「協力業者さん」の画面から登録できます。</div>';
     h += '<div id="reqConfirm"></div>';
@@ -932,7 +961,7 @@ function renderContractors() {
     }
     return '<div class="card" style="cursor:default;">' +
       '<div class="top"><span class="name">' + esc(ct.name) + '</span>' +
-      (ct.kana ? '<span style="font-size:14px;color:#5c6f66;font-weight:700;">' + esc(ct.kana) + '</span>' : '') +
+      (ct.kana && ct.kana !== ct.name ? '<span style="font-size:14px;color:#5c6f66;font-weight:700;">' + esc(ct.kana) + '</span>' : '') +
       '</div>' +
       (ct.person && ct.person !== ct.kana && ct.person !== ct.name ? '<div class="kv"><div class="k">使う人</div><div class="v">' + esc(ct.person) + '</div></div>' : '') +
       (ct.vehicle ? '<div class="kv"><div class="k">車両</div><div class="v">' + esc(ct.vehicle) + '</div></div>' : '') +
