@@ -70,6 +70,8 @@
     insurance: '介護保険の介助分あり',
     welfare: '生活保護の移送費の手続きあり'
   };
+  /* 協力業者さんの「できる事」の選択肢（対応できる範囲。本人が選ぶ） */
+  var CANDO_OPTS = ['車椅子', 'リクライニング車椅子', 'ストレッチャー', '酸素', '認知症', '階段の介助', '付き添い', '待機'];
 
   /* ---------- データの読み書き（この端末の控え） ---------- */
   function seedKind() {
@@ -238,6 +240,35 @@
       return { ok: false, reason: j.reason || 'error' };
     }).catch(function () { return { ok: false, reason: 'offline' }; });
   }
+  /* 登録済みの協力業者さんが、自分の情報（フリガナ・電話番号・できる事）を直す。
+     成功したら、新しい状態を取り込み直してから返す。 */
+  function updateContractorProfile(payload) {
+    return apiFetch('/update-profile', 'POST', payload).then(function (res) {
+      var j = res.json || {};
+      if (res.status === 200 && j.ok) {
+        return apiFetch('/state').then(function (res2) {
+          if (res2.status === 200 && res2.json && res2.json.exists) adoptRemote(res2.json.state, res2.json.rev);
+          return { ok: true, contractor: j.contractor };
+        });
+      }
+      return { ok: false, reason: j.reason || 'error' };
+    }).catch(function () { return { ok: false, reason: 'offline' }; });
+  }
+  /* 元請けが協力業者さんとの連携を外す。サーバー側で登録を消し、
+     終わっていない仕事は「まだ依頼していない」に戻る。
+     成功したら、新しい状態を取り込み直してから返す。 */
+  function unlinkContractor(loginId) {
+    return apiFetch('/unlink', 'POST', { loginId: loginId }).then(function (res) {
+      var j = res.json || {};
+      if (res.status === 200 && j.ok) {
+        return apiFetch('/state').then(function (res2) {
+          if (res2.status === 200 && res2.json && res2.json.exists) adoptRemote(res2.json.state, res2.json.rev);
+          return { ok: true };
+        });
+      }
+      return { ok: false, reason: j.reason || 'error' };
+    }).catch(function () { return { ok: false, reason: 'offline' }; });
+  }
   /* 登録済みの協力業者さんが入り直す時の照合（番号＋自分のパスワード）。 */
   function loginContractor(loginId, password) {
     return apiFetch('/login', 'POST', { loginId: loginId, password: password }).then(function (res) {
@@ -340,6 +371,7 @@
     overlap: overlap,
     STAGE: STAGE,
     PAYPATTERN: PAYPATTERN,
+    CANDO_OPTS: CANDO_OPTS,
     patient: patient,
     contractor: contractor,
     reservation: reservation,
@@ -352,6 +384,8 @@
     refreshFromServer: refreshFromServer,
     startAutoRefresh: startAutoRefresh,
     registerContractor: registerContractor,
+    unlinkContractor: unlinkContractor,
+    updateContractorProfile: updateContractorProfile,
     loginContractor: loginContractor
   };
 })();

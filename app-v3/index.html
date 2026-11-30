@@ -223,9 +223,9 @@
   </div>
   <div class="sh-body" id="sheetBody"></div>
 </aside>
-<script src="dummy-data.js?v=20261130b"></script>
-<script src="dummy-data-rich.js?v=20261130b"></script>
-<script src="store.js?v=20261130b"></script>
+<script src="dummy-data.js?v=20261130d"></script>
+<script src="dummy-data-rich.js?v=20261130d"></script>
+<script src="store.js?v=20261130d"></script>
 <script>
 'use strict';
 var S = CT.state;
@@ -454,7 +454,7 @@ function openResDetail(id) {
 
   if (r.stage !== 'cancelled') {
     h += '<h2 class="sec">帰りの仕事</h2><div id="retBox">' +
-      '<button class="btn" id="retAddBtn">帰りを追加</button>' +
+      '<button class="btn" id="retAddBtn">帰りの仕事を作る</button>' +
       '<div class="note" style="margin-top:6px;">この仕事の帰り（迎え場所と行き先が反対の仕事）を作ります。時刻は未定のままでも作れます。</div></div>';
   }
 
@@ -487,8 +487,8 @@ function openResDetail(id) {
     var sameCt = (r.contractorId && r.contractorId !== 'self') ? CT.contractor(r.contractorId) : null;
     box.innerHTML =
       '<div class="note" style="font-size:15px;margin-bottom:8px;">帰りの時刻が決まっていれば入れてください。空のまま作ると、時刻は「未定」になります。</div>' +
-      '<div class="row"><input type="time" id="retTime" style="flex:1;"><button class="btn main" id="retMake">帰りを作る</button></div>' +
-      (sameCt ? '<div style="margin-top:10px;"><button class="btn main" id="retMakeReq" style="width:100%;">帰りを作って、' + esc(sameCt.name) + 'さんに依頼する</button></div>' : '') +
+      '<div class="row"><input type="time" id="retTime" style="flex:1;"><button class="btn main" id="retMake">帰りの仕事を作る</button></div>' +
+      (sameCt ? '<div style="margin-top:10px;"><button class="btn main" id="retMakeReq" style="width:100%;">帰りの仕事を作って、' + esc(sameCt.name) + 'さんに依頼する</button></div>' : '') +
       '<div style="margin-top:10px;"><button class="btn" id="retCancel">やめる</button></div>';
     $('retCancel').addEventListener('click', function () { openResDetail(r.id); });
     var make = function (reqTo) {
@@ -505,10 +505,10 @@ function openResDetail(id) {
         breakdown: r.breakdown || '',
         timeNote: t ? '' : '時刻は未定です。終わり次第、連絡が来ます。',
         returnOf: r.id, instructions: [],
-        history: [{ at: CT.today(), text: '行きの仕事から、帰りを追加しました' }]
+        history: [{ at: CT.today(), text: '行きの仕事から、帰りの仕事を作りました' }]
       };
       S.reservations.push(nr);
-      CT.logHistory(r, '帰りの仕事を追加しました');
+      CT.logHistory(r, '帰りの仕事を作りました');
       if (reqTo) {
         nr.contractorId = reqTo.id;
         CT.setStage(nr, 'waiting', reqTo.name + 'さんに依頼しました');
@@ -555,13 +555,16 @@ function renderResAction(r) {
   var h = '';
   if (r.stage === 'unrequested') {
     h += '<h2 class="sec" style="margin-top:0;">どなたに依頼しますか</h2>';
-    h += '<button class="pick" data-req="self"><span class="n">自社で行く</span><span class="s">自分の所で受ける仕事にします</span></button>';
+    h += '<button class="pick" data-req="self"><span class="n">自社で行く</span></button>';
     S.contractors.forEach(function (ct) {
       var busy = CT.contractorBusy(ct.id, r.date, r.time, r.durationMin, r.id);
       h += '<button class="pick" data-req="' + ct.id + '"' + (busy ? ' disabled' : '') + '>' +
-        '<span class="n">' + esc(ct.name) + '（' + esc(ct.person) + '）</span>' +
-        '<span class="s">' + esc(ct.vehicle) + '／できる事：' + esc(ct.canDo.join('、')) +
-        (busy ? '<br>この時間は、予定か別の仕事が入っています' : '') + '</span></button>';
+        '<span class="n">' + esc(ct.name) + (ct.kana ? '（' + esc(ct.kana) + '）' : '') + 'さんに依頼する</span></button>';
+      var bits = [];
+      if (ct.vehicle) bits.push('車両：' + esc(ct.vehicle));
+      if (ct.canDo && ct.canDo.length) bits.push('できる事：' + esc(ct.canDo.join('、')));
+      if (busy) bits.push('この時間は、予定か別の仕事が入っています');
+      if (bits.length) h += '<div class="note" style="margin:-3px 0 10px;">' + bits.join('　') + '</div>';
     });
     if (!S.contractors.length) h += '<div class="empty">協力業者さんはまだいません。「協力業者さん」の画面から登録できます。</div>';
     h += '<div id="reqConfirm"></div>';
@@ -583,14 +586,18 @@ function renderResAction(r) {
   for (var i = 0; i < picks.length; i++) picks[i].addEventListener('click', function () {
     var cid = this.getAttribute('data-req');
     var target = CT.contractor(cid);
+    var isSelf = cid === 'self';
     var cf = $('reqConfirm');
-    cf.innerHTML = '<div class="row" style="margin-top:6px;"><span class="grow" style="font-weight:800;">' + esc(target.name) + 'に依頼しますか</span>' +
-      '<button class="btn main" id="reqYes">依頼する</button><button class="btn" id="reqNo">やめる</button></div>';
+    cf.innerHTML = '<div class="row" style="margin-top:6px;"><span class="grow" style="font-weight:800;">' +
+      (isSelf ? '自社で行きますか' : esc(target.name) + 'さんに依頼しますか') + '</span>' +
+      '<button class="btn main" id="reqYes">' + (isSelf ? '自社で行く' : '依頼する') + '</button>' +
+      '<button class="btn" id="reqNo">やめる</button></div>';
     $('reqYes').addEventListener('click', function () {
       r.contractorId = cid;
-      if (cid === 'self') { CT.setStage(r, 'fixed', '自社で受ける事にしました'); }
+      if (isSelf) { CT.setStage(r, 'fixed', '自社で受ける事にしました'); }
       else { CT.setStage(r, 'waiting', target.name + 'さんに依頼しました'); }
-      closeSheet(); render();
+      render();
+      openResDetail(r.id); /* 閉じずに、行く人と状態が変わった所を見せる */
     });
     $('reqNo').addEventListener('click', function () { cf.innerHTML = ''; });
   });
@@ -599,7 +606,8 @@ function renderResAction(r) {
     var c3 = CT.contractor(r.contractorId);
     r.contractorId = null;
     CT.setStage(r, 'unrequested', (c3 ? c3.name + 'さんへの依頼' : '依頼') + 'をやめました');
-    closeSheet(); render();
+    render();
+    openResDetail(r.id);
   });
 }
 
@@ -886,21 +894,22 @@ function renderKarte() {
 }
 
 /* ---------- 協力業者さん ---------- */
-var CAN_OPTS = ['受診の送迎', '透析の送迎', '転院', '退院の送迎', '買い物の付き添い', '付き添い介助', '車椅子', 'リクライニング車椅子', 'ストレッチャー', '階段の介助', '夜間'];
+var CAN_OPTS = CT.CANDO_OPTS;
 var contractorFormOpen = false;
 var newCanDo = [];
 function renderContractors() {
   var h = '<div class="scroll">';
-  h += '<div class="row" style="margin-bottom:12px;"><span class="grow" style="font-weight:800;">' + S.contractors.length + '件の協力業者さん</span>' +
+  h += '<div class="row" style="margin-bottom:12px;"><span class="grow" style="font-weight:800;">' + S.contractors.length + '人の協力業者さん</span>' +
     '<button class="btn main" id="ctAddBtn">＋ 協力業者さんを登録</button></div>';
   if (contractorFormOpen) {
     h += '<div class="card" style="cursor:default;">' +
       '<label class="fl" style="margin-top:0;">業者さんのお名前（必ず）</label><input type="text" id="ncName" placeholder="例：あおば交通">' +
-      '<label class="fl">アプリを使う人のお名前</label><input type="text" id="ncPerson" placeholder="例：山田さん">' +
+      '<label class="fl">アプリを使う人のお名前</label><input type="text" id="ncPerson" placeholder="例：山田">' +
       '<label class="fl">電話番号</label><input type="tel" id="ncPhone">' +
       '<label class="fl">車両</label><input type="text" id="ncVehicle" placeholder="例：ハイエース（リフト付き）">' +
       '<label class="fl">できる事</label><div class="optrow" id="ncCan">' +
       CAN_OPTS.map(function (c) { return '<button class="opt' + (newCanDo.indexOf(c) >= 0 ? ' on' : '') + '" data-v="' + c + '">' + c + '</button>'; }).join('') + '</div>' +
+      '<div class="note" style="margin-top:12px;">車検と保険の期限は、近づいた時に知らせるために入れます。</div>' +
       '<label class="fl">車検の期限</label><input type="date" id="ncInsp">' +
       '<label class="fl">保険の期限</label><input type="date" id="ncIns">' +
       '<div style="margin-top:14px;"><button class="btn main" id="ncGo">登録する</button></div></div>';
@@ -916,17 +925,23 @@ function renderContractors() {
       invite = '<div class="kv"><div class="k">案内の残り</div><div class="v">' + remainTxt + '</div></div>' +
         '<div style="margin-top:10px;"><button class="btn" data-reinvite="' + ct.id + '">もう一度案内する</button></div>';
     }
+    var unlink = '';
+    if (ct.registered) {
+      unlink = '<div style="margin-top:12px;"><button class="btn warn" data-unlink="' + ct.id + '">連携を外す</button></div>' +
+        '<div data-unlinkbox="' + ct.id + '"></div>';
+    }
     return '<div class="card" style="cursor:default;">' +
       '<div class="top"><span class="name">' + esc(ct.name) + '</span>' +
-      (ct.kana ? '<span style="font-size:13.5px;color:#5c6f66;font-weight:700;">' + esc(ct.kana) + '</span>' : '') +
-      '<span class="sub" style="margin:0;">使う人：' + esc(ct.person || '―') + '</span></div>' +
-      '<div class="kv"><div class="k">車両</div><div class="v">' + esc(ct.vehicle || '―') + '</div></div>' +
-      '<div class="kv"><div class="k">できる事</div><div class="v">' + esc((ct.canDo || []).join('、') || '―') + '</div></div>' +
-      '<div class="kv"><div class="k">車検の期限</div><div class="v">' + (ct.inspectionExpiry ? CT.fmtDate(ct.inspectionExpiry) : '―') + '</div></div>' +
-      '<div class="kv"><div class="k">保険の期限</div><div class="v">' + (ct.insuranceExpiry ? CT.fmtDate(ct.insuranceExpiry) : '―') + '</div></div>' +
-      '<div class="kv"><div class="k">電話番号</div><div class="v">' + esc(ct.phone || '―') + '</div></div>' +
+      (ct.kana ? '<span style="font-size:14px;color:#5c6f66;font-weight:700;">' + esc(ct.kana) + '</span>' : '') +
+      '</div>' +
+      (ct.person && ct.person !== ct.kana && ct.person !== ct.name ? '<div class="kv"><div class="k">使う人</div><div class="v">' + esc(ct.person) + '</div></div>' : '') +
+      (ct.vehicle ? '<div class="kv"><div class="k">車両</div><div class="v">' + esc(ct.vehicle) + '</div></div>' : '') +
+      (ct.canDo && ct.canDo.length ? '<div class="kv"><div class="k">できる事</div><div class="v">' + esc(ct.canDo.join('、')) + '</div></div>' : '') +
+      (ct.inspectionExpiry ? '<div class="kv"><div class="k">車検のお知らせ</div><div class="v">' + CT.fmtDate(ct.inspectionExpiry) + 'まで</div></div>' : '') +
+      (ct.insuranceExpiry ? '<div class="kv"><div class="k">保険のお知らせ</div><div class="v">' + CT.fmtDate(ct.insuranceExpiry) + 'まで</div></div>' : '') +
+      (ct.phone ? '<div class="kv"><div class="k">電話番号</div><div class="v">' + esc(ct.phone) + '</div></div>' : '') +
       '<div class="kv"><div class="k">登録の状態</div><div class="v">' + (ct.registered ? '登録が済んでいます' : 'まだ登録していません') + '</div></div>' +
-      invite + '</div>';
+      invite + unlink + '</div>';
   }).join('');
   if (!S.contractors.length && !contractorFormOpen) h += '<div class="empty">協力業者さんはまだいません。上のボタンから登録できます。</div>';
   h += '</div>';
@@ -936,6 +951,23 @@ function renderContractors() {
   for (var ri = 0; ri < rbs.length; ri++) rbs[ri].addEventListener('click', function () {
     var ct = CT.contractor(this.getAttribute('data-reinvite'));
     if (ct) { ct.invitedAt = new Date().toISOString(); CT.save(); renderContractors(); }
+  });
+  var ubs = $('view-contractors').querySelectorAll('[data-unlink]');
+  for (var ui2 = 0; ui2 < ubs.length; ui2++) ubs[ui2].addEventListener('click', function () {
+    var ct2 = CT.contractor(this.getAttribute('data-unlink'));
+    if (!ct2) return;
+    var box = $('view-contractors').querySelector('[data-unlinkbox="' + ct2.id + '"]');
+    if (!box) return;
+    box.innerHTML = '<div class="row" style="margin-top:10px;"><span class="grow" style="font-weight:800;">' +
+      esc(ct2.name) + 'さんとの連携を外しますか</span>' +
+      '<button class="btn main" id="unlinkYes">外す</button>' +
+      '<button class="btn" id="unlinkNo">やめる</button></div>' +
+      '<div class="note" style="margin-top:6px;">外すと、' + esc(ct2.name) + 'さんはアプリに入れなくなります。終わっていない仕事は「まだ依頼していない」に戻ります。</div>';
+    $('unlinkYes').addEventListener('click', function () {
+      box.innerHTML = '';
+      CT.unlinkContractor(ct2.loginId).then(function () { render(); });
+    });
+    $('unlinkNo').addEventListener('click', function () { box.innerHTML = ''; });
   });
   var canBox = $('ncCan');
   if (canBox) {
