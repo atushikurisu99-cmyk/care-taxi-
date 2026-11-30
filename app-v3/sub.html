@@ -158,9 +158,9 @@
     <section class="view" id="view-me"></section>
   </main>
 </div>
-<script src="dummy-data.js?v=20261130ab"></script>
-<script src="dummy-data-rich.js?v=20261130ab"></script>
-<script src="store.js?v=20261130ab"></script>
+<script src="dummy-data.js?v=20261130ac"></script>
+<script src="dummy-data-rich.js?v=20261130ac"></script>
+<script src="store.js?v=20261130ac"></script>
 <script>
 'use strict';
 var S = CT.state;
@@ -478,7 +478,7 @@ function renderMe() {
 function jobCard(r, withButtons, compact) {
   var p = CT.patient(r.patientId);
   var h = '<div class="card' + (compact ? ' done' : '') + '" data-job="' + r.id + '">' +
-    '<div class="top"><span class="time">' + CT.fmtDateShort(r.date) + ' ' + esc(r.time) + '</span>' +
+    '<div class="top"><span class="time">' + CT.fmtDateShort(r.date) + ' ' + esc(CT.fmtTime(r)) + '</span>' +
     '<span class="name">' + esc(p ? p.name : '') + 'さん</span><span class="grow"></span>' + chip(r.stage) + '</div>' +
     '<div class="sub">' + esc(r.jobType) + '　' + esc(r.fromPlace) + ' → ' + esc(r.toPlace) + '</div>';
   if (r.payPattern === 'collect') h += '<div class="sub" style="font-weight:800;color:#7a5410;">当日現金払いで ' + CT.fmtMoney(r.amount) + ' を受け取る仕事です</div>';
@@ -539,7 +539,7 @@ function renderDetail() {
   var p = CT.patient(r.patientId);
   var h = '<div class="scroll">';
   h += '<div class="row" style="margin-bottom:12px;"><button class="btn" id="dBack">← 仕事の一覧へ</button>' +
-    '<span style="font-size:21px;font-weight:900;">' + CT.fmtDate(r.date) + ' ' + esc(r.time) + '</span>' + chip(r.stage) + '</div>';
+    '<span style="font-size:21px;font-weight:900;">' + CT.fmtDate(r.date) + ' ' + esc(CT.fmtTime(r)) + '</span>' + chip(r.stage) + '</div>';
   /* 申し送り（任意）：一番上に置く。下に押し込まれると、画面が固定の端末で押せなくなるため */
   if (r.stage === 'doing' || r.stage === 'done') {
     var noteVal = (noteDrafts[r.id] !== undefined) ? noteDrafts[r.id] : (r.handoverNote || '');

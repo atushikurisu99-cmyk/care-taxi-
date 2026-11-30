@@ -49,6 +49,11 @@
     if (isNaN(+p[0])) return 9999; /* 「未定」など時刻が決まっていない物は、その日の最後に並べる */
     return (+p[0]) * 60 + (+p[1] || 0);
   }
+  /* 予約の時刻の見せ方。目安（大凡）の時刻には「ごろ」を付ける。時刻そのものは r.time に入っている */
+  function fmtTime(r) {
+    if (!r || !r.time || r.time === '未定') return '未定';
+    return r.time + (r.timeApprox ? 'ごろ' : '');
+  }
   function overlap(aStart, aDur, bStart, bDur) {
     var a0 = timeToMin(aStart), a1 = a0 + (aDur || 60);
     var b0 = timeToMin(bStart), b1 = b0 + (bDur || 60);
@@ -533,6 +538,7 @@
     addMonths: addMonths,
     fmtMoney: fmtMoney,
     timeToMin: timeToMin,
+    fmtTime: fmtTime,
     overlap: overlap,
     STAGE: STAGE,
     PAYPATTERN: PAYPATTERN,

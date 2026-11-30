@@ -417,9 +417,9 @@
 <div id="paperView"></div>
 <div id="imgView"></div>
 <div id="printArea"></div>
-<script src="dummy-data.js?v=20261130ab"></script>
-<script src="dummy-data-rich.js?v=20261130ab"></script>
-<script src="store.js?v=20261130ab"></script>
+<script src="dummy-data.js?v=20261130ac"></script>
+<script src="dummy-data-rich.js?v=20261130ac"></script>
+<script src="store.js?v=20261130ac"></script>
 <script>
 'use strict';
 var S = CT.state;
@@ -499,7 +499,7 @@ function resCard(r, showDate) {
   var sub = esc(r.jobType) + '　' + esc(r.fromPlace) + ' → ' + esc(r.toPlace);
   if (c) sub += '<br>行く人：' + esc(c.name) + (c.self ? '' : 'さん');
   return '<div class="card job ' + r.stage + '" data-res="' + r.id + '">' +
-    '<div class="top"><span class="time">' + (showDate ? CT.fmtDateShort(r.date) + ' ' : '') + esc(r.time) + '</span>' +
+    '<div class="top"><span class="time">' + (showDate ? CT.fmtDateShort(r.date) + ' ' : '') + esc(CT.fmtTime(r)) + '</span>' +
     '<span class="name nb">' + esc(p ? p.name : '') + 'さん</span><span class="grow"></span>' + chip(r.stage) + '</div>' +
     '<div class="sub">' + sub + '</div></div>';
 }
@@ -623,13 +623,13 @@ function calJumpTo(date) {
   calWeekStart = weekStart(date); calDayTop = date;
 }
 function miniCard(r) {
-  return '<span class="mini ' + r.stage + '" data-res="' + r.id + '">' + esc(r.time) + ' ' + esc((CT.patient(r.patientId) || {}).name || '') + '</span>';
+  return '<span class="mini ' + r.stage + '" data-res="' + r.id + '">' + esc(CT.fmtTime(r)) + ' ' + esc((CT.patient(r.patientId) || {}).name || '') + '</span>';
 }
 function dcardHtml(r) {
   var p = CT.patient(r.patientId);
   var c = r.contractorId ? CT.contractor(r.contractorId) : null;
   return '<div class="dcard ' + r.stage + '" data-res="' + r.id + '">' +
-    '<div class="row"><span class="t">' + esc(r.time) + '</span><span class="n nb">' + esc(p ? p.name : '') + 'さん</span><span class="grow"></span>' + chip(r.stage) + '</div>' +
+    '<div class="row"><span class="t">' + esc(CT.fmtTime(r)) + '</span><span class="n nb">' + esc(p ? p.name : '') + 'さん</span><span class="grow"></span>' + chip(r.stage) + '</div>' +
     '<div class="s">' + esc(r.jobType) + '　' + esc(r.fromPlace) + ' → ' + esc(r.toPlace) + (c ? '<br>行く人：' + esc(c.name) + (c.self ? '' : 'さん') : '') + '</div></div>';
 }
 function dayCol(date, withYear) {
@@ -748,17 +748,17 @@ function progressText(r) {
 /* 時間の問題（重なり・移動）を、1行の文にする */
 function timeIssueLine(iss) {
   if (iss.kind === 'overlap') {
-    return '時間が重なっている仕事：' + CT.fmtDate(iss.job.date) + ' ' + esc(iss.job.time) + '　' + esc(iss.job.fromPlace) + ' → ' + esc(iss.job.toPlace);
+    return '時間が重なっている仕事：' + CT.fmtDate(iss.job.date) + ' ' + esc(CT.fmtTime(iss.job)) + '　' + esc(iss.job.fromPlace) + ' → ' + esc(iss.job.toPlace);
   }
-  return '移動の時間がきつい仕事：' + esc(iss.first.time) + 'の仕事の行き先（' + esc(iss.first.toPlace) + '）から、' +
-    esc(iss.second.time) + 'の仕事の迎え場所（' + esc(iss.second.fromPlace) + '）まで、目安で' + iss.need + '分かかります（間は' + iss.gap + '分です）';
+  return '移動の時間がきつい仕事：' + esc(CT.fmtTime(iss.first)) + 'の仕事の行き先（' + esc(iss.first.toPlace) + '）から、' +
+    esc(CT.fmtTime(iss.second)) + 'の仕事の迎え場所（' + esc(iss.second.fromPlace) + '）まで、目安で' + iss.need + '分かかります（間は' + iss.gap + '分です）';
 }
 /* 時間の問題を、依頼の選択肢の中の短い文にする。
    止めるのは「重なり」だけ。移動がタイトな物は、止めずに「きつい」と見せる */
 function timeIssueShort(iss) {
   if (iss.kind === 'plan') return 'この時間は、自分の予定が入っています';
-  if (iss.kind === 'overlap') return 'この時間は、別の仕事が入っています（' + esc(iss.job.time) + '　' + esc(iss.job.fromPlace) + ' → ' + esc(iss.job.toPlace) + '）';
-  return '時間がきついです（' + esc(iss.first.time) + 'の仕事の行き先から、この仕事の迎え場所まで、目安で' + iss.need + '分かかります）';
+  if (iss.kind === 'overlap') return 'この時間は、別の仕事が入っています（' + esc(CT.fmtTime(iss.job)) + '　' + esc(iss.job.fromPlace) + ' → ' + esc(iss.job.toPlace) + '）';
+  return '時間がきついです（' + esc(CT.fmtTime(iss.first)) + 'の仕事の行き先から、この仕事の迎え場所まで、目安で' + iss.need + '分かかります）';
 }
 function timeIssueSpan(iss) {
   return '<span class="' + (iss.kind === 'travel' ? 'tight' : 'busy') + '">' + timeIssueShort(iss) + '</span>';
@@ -769,7 +769,7 @@ function openResDetail(id) {
   var p = CT.patient(r.patientId);
   var c = r.contractorId ? CT.contractor(r.contractorId) : null;
   var h = '';
-  h += '<div class="row" style="margin-bottom:10px;"><span style="font-size:22px;font-weight:900;">' + CT.fmtDate(r.date) + ' ' + esc(r.time) + '</span>' + chip(r.stage) +
+  h += '<div class="row" style="margin-bottom:10px;"><span style="font-size:22px;font-weight:900;">' + CT.fmtDate(r.date) + ' ' + esc(CT.fmtTime(r)) + '</span>' + chip(r.stage) +
     (progressText(r) ? '<span class="chip st-doing">' + progressText(r) + '</span>' : '') + '</div>';
   if (p && p.caution) h += '<div class="caution"><span class="ct">気をつける事</span>' + esc(p.caution) + '</div>';
   h += '<div class="kv"><div class="k">患者さん</div><div class="v"><span class="nb">' + esc(p ? p.name : '') + 'さん</span></div></div>';
@@ -815,8 +815,8 @@ function openResDetail(id) {
   h += '<div id="resAction" style="margin-top:16px;"></div>';
 
   if (r.stage !== 'cancelled') {
-    h += '<h2 class="sec">帰りの仕事</h2><div id="retBox">' +
-      '<button class="btn" id="retAddBtn">帰りの仕事を作る</button></div>';
+    h += '<h2 class="sec">帰りの予約</h2><div id="retBox">' +
+      '<button class="btn" id="retAddBtn">帰りの予約を入れる</button></div>';
   }
 
   var insts = r.instructions || [];
@@ -855,20 +855,37 @@ function openResDetail(id) {
   var rb = $('retAddBtn');
   if (rb) rb.addEventListener('click', function () {
     var box = $('retBox');
-    var sameCt = (r.contractorId && r.contractorId !== 'self') ? CT.contractor(r.contractorId) : null;
-    box.innerHTML =
-      '<div class="note" style="font-size:15px;margin-bottom:8px;">帰りの時刻が決まっていれば入れてください。空のまま作ると、時刻は「未定」になります。</div>' +
-      '<div class="row"><input type="time" id="retTime" style="flex:1;"><button class="btn main" id="retMake">帰りの仕事を作る</button></div>' +
-      (sameCt ? '<div style="margin-top:10px;"><button class="btn main" id="retMakeReq" style="width:100%;">帰りの仕事を作って、' + esc(sameCt.name) + 'さんに依頼する</button></div>' : '') +
-      '<div style="margin-top:10px;"><button class="btn" id="retCancel">キャンセル</button></div>';
+    /* 帰りの時刻は診察次第で確定できないので、決めるのではなく「大凡」を大きなボタンで選ぶ。
+       行きに時刻があれば、その1〜4時間後。行きも未定なら、9時〜18時を1時間刻みで出す */
+    var cands = [];
+    if (r.time && /^\d{1,2}:\d{2}$/.test(r.time)) {
+      var baseMin = CT.timeToMin(r.time);
+      [60, 120, 180, 240].forEach(function (add) {
+        var m = (baseMin + add) % 1440;
+        cands.push(('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + (m % 60)).slice(-2));
+      });
+    } else {
+      for (var hh = 9; hh <= 18; hh++) cands.push(('0' + hh).slice(-2) + ':00');
+    }
+    var bh = '<div style="font-size:17px;font-weight:800;margin-bottom:10px;">帰りは、何時ごろですか</div>';
+    for (var ci = 0; ci < cands.length; ci += 2) {
+      bh += '<div class="row" style="margin-bottom:10px;">' +
+        '<button class="btn main grow" data-rettime="' + cands[ci] + '" style="min-height:64px;font-size:20px;">' + cands[ci] + 'ごろ</button>' +
+        (cands[ci + 1]
+          ? '<button class="btn main grow" data-rettime="' + cands[ci + 1] + '" style="min-height:64px;font-size:20px;">' + cands[ci + 1] + 'ごろ</button>'
+          : '<span class="grow"></span>') +
+        '</div>';
+    }
+    bh += '<div class="row" style="margin-bottom:10px;"><button class="btn grow" id="retUnknown" style="min-height:64px;font-size:20px;">まだ分からない</button></div>' +
+      '<div><button class="btn" id="retCancel">キャンセル</button></div>';
+    box.innerHTML = bh;
     $('retCancel').addEventListener('click', function () { openResDetail(r.id); });
-    var make = function (reqTo) {
-      var t = $('retTime').value;
+    var make = function (t) {
       var base = r.jobType.replace(/（行き）|（帰り）/g, '');
       var rdest = CT.billDestOfRes(r);
       var nr = {
         id: CT.newId('rv'), patientId: r.patientId, date: r.date,
-        time: t || '未定', durationMin: r.durationMin,
+        time: t || '未定', timeApprox: !!t, durationMin: r.durationMin,
         jobType: base + '（帰り）', fromPlace: r.toPlace, toPlace: r.fromPlace,
         conditions: (r.conditions || []).slice(), equipment: (r.equipment || []).slice(),
         attendant: r.attendant || '',
@@ -877,22 +894,17 @@ function openResDetail(id) {
         breakdown: r.breakdown || '',
         timeNote: t ? '' : '時刻は未定です。終わり次第、連絡が来ます。',
         returnOf: r.id, instructions: [],
-        history: [{ at: CT.today(), text: '行きの仕事から、帰りの仕事を作りました' }]
+        history: [{ at: CT.today(), text: '行きの予約から、帰りの予約を作りました' }]
       };
       S.reservations.push(nr);
-      CT.logHistory(r, '帰りの仕事を作りました');
-      if (reqTo) {
-        nr.contractorId = reqTo.id;
-        CT.setStage(nr, 'waiting', reqTo.name + 'さんに依頼しました');
-      } else {
-        CT.save();
-      }
+      CT.logHistory(r, '帰りの予約を作りました');
+      CT.save();
       closeSheet(); render();
       openResDetail(nr.id);
     };
-    $('retMake').addEventListener('click', function () { make(null); });
-    var mr = $('retMakeReq');
-    if (mr) mr.addEventListener('click', function () { make(sameCt); });
+    var tbs = box.querySelectorAll('[data-rettime]');
+    for (var ti = 0; ti < tbs.length; ti++) tbs[ti].addEventListener('click', function () { make(this.getAttribute('data-rettime')); });
+    $('retUnknown').addEventListener('click', function () { make(''); });
   });
   var isb = $('instSend');
   if (isb) isb.addEventListener('click', function () {
@@ -918,6 +930,7 @@ function openResDetail(id) {
     var nd = $('chgDate').value, nt = $('chgTime').value;
     if (!nd || !nt) return;
     r.date = nd; r.time = nt;
+    r.timeApprox = false; /* 日時を決め直したら、目安ではなく確定の時刻として扱う */
     CT.logHistory(r, '日時を ' + CT.fmtDate(nd) + ' ' + nt + ' に変えました');
     CT.save(); calJumpTo(nd); closeSheet(); render();
   });
@@ -1284,7 +1297,7 @@ function renderKarte() {
     var sum = rows.reduce(function (a, r) { return a + (r.amount || 0); }, 0);
     return '<div class="mgroup">' + CT.fmtMonth(m) + '　' + rows.length + '件　合計 ' + CT.fmtMoney(sum) + '</div>' +
       rows.map(function (r) {
-        return '<div class="hrow"><span>' + CT.fmtDateShort(r.date) + ' ' + esc(r.time) + '</span>' +
+        return '<div class="hrow"><span>' + CT.fmtDateShort(r.date) + ' ' + esc(CT.fmtTime(r)) + '</span>' +
           '<span class="grow">' + esc(r.jobType) + '　' + esc(r.fromPlace) + ' → ' + esc(r.toPlace) + '</span>' +
           '<span>' + CT.fmtMoney(r.amount) + '</span></div>' +
           (r.breakdown ? '<div style="font-size:13.5px;color:#5c6f66;padding:0 0 6px 4px;">内訳：' + esc(r.breakdown) + '</div>' : '');
