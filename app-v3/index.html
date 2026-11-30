@@ -80,6 +80,7 @@
   .card .top > * + * { margin-left: 10px; }
   .card .time { font-size: 21px; font-weight: 900; }
   .card .name { font-size: 19px; font-weight: 800; white-space: nowrap; }
+  .regok { font-size: 13px; font-weight: 800; color: #2f7a4d; white-space: nowrap; }
   .card .sub { font-size: 15px; color: #5c6f66; margin-top: 3px; line-height: 1.45; }
   /* 仕事のカード：小さくまとめ、広い画面では横に並べる。状態で色の強弱を付ける */
   .jobgrid { display: grid; grid-template-columns: 1fr; gap: 9px; }
@@ -310,6 +311,7 @@
   select.mini { width: auto; min-height: 48px; padding: 6px 10px; font-size: 17px; }
   /* 車検証・証券の写真（協力業者さんの画面） */
   .docimg { display: block; max-width: 190px; max-height: 130px; border: 2px solid #b9ccc2; border-radius: 8px; cursor: pointer; }
+  .docimg-s { display: inline-block; max-width: 76px; max-height: 54px; vertical-align: middle; }
   #imgView {
     position: fixed; top: 0; right: 0; bottom: 0; left: 0;
     background: rgba(20, 35, 28, .72); z-index: 61; display: none;
@@ -415,9 +417,9 @@
 <div id="paperView"></div>
 <div id="imgView"></div>
 <div id="printArea"></div>
-<script src="dummy-data.js?v=20261130w"></script>
-<script src="dummy-data-rich.js?v=20261130w"></script>
-<script src="store.js?v=20261130w"></script>
+<script src="dummy-data.js?v=20261130x"></script>
+<script src="dummy-data-rich.js?v=20261130x"></script>
+<script src="store.js?v=20261130x"></script>
 <script>
 'use strict';
 var S = CT.state;
@@ -1388,19 +1390,36 @@ function renderContractors() {
       unlink = '<div style="margin-top:12px;"><button class="btn warn" data-unlink="' + ct.id + '">連携を外す</button></div>' +
         '<div data-unlinkbox="' + ct.id + '"></div>';
     }
+    var docs = '';
+    var inspHas = !!(ct.inspectionExpiry || ct.inspectionImage);
+    var insHas = !!(ct.insuranceExpiry || ct.insuranceImage);
+    if (!inspHas && !insHas) {
+      docs = '<div class="kv"><div class="k">車検と保険</div><div class="v">まだ入っていません</div></div>';
+    } else {
+      var inspV = 'まだ入っていません';
+      if (inspHas) {
+        inspV = ct.inspectionExpiry ? CT.fmtDate(ct.inspectionExpiry) + 'まで' : '';
+        if (ct.inspectionImage) inspV += '<img class="docimg docimg-s" data-docimg' + (inspV ? ' style="margin-left:8px;"' : '') + ' src="' + ct.inspectionImage + '" alt="車検証の写真">';
+      }
+      var insV = 'まだ入っていません';
+      if (insHas) {
+        insV = ct.insuranceExpiry ? CT.fmtDate(ct.insuranceExpiry) + 'まで' : '';
+        if (ct.insuranceImage) insV += '<img class="docimg docimg-s" data-docimg' + (insV ? ' style="margin-left:8px;"' : '') + ' src="' + ct.insuranceImage + '" alt="保険の証券の写真">';
+      }
+      docs = '<div class="kv"><div class="k">車検</div><div class="v">' + inspV + '</div></div>' +
+        '<div class="kv"><div class="k">保険</div><div class="v">' + insV + '</div></div>';
+    }
     return '<div class="card" style="cursor:default;">' +
       '<div class="top"><span class="name">' + esc(ct.name) + '</span>' +
       (ct.kana && ct.kana !== ct.name ? '<span style="font-size:14px;color:#5c6f66;font-weight:700;">' + esc(ct.kana) + '</span>' : '') +
+      (ct.registered ? '<span class="regok">登録済</span>' : '') +
       '</div>' +
       (ct.person && ct.person !== ct.kana && ct.person !== ct.name ? '<div class="kv"><div class="k">使う人</div><div class="v">' + esc(ct.person) + '</div></div>' : '') +
       (ct.vehicle ? '<div class="kv"><div class="k">車両</div><div class="v">' + esc(ct.vehicle) + '</div></div>' : '') +
       (ct.canDo && ct.canDo.length ? '<div class="kv"><div class="k">できる事</div><div class="v">' + esc(ct.canDo.join('、')) + '</div></div>' : '') +
-      '<div class="kv"><div class="k">車検のお知らせ</div><div class="v">' + (ct.inspectionExpiry ? CT.fmtDate(ct.inspectionExpiry) + 'まで' : 'まだ入っていません') + '</div></div>' +
-      '<div class="kv"><div class="k">車検証の写真</div><div class="v">' + (ct.inspectionImage ? '<img class="docimg" data-docimg src="' + ct.inspectionImage + '" alt="車検証の写真">' : 'まだ入っていません') + '</div></div>' +
-      '<div class="kv"><div class="k">保険のお知らせ</div><div class="v">' + (ct.insuranceExpiry ? CT.fmtDate(ct.insuranceExpiry) + 'まで' : 'まだ入っていません') + '</div></div>' +
-      '<div class="kv"><div class="k">保険の証券の写真</div><div class="v">' + (ct.insuranceImage ? '<img class="docimg" data-docimg src="' + ct.insuranceImage + '" alt="保険の証券の写真">' : 'まだ入っていません') + '</div></div>' +
+      docs +
       (ct.phone ? '<div class="kv"><div class="k">電話番号</div><div class="v">' + esc(ct.phone) + '</div></div>' : '') +
-      '<div class="kv"><div class="k">登録の状態</div><div class="v">' + (ct.registered ? '登録が済んでいます' : 'まだ登録していません') + '</div></div>' +
+      (ct.registered ? '' : '<div class="kv"><div class="k">登録の状態</div><div class="v">まだ登録していません</div></div>') +
       invite + unlink + '</div>';
   }).join('');
   if (!S.contractors.length && !contractorFormOpen) h += '<div class="empty">協力業者さんはまだいません。上のボタンから登録できます。</div>';
