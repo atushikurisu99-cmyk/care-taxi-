@@ -316,11 +316,16 @@
     for (var i = 0; i < state.billTos.length; i++) if (state.billTos[i].id === id) return state.billTos[i];
     return null;
   }
+  /* 請求の宛名。種類の名前（本人・家族）ではなく、実際に請求する相手の名前を返す。
+     本人あては患者さんの名前、家族あてはカルテで決めた家族の方の名前（billName）。 */
   function billToName(r) {
     if (r.payPattern === 'insurance') return '介護保険の介助分';
     if (r.payPattern === 'welfare') return '生活保護の移送費';
     var b = billTo(r.billToId);
-    return b ? b.name : '本人';
+    var p = r.patientId ? patient(r.patientId) : null;
+    if (b && b.name === '本人') return p ? p.name : '本人';
+    if (b && b.name === '家族') return (p && p.billName) ? p.billName : '家族';
+    return b ? b.name : (p ? p.name : '本人');
   }
 
   /* ---------- 変更の道具 ---------- */

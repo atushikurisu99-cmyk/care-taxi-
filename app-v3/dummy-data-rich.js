@@ -38,7 +38,7 @@ window.CT_RICH_SEED = function () {
         { label: '広島赤十字・原爆病院', note: '広島市中区千田町1丁目9番6号／眼科。2か月に1回' }
       ],
       usualWeekdays: [2, 4], usualTimes: ['9:00', '14:30'],
-      usualJob: '受診の送迎（往復）', billToId: 'bt-2', payPattern: 'bill'
+      usualJob: '受診の送迎（往復）', billToId: 'bt-2', payPattern: 'bill', billName: '佐藤正夫'
     },
     {
       id: 'pt-3', name: '鈴木一郎', furigana: 'すずきいちろう', birth: '1941-02-25',
