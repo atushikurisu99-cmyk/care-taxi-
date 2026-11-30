@@ -201,11 +201,14 @@ window.CT_RICH_SEED = function () {
     billTos: [
       { id: 'bt-1', name: '本人' },
       { id: 'bt-2', name: '家族' },
-      { id: 'bt-3', name: '介護施設ひだまり' }
+      { id: 'bt-3', name: '介護施設ひだまり', closeDay: 10 }
     ],
     contractors: [],
     reservations: reservations,
     privatePlans: [],
-    settings: { closeDay: '月末', payDay: '翌月10日' }
+    settings: {
+      closeDay: '月末', payDay: '翌月10日',
+      invoiceFrom: { name: 'あおば介護タクシー', address: '広島市中区本川町2丁目1番1号', phone: '082-555-0134' }
+    }
   };
 };

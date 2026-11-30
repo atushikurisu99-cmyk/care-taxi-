@@ -31,6 +31,9 @@ window.CT_LIGHT_SEED = function () {
     contractors: [],
     reservations: [],
     privatePlans: [],
-    settings: { closeDay: '月末', payDay: '翌月10日' }
+    settings: {
+      closeDay: '月末', payDay: '翌月10日',
+      invoiceFrom: { name: 'あおば介護タクシー', address: '広島市中区本川町2丁目1番1号', phone: '082-555-0134' }
+    }
   };
 };

@@ -215,6 +215,69 @@
   #sheetBody.detail .kv .k { font-size: 15.5px; color: #44564d; }
   #sheetBody.detail .hist { font-size: 15px; color: #44564d; }
   #sheetBody.detail .empty { color: #5c6f66; }
+  /* お金：最初に出す大きい数字と、請求の知らせ */
+  .bigdue {
+    display: block; width: 100%; text-align: left; border-radius: 14px;
+    padding: 15px 18px; margin-bottom: 12px; cursor: pointer;
+    border: 2px solid #d7e2dc; background: #fff; color: #1c2b26;
+  }
+  .bigdue .t { font-size: 18px; font-weight: 900; }
+  .bigdue .n { font-size: 33px; font-weight: 900; margin-top: 2px; }
+  .bigdue.alert { background: #fff6de; border-color: #e0a83c; }
+  .bigdue.alert .n { color: #a35b00; }
+  .bigdue .hint { font-size: 14px; font-weight: 700; color: #7a5410; margin-top: 2px; }
+  .bigdue.quiet { background: #f4f8f5; cursor: pointer; }
+  .bigdue.quiet .t { color: #33503f; }
+  .bigdue.quiet .n { font-size: 19px; color: #5c6f66; }
+  .tabadge {
+    display: inline-block; min-width: 23px; padding: 1px 7px; margin-left: 7px;
+    border-radius: 999px; background: #c26a00; color: #fff;
+    font-size: 14px; font-weight: 900; vertical-align: 3px; text-align: center;
+  }
+  .duebar { background: #fff6de; border: 2px solid #e0a83c; border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; }
+  .duebar .dt { font-size: 18.5px; font-weight: 900; line-height: 1.45; }
+  .duebar .ds { font-size: 15.5px; font-weight: 700; color: #7a5410; margin: 3px 0 10px; }
+  select.mini { width: auto; min-height: 48px; padding: 6px 10px; font-size: 17px; }
+  /* 請求書（紙の形のプレビュー） */
+  #paperView {
+    position: fixed; top: 0; right: 0; bottom: 0; left: 0;
+    background: rgba(20, 35, 28, .55); z-index: 60; display: none; overflow-y: auto;
+  }
+  #paperView.on { display: block; }
+  .paperBar { max-width: 820px; margin: 14px auto 0; padding: 0 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .paper {
+    width: 780px; max-width: 94%; margin: 12px auto 44px; background: #fff; color: #14201a;
+    padding: 52px 56px 46px; box-shadow: 0 8px 30px rgba(0,0,0,.35);
+  }
+  .paper h1 { font-size: 29px; font-weight: 900; letter-spacing: 6px; text-align: center; margin-bottom: 24px; }
+  .paper .p-head { display: flex; gap: 24px; align-items: flex-start; }
+  .paper .p-to { flex: 1; font-size: 21px; font-weight: 900; border-bottom: 2px solid #14201a; padding-bottom: 7px; line-height: 1.4; }
+  .paper .p-side { flex: 0 0 auto; font-size: 14.5px; line-height: 1.65; }
+  .paper .p-side .fn { font-size: 17px; font-weight: 900; }
+  .paper .p-period { margin-top: 18px; font-size: 16px; font-weight: 700; }
+  .paper table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+  .paper th, .paper td { border: 1px solid #9db3a6; padding: 8px 10px; font-size: 15.5px; text-align: left; }
+  .paper th { background: #eef4f0; font-size: 14px; }
+  .paper td.num, .paper th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .paper .p-total {
+    display: flex; justify-content: flex-end; gap: 30px; align-items: baseline;
+    margin-top: 16px; padding-top: 11px; border-top: 3px double #14201a;
+    font-size: 21px; font-weight: 900;
+  }
+  .paper .p-total .cnt { font-size: 16px; }
+  .paper .p-note { margin-top: 20px; font-size: 13.5px; color: #44564d; line-height: 1.65; }
+  .paper .p-stamp {
+    display: inline-block; margin-left: 12px; padding: 2px 10px;
+    border: 2px solid #a33b3b; border-radius: 8px; color: #a33b3b;
+    font-size: 15px; font-weight: 900; vertical-align: 4px; letter-spacing: 2px;
+  }
+  #printArea { display: none; }
+  @media print {
+    body { position: static; overflow: visible; }
+    body > #app, #sheet, #shade, #paperView { display: none !important; }
+    #printArea { display: block; }
+    #printArea .paper { box-shadow: none; margin: 0; width: auto; max-width: none; padding: 8mm 6mm; }
+  }
 </style>
 </head>
 <body>
@@ -232,7 +295,7 @@
     <button data-tab="cal">カレンダー</button>
     <button data-tab="patients">患者さん</button>
     <button data-tab="contractors">協力業者さん</button>
-    <button data-tab="money">お金</button>
+    <button data-tab="money">お金<span class="tabadge" id="moneyBadge" style="display:none;"></span></button>
   </nav>
   <main>
     <section class="view on" id="view-home"></section>
@@ -250,9 +313,11 @@
   </div>
   <div class="sh-body" id="sheetBody"></div>
 </aside>
-<script src="dummy-data.js?v=20261130h"></script>
-<script src="dummy-data-rich.js?v=20261130h"></script>
-<script src="store.js?v=20261130h"></script>
+<div id="paperView"></div>
+<div id="printArea"></div>
+<script src="dummy-data.js?v=20261130i"></script>
+<script src="dummy-data-rich.js?v=20261130i"></script>
+<script src="store.js?v=20261130i"></script>
 <script>
 'use strict';
 var S = CT.state;
@@ -290,6 +355,12 @@ function render() {
   else if (curTab === 'patients') renderPatients();
   else if (curTab === 'contractors') renderContractors();
   else if (curTab === 'money') renderMoney();
+  var bd = $('moneyBadge');
+  if (bd) {
+    var dues = dueBillTos();
+    bd.style.display = dues.length ? '' : 'none';
+    bd.textContent = dues.length ? String(dues.length) : '';
+  }
 }
 
 /* ---------- シート ---------- */
@@ -329,6 +400,11 @@ function renderHome() {
   var unreq = sortedRes(S.reservations.filter(function (r) { return r.stage === 'unrequested' && upcoming(r); }));
   var waiting = sortedRes(S.reservations.filter(function (r) { return r.stage === 'waiting' && upcoming(r); }));
   var h = '<div class="scroll">';
+  dueBillTos().forEach(function (d) {
+    h += '<div class="duebar"><div class="dt">今日は「' + esc(d.bt.name) + '」への請求の日です</div>' +
+      '<div class="ds">' + CT.fmtMonth(d.label) + 'の分で、まだ請求していない仕事が ' + d.jobs.length + '件 ' + CT.fmtMoney(sumOf(d.jobs)) + ' あります。</div>' +
+      '<button class="btn main" data-duebill="' + esc(d.bt.id) + '">請求書を作る</button></div>';
+  });
   h += '<div class="sumrow">' +
     '<div class="sumbox"><div class="n">' + todays.length + '</div><div class="t">今日の仕事</div></div>' +
     '<div class="sumbox' + (unreq.length ? ' alert' : '') + '"><div class="n">' + unreq.length + '</div><div class="t">まだ依頼していません</div></div>' +
@@ -353,6 +429,14 @@ function renderHome() {
   h += '</div>';
   $('view-home').innerHTML = h;
   bindResCards($('view-home'));
+  var dueBtns = $('view-home').querySelectorAll('[data-duebill]');
+  for (var di = 0; di < dueBtns.length; di++) dueBtns[di].addEventListener('click', function () {
+    var bt = CT.billTo(this.getAttribute('data-duebill')); if (!bt) return;
+    var label = latestClosedLabel(billToClose(bt));
+    moneyMonth = label; moneyOpenBill = true;
+    pendingInvoice = { group: bt.name, month: label };
+    if (curTab === 'money') renderMoney(); else goTab('money');
+  });
   $('seedRich').addEventListener('click', function () { CT.reseed('rich'); location.href = 'index.html?data=rich'; });
   $('seedLight').addEventListener('click', function () { CT.reseed('light'); location.href = 'index.html?data=light'; });
 }
@@ -475,6 +559,21 @@ function openResDetail(id) {
   h += '<div class="kv"><div class="k">金額</div><div class="v">' + CT.fmtMoney(r.amount) + '</div></div>';
   h += '<div class="kv"><div class="k">お金の別</div><div class="v">' + CT.PAYPATTERN[r.payPattern] +
     (r.payPattern === 'bill' ? '（請求先：' + esc(CT.billToName(r)) + '）' : '') + '</div></div>';
+  if (r.payPattern !== 'collect') {
+    var btOf = r.billToId ? CT.billTo(r.billToId) : null;
+    var hasOvr = r.closeDayOverride !== undefined && r.closeDayOverride !== null;
+    h += '<div class="kv"><div class="k">請求の締め日</div><div class="v">' + closeText(closeDayOfRes(r)) + '締め' +
+      '<div class="note" style="font-size:14px;">' + (hasOvr ? 'この仕事だけ、請求先の決め方と変えています。' : '請求先の決め方（' + closeText(billToClose(btOf)) + '締め）と同じです。') + '</div></div></div>';
+    h += '<div class="optrow" id="cdOpts" style="margin:4px 0 6px;">' +
+      '<button class="opt' + (hasOvr ? '' : ' on') + '" data-cd="">請求先の決め方どおり</button>' +
+      CLOSE_OPTS.map(function (o) {
+        return '<button class="opt' + (hasOvr && String(r.closeDayOverride) === String(o.v) ? ' on' : '') + '" data-cd="' + o.v + '">' + o.t + '締め</button>';
+      }).join('') + '</div>';
+    if (r.stage === 'done') {
+      var biv = billedSet()[r.id];
+      h += '<div class="kv"><div class="k">請求の状態</div><div class="v">' + (biv ? '請求済み（' + CT.fmtMonth(biv.month) + 'の請求書に入っています）' : 'まだ請求していません') + '</div></div>';
+    }
+  }
   h += '<div class="kv"><div class="k">行く人</div><div class="v">' + (c ? esc(c.name) : 'まだ決まっていません') + '</div></div>';
   if (r.handoverNote) h += '<div class="kv"><div class="k">申し送り</div><div class="v">' + esc(r.handoverNote) + '</div></div>';
 
@@ -508,6 +607,15 @@ function openResDetail(id) {
   }
   openSheet('予約の内容', h);
   $('sheetBody').classList.add('detail');
+  var cdBtns = $('sheetBody').querySelectorAll('#cdOpts [data-cd]');
+  for (var ci = 0; ci < cdBtns.length; ci++) cdBtns[ci].addEventListener('click', function () {
+    var v = this.getAttribute('data-cd');
+    if (v === '') { delete r.closeDayOverride; }
+    else { r.closeDayOverride = (v === 'end') ? 'end' : +v; }
+    CT.logHistory(r, '請求の締め日を ' + closeText(closeDayOfRes(r)) + '締め にしました');
+    CT.save();
+    openResDetail(r.id);
+  });
   renderResAction(r);
   var rb = $('retAddBtn');
   if (rb) rb.addEventListener('click', function () {
@@ -1028,47 +1136,306 @@ function renderContractors() {
 
 /* ---------- お金 ---------- */
 var moneyMonth = CT.monthOf(CT.today());
+var moneyOpenBill = false;
+var moneyOpenPay = false;
+var pendingInvoice = null; /* 知らせから請求書へ進む時の引き継ぎ */
+
+function pad2(n) { return (n < 10 ? '0' : '') + n; }
+var CLOSE_OPTS = [
+  { v: 'end', t: '月末' }, { v: 1, t: '1日' }, { v: 5, t: '5日' }, { v: 10, t: '10日' },
+  { v: 15, t: '15日' }, { v: 20, t: '20日' }, { v: 25, t: '25日' }
+];
+function closeText(cd) { return (cd === 'end' || cd === undefined || cd === null) ? '月末' : cd + '日'; }
+function billToClose(bt) { return (bt && bt.closeDay !== undefined && bt.closeDay !== null) ? bt.closeDay : 'end'; }
+function closeDayOfRes(r) {
+  if (r.closeDayOverride !== undefined && r.closeDayOverride !== null) return r.closeDayOverride;
+  return billToClose(r.billToId ? CT.billTo(r.billToId) : null);
+}
+function closeDateStr(monthLabel, cd) {
+  var p = monthLabel.split('-'); var y = +p[0], m = +p[1];
+  var last = new Date(y, m, 0).getDate();
+  var d = (cd === 'end') ? last : Math.min(+cd, last);
+  return y + '-' + pad2(m) + '-' + pad2(d);
+}
+function periodRange(monthLabel, cd) {
+  return { from: CT.addDays(closeDateStr(CT.addMonths(monthLabel, -1), cd), 1), to: closeDateStr(monthLabel, cd) };
+}
+function periodLabelFor(dateStr, cd) {
+  var m = CT.monthOf(dateStr);
+  return dateStr <= closeDateStr(m, cd) ? m : CT.addMonths(m, 1);
+}
+function latestClosedLabel(cd) {
+  var t = CT.today(); var m = CT.monthOf(t);
+  return t >= closeDateStr(m, cd) ? m : CT.addMonths(m, -1);
+}
+function isDayOf(dstr, cd) {
+  var d = CT.parse(dstr);
+  if (cd === 'end') return d.getDate() === new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  return d.getDate() === +cd;
+}
+function sumOf(list) { return list.reduce(function (a, r) { return a + (r.amount || 0); }, 0); }
+function invList() { return S.invoices || []; }
+function payList() { return S.payouts || []; }
+function billedSet() {
+  var s = {};
+  invList().forEach(function (iv) { iv.items.forEach(function (id) { s[id] = iv; }); });
+  return s;
+}
+function paidSet() {
+  var s = {};
+  payList().forEach(function (po) { po.items.forEach(function (id) { s[id] = po; }); });
+  return s;
+}
+function billGroups(monthLabel) {
+  var names = [];
+  S.reservations.forEach(function (r) {
+    if (r.stage !== 'done' || r.payPattern === 'collect') return;
+    if (periodLabelFor(r.date, closeDayOfRes(r)) !== monthLabel) return;
+    var n = CT.billToName(r);
+    if (names.indexOf(n) < 0) names.push(n);
+  });
+  return names;
+}
+function groupCloseCd(groupName) {
+  var i, bt = null;
+  for (i = 0; i < S.billTos.length; i++) if (S.billTos[i].name === groupName) bt = S.billTos[i];
+  if (bt) return billToClose(bt);
+  for (i = 0; i < S.reservations.length; i++) {
+    var r = S.reservations[i];
+    if (r.stage === 'done' && r.payPattern !== 'collect' && CT.billToName(r) === groupName) return closeDayOfRes(r);
+  }
+  return 'end';
+}
+function unbilledJobs(groupName, monthLabel, bs) {
+  return sortedRes(S.reservations.filter(function (r) {
+    return r.stage === 'done' && r.payPattern !== 'collect' && CT.billToName(r) === groupName &&
+      periodLabelFor(r.date, closeDayOfRes(r)) === monthLabel && !bs[r.id];
+  }));
+}
+function unpaidJobs(cid, monthLabel, ps) {
+  return sortedRes(S.reservations.filter(function (r) {
+    return r.stage === 'done' && r.contractorId === cid && CT.monthOf(r.date) === monthLabel && !ps[r.id];
+  }));
+}
+/* 請求日が今日で、締め日を過ぎた分に、まだ請求していない仕事が残っている請求先 */
+function dueBillTos() {
+  var t = CT.today(); var out = []; var bs = billedSet();
+  S.billTos.forEach(function (bt) {
+    if (bt.billDay === undefined || bt.billDay === null || bt.billDay === '') return;
+    if (!isDayOf(t, bt.billDay)) return;
+    var label = latestClosedLabel(billToClose(bt));
+    var jobs = unbilledJobs(bt.name, label, bs);
+    if (jobs.length) out.push({ bt: bt, label: label, jobs: jobs });
+  });
+  return out;
+}
+function invoiceFrom() {
+  var d = { name: 'あおば介護タクシー', address: '広島市中区本川町2丁目1番1号', phone: '082-555-0134' };
+  var f = (S.settings && S.settings.invoiceFrom) || {};
+  return { name: f.name || d.name, address: f.address || d.address, phone: f.phone || d.phone };
+}
+function dayOptsHtml(cur, allowNone) {
+  var h = allowNone ? '<option value=""' + (cur === '' || cur === undefined || cur === null ? ' selected' : '') + '>決めない</option>' : '';
+  CLOSE_OPTS.forEach(function (o) {
+    h += '<option value="' + o.v + '"' + (String(cur) === String(o.v) ? ' selected' : '') + '>' + o.t + '</option>';
+  });
+  return h;
+}
+function dueBoxHtml(kind, label, jobs) {
+  if (!jobs.length) {
+    return '<button class="bigdue quiet" id="dueBox-' + kind + '"><div class="t">' + label + '</div>' +
+      '<div class="n">' + label + '物はありません</div></button>';
+  }
+  return '<button class="bigdue alert" id="dueBox-' + kind + '"><div class="t">' + label + '</div>' +
+    '<div class="n">' + jobs.length + '件　' + CT.fmtMoney(sumOf(jobs)) + '</div>' +
+    '<div class="hint">押すと内訳が出ます</div></button>';
+}
+
+/* ---------- 請求書（紙の形のプレビュー） ---------- */
+function paperHtml(groupName, monthLabel, rg, jobs, total, finalized, iv) {
+  var from = invoiceFrom();
+  var isBt = false;
+  S.billTos.forEach(function (bt) { if (bt.name === groupName) isBt = true; });
+  var rows = jobs.map(function (r) {
+    var p = CT.patient(r.patientId);
+    return '<tr><td style="white-space:nowrap;">' + CT.fmtDate(r.date) + '</td><td>' + esc(p ? p.name : '') + 'さん</td><td>' + esc(r.jobType) + '</td><td class="num">' + CT.fmtMoney(r.amount) + '</td></tr>';
+  }).join('');
+  var h = '<h1>請求書' + (finalized ? '<span class="p-stamp">請求済み</span>' : '') + '</h1>';
+  h += '<div class="p-head"><div class="p-to">' + esc(groupName) + (isBt ? ' 様' : '') + '</div>' +
+    '<div class="p-side">発行日：' + CT.fmtDate(finalized && iv ? iv.createdAt : CT.today()) + '<br>' +
+    '<span class="fn">' + esc(from.name) + '</span><br>' + esc(from.address) + '<br>電話 ' + esc(from.phone) + '</div></div>';
+  h += '<div class="p-period">対象の期間：' + CT.fmtDate(rg.from) + '〜' + CT.fmtDate(rg.to) + '（' + CT.fmtMonth(monthLabel) + 'の分）</div>';
+  h += '<table><tr><th>日付</th><th>患者さん</th><th>内容</th><th class="num">金額</th></tr>' + rows + '</table>';
+  h += '<div class="p-total"><span class="cnt">件数 ' + jobs.length + '件</span><span>合計 ' + CT.fmtMoney(total) + '</span></div>';
+  h += '<div class="p-note">この請求書は、上の期間に終わった仕事の分です。仕事の場所で受け取った分は入っていません。</div>';
+  return h;
+}
+function openInvoicePreview(groupName, monthLabel, invoiceId) {
+  var iv = null;
+  invList().forEach(function (x) { if (x.id === invoiceId) iv = x; });
+  var jobs, total, rg;
+  if (iv) {
+    jobs = sortedRes(iv.items.map(function (id) { return CT.reservation(id); }).filter(function (r) { return !!r; }));
+    total = iv.total; rg = { from: iv.from, to: iv.to };
+  } else {
+    rg = periodRange(monthLabel, groupCloseCd(groupName));
+    jobs = unbilledJobs(groupName, monthLabel, billedSet());
+    total = sumOf(jobs);
+  }
+  var paper = paperHtml(groupName, monthLabel, rg, jobs, total, !!iv, iv);
+  var h = '<div class="paperBar">' +
+    '<button class="btn main" id="pvPrint">印刷する</button>' +
+    (iv ? '<button class="btn danger" id="pvUndo">請求済みを取り消す</button>' : '<button class="btn main" id="pvFinish">この内容で請求を終える</button>') +
+    '<button class="btn" id="pvClose">閉じる</button></div>' +
+    '<div class="paper">' + paper + '</div>';
+  $('paperView').innerHTML = h;
+  $('paperView').classList.add('on');
+  $('paperView').scrollTop = 0;
+  $('printArea').innerHTML = '<div class="paper">' + paper + '</div>';
+  $('pvClose').addEventListener('click', closeInvoicePreview);
+  $('pvPrint').addEventListener('click', function () { window.print(); });
+  var fin = $('pvFinish');
+  if (fin) fin.addEventListener('click', function () {
+    if (!jobs.length) { closeInvoicePreview(); return; }
+    S.invoices = invList();
+    S.invoices.push({
+      id: CT.newId('iv'), billToName: groupName, month: monthLabel,
+      from: rg.from, to: rg.to,
+      items: jobs.map(function (r) { return r.id; }),
+      total: total, createdAt: CT.today()
+    });
+    CT.save();
+    closeInvoicePreview();
+    moneyOpenBill = true;
+    if (curTab === 'money') renderMoney(); else render();
+  });
+  var un = $('pvUndo');
+  if (un) un.addEventListener('click', function () {
+    if (this.getAttribute('data-confirm')) {
+      S.invoices = invList().filter(function (x) { return x.id !== iv.id; });
+      CT.save();
+      closeInvoicePreview();
+      moneyOpenBill = true;
+      if (curTab === 'money') renderMoney(); else render();
+    } else { this.setAttribute('data-confirm', '1'); this.textContent = '本当に取り消しますか（もう一度押すと取り消し）'; }
+  });
+}
+function closeInvoicePreview() {
+  $('paperView').classList.remove('on');
+  $('paperView').innerHTML = '';
+  $('printArea').innerHTML = '';
+}
+
 function renderMoney() {
-  var done = S.reservations.filter(function (r) { return r.stage === 'done' && CT.monthOf(r.date) === moneyMonth; });
+  var bs = billedSet(); var ps = paidSet();
+  var monthJobs = S.reservations.filter(function (r) { return r.stage === 'done' && CT.monthOf(r.date) === moneyMonth; });
+  var groups = billGroups(moneyMonth);
+  var unbAll = [];
+  groups.forEach(function (g) { unbAll = unbAll.concat(unbilledJobs(g, moneyMonth, bs)); });
+  var unpAll = [];
+  S.contractors.forEach(function (c) { unpAll = unpAll.concat(unpaidJobs(c.id, moneyMonth, ps)); });
+
   var h = '<div class="scroll">';
+  dueBillTos().forEach(function (d) {
+    h += '<div class="duebar"><div class="dt">今日は「' + esc(d.bt.name) + '」への請求の日です</div>' +
+      '<div class="ds">' + CT.fmtMonth(d.label) + 'の分で、まだ請求していない仕事が ' + d.jobs.length + '件 ' + CT.fmtMoney(sumOf(d.jobs)) + ' あります。</div>' +
+      '<button class="btn main" data-duebill="' + esc(d.bt.id) + '">請求書を作る</button></div>';
+  });
   h += '<div class="row" style="margin-bottom:14px;"><button class="btn" id="mmPrev">← 前の月</button>' +
     '<span class="grow" style="text-align:center;font-size:21px;font-weight:900;">' + CT.fmtMonth(moneyMonth) + '</span>' +
     '<button class="btn" id="mmNext">次の月 →</button></div>';
-  /* 請求の集計 */
-  var groups = {};
-  var collect = { count: 0, sum: 0 };
-  done.forEach(function (r) {
-    if (r.payPattern === 'collect') { collect.count++; collect.sum += r.amount || 0; return; }
-    var name = CT.billToName(r);
-    if (!groups[name]) groups[name] = { count: 0, sum: 0 };
-    groups[name].count++; groups[name].sum += r.amount || 0;
-  });
-  var gnames = Object.keys(groups);
-  h += '<h2 class="sec">請求の集計（終わった仕事）</h2>';
-  if (gnames.length) {
-    h += '<table class="money"><tr><th>請求先</th><th class="num">件数</th><th class="num">合計</th></tr>' +
-      gnames.map(function (n) { return '<tr><td>' + esc(n) + '</td><td class="num">' + groups[n].count + '件</td><td class="num">' + CT.fmtMoney(groups[n].sum) + '</td></tr>'; }).join('') + '</table>';
-  } else h += '<div class="empty">この月に、後で請求する仕事はありません。</div>';
-  h += '<div class="note" style="margin-top:8px;font-size:15.5px;color:#33503f;font-weight:700;">現地で集めた分：' + collect.count + '件　' + CT.fmtMoney(collect.sum) + '</div>';
-  /* 業者さんへの支払い */
-  h += '<h2 class="sec">協力業者さんへの支払い（終わった仕事）</h2>';
-  var payRows = [];
-  var ids = ['self'].concat(S.contractors.map(function (c) { return c.id; }));
-  ids.forEach(function (cid) {
-    var rows = done.filter(function (r) { return r.contractorId === cid; });
-    if (!rows.length) return;
-    var sum = rows.reduce(function (a, r) { return a + (r.amount || 0); }, 0);
-    payRows.push({ name: CT.contractor(cid).name, count: rows.length, sum: sum });
-  });
-  if (payRows.length) {
-    h += '<table class="money"><tr><th>相手</th><th class="num">件数</th><th class="num">金額</th></tr>' +
-      payRows.map(function (x) { return '<tr><td>' + esc(x.name) + '</td><td class="num">' + x.count + '件</td><td class="num">' + CT.fmtMoney(x.sum) + '</td></tr>'; }).join('') + '</table>';
-  } else h += '<div class="empty">この月に、支払いの対象になる仕事はありません。</div>';
+  h += dueBoxHtml('bill', 'まだ請求していない', unbAll);
+  h += dueBoxHtml('pay', 'まだ払っていない', unpAll);
+  h += '<div style="font-size:16.5px;font-weight:800;color:#33503f;margin:2px 0 6px;">今月の仕事　全' + monthJobs.length + '件　' + CT.fmtMoney(sumOf(monthJobs)) + '</div>';
+
+  /* 請求の内訳 */
+  if (moneyOpenBill) {
+    h += '<h2 class="sec">請求の内訳</h2>';
+    var collect = monthJobs.filter(function (r) { return r.payPattern === 'collect'; });
+    groups.forEach(function (g) {
+      var cd = groupCloseCd(g);
+      var rg = periodRange(moneyMonth, cd);
+      var unb = unbilledJobs(g, moneyMonth, bs);
+      var ivs = invList().filter(function (iv) { return iv.billToName === g && iv.month === moneyMonth; });
+      h += '<div class="card" style="cursor:default;">' +
+        '<div style="font-size:20px;font-weight:900;">' + esc(g) + '</div>' +
+        '<div class="note" style="font-size:14.5px;margin:2px 0 8px;">対象：' + CT.fmtDate(rg.from) + '〜' + CT.fmtDate(rg.to) + '（' + closeText(cd) + '締め）</div>';
+      if (unb.length) {
+        h += '<div class="row"><div class="grow" style="font-size:18px;font-weight:900;color:#a35b00;">まだ請求していない　' + unb.length + '件　' + CT.fmtMoney(sumOf(unb)) + '</div>' +
+          '<button class="btn main" data-invoice="' + esc(g) + '">請求書を作る</button></div>';
+      } else {
+        h += '<div style="font-size:16.5px;font-weight:700;color:#5c6f66;">まだ請求していない仕事はありません。</div>';
+      }
+      ivs.forEach(function (iv) {
+        h += '<div class="row" style="margin-top:8px;"><div class="grow" style="font-size:16.5px;font-weight:700;">請求済み　' + iv.items.length + '件　' + CT.fmtMoney(iv.total) + '</div>' +
+          '<button class="btn" data-invview="' + iv.id + '">請求書を見る</button>' +
+          '<button class="btn danger" data-invundo="' + iv.id + '">取り消す</button></div>';
+      });
+      h += '</div>';
+    });
+    if (collect.length) {
+      h += '<div class="card" style="cursor:default;"><div style="font-size:18px;font-weight:900;">現地で集めた分</div>' +
+        '<div style="font-size:16.5px;font-weight:700;margin-top:3px;">' + collect.length + '件　' + CT.fmtMoney(sumOf(collect)) + '</div>' +
+        '<div class="note" style="margin-top:3px;">仕事の場所で受け取った分です。請求書には入りません。</div></div>';
+    }
+    if (!groups.length && !collect.length) h += '<div class="empty">この月に、終わった仕事はありません。</div>';
+  }
+
+  /* 支払いの内訳 */
+  if (moneyOpenPay) {
+    h += '<h2 class="sec">協力業者さんへの支払いの内訳</h2>';
+    var anyPay = false;
+    S.contractors.forEach(function (c) {
+      var rows = monthJobs.filter(function (r) { return r.contractorId === c.id; });
+      if (!rows.length) return;
+      anyPay = true;
+      var unp = unpaidJobs(c.id, moneyMonth, ps);
+      var pos = payList().filter(function (po) { return po.contractorId === c.id && po.month === moneyMonth; });
+      h += '<div class="card" style="cursor:default;"><div style="font-size:20px;font-weight:900;">' + esc(c.name) + '</div>';
+      if (unp.length) {
+        h += '<div class="row" style="margin-top:6px;"><div class="grow" style="font-size:18px;font-weight:900;color:#a35b00;">まだ払っていない　' + unp.length + '件　' + CT.fmtMoney(sumOf(unp)) + '</div>' +
+          '<button class="btn main" data-paydone="' + c.id + '">支払い済みにする</button></div>';
+      } else {
+        h += '<div style="font-size:16.5px;font-weight:700;color:#5c6f66;margin-top:4px;">まだ払っていない仕事はありません。</div>';
+      }
+      pos.forEach(function (po) {
+        h += '<div class="row" style="margin-top:8px;"><div class="grow" style="font-size:16.5px;font-weight:700;">支払い済み　' + po.items.length + '件　' + CT.fmtMoney(po.total) + '</div>' +
+          '<button class="btn danger" data-payundo="' + po.id + '">取り消す</button></div>';
+      });
+      h += '</div>';
+    });
+    var selfRows = monthJobs.filter(function (r) { return r.contractorId === 'self'; });
+    if (selfRows.length) {
+      anyPay = true;
+      h += '<div class="card" style="cursor:default;"><div style="font-size:18px;font-weight:900;">自社で行った仕事</div>' +
+        '<div style="font-size:16.5px;font-weight:700;margin-top:3px;">' + selfRows.length + '件　' + CT.fmtMoney(sumOf(selfRows)) + '</div></div>';
+    }
+    if (!anyPay) h += '<div class="empty">この月に、支払いの対象になる仕事はありません。</div>';
+  }
+
+  /* 設定 */
   h += '<h2 class="sec">元請けの名前</h2>' +
     '<div class="card" style="cursor:default;">' +
     '<div class="note" style="margin-bottom:6px;">協力業者さんの画面に、「○○さんからの仕事」と出ます。</div>' +
     '<label class="fl">名前や屋号</label><input type="text" id="setPrimeName" value="' + esc(S.settings.primeName || '') + '" placeholder="例：あおば介護タクシー">' +
     '<div style="margin-top:12px;"><button class="btn main" id="setPrimeGo">この名前にする</button></div></div>';
+  h += '<h2 class="sec">請求先ごとの決め方</h2>' +
+    '<div class="card" style="cursor:default;">' +
+    '<div class="note" style="margin-bottom:6px;">請求先ごとに、締め日（区切る日）と請求日（請求する日）を決められます。締め日を決めない所は、月末締めになります。請求日が来ると、開いた時に知らせが出ます。</div>';
+  S.billTos.forEach(function (bt) {
+    h += '<div class="kv"><div class="k">' + esc(bt.name) + '</div><div class="v">' +
+      '締め日 <select class="mini" id="cd-' + bt.id + '">' + dayOptsHtml(billToClose(bt), false) + '</select>　' +
+      '請求日 <select class="mini" id="bd-' + bt.id + '">' + dayOptsHtml((bt.billDay === undefined || bt.billDay === null) ? '' : bt.billDay, true) + '</select></div></div>';
+  });
+  h += '<div style="margin-top:12px;"><button class="btn main" id="setBtGo">この決め方にする</button></div></div>';
+  var ivf = invoiceFrom();
+  h += '<h2 class="sec">請求書のひな形</h2>' +
+    '<div class="card" style="cursor:default;">' +
+    '<div class="note" style="margin-bottom:6px;">請求書に出る、出す側の名前と住所と電話番号です。</div>' +
+    '<label class="fl">名前や屋号</label><input type="text" id="setIvName" value="' + esc(ivf.name) + '">' +
+    '<label class="fl">住所</label><input type="text" id="setIvAddr" value="' + esc(ivf.address) + '">' +
+    '<label class="fl">電話番号</label><input type="text" id="setIvPhone" value="' + esc(ivf.phone) + '">' +
+    '<div style="margin-top:12px;"><button class="btn main" id="setIvGo">この内容にする</button></div></div>';
   h += '<h2 class="sec">支払い日の決め方</h2>' +
     '<div class="card" style="cursor:default;">' +
     '<div class="kv"><div class="k">今の決め方</div><div class="v">締め日：' + esc(S.settings.closeDay) + '／支払い日：' + esc(S.settings.payDay) + '</div></div>' +
@@ -1079,6 +1446,55 @@ function renderMoney() {
   $('view-money').innerHTML = h;
   $('mmPrev').addEventListener('click', function () { moneyMonth = CT.addMonths(moneyMonth, -1); renderMoney(); });
   $('mmNext').addEventListener('click', function () { moneyMonth = CT.addMonths(moneyMonth, 1); renderMoney(); });
+  $('dueBox-bill').addEventListener('click', function () { moneyOpenBill = !moneyOpenBill; renderMoney(); });
+  $('dueBox-pay').addEventListener('click', function () { moneyOpenPay = !moneyOpenPay; renderMoney(); });
+  var dueBtns = $('view-money').querySelectorAll('[data-duebill]');
+  for (var di = 0; di < dueBtns.length; di++) dueBtns[di].addEventListener('click', function () {
+    var bt = CT.billTo(this.getAttribute('data-duebill')); if (!bt) return;
+    var label = latestClosedLabel(billToClose(bt));
+    moneyMonth = label; moneyOpenBill = true;
+    renderMoney();
+    openInvoicePreview(bt.name, label, null);
+  });
+  var invBtns = $('view-money').querySelectorAll('[data-invoice]');
+  for (var ii = 0; ii < invBtns.length; ii++) invBtns[ii].addEventListener('click', function () {
+    openInvoicePreview(this.getAttribute('data-invoice'), moneyMonth, null);
+  });
+  var viewBtns = $('view-money').querySelectorAll('[data-invview]');
+  for (var vi = 0; vi < viewBtns.length; vi++) viewBtns[vi].addEventListener('click', function () {
+    var iv = null; var id = this.getAttribute('data-invview');
+    invList().forEach(function (x) { if (x.id === id) iv = x; });
+    if (iv) openInvoicePreview(iv.billToName, iv.month, iv.id);
+  });
+  var undoBtns = $('view-money').querySelectorAll('[data-invundo]');
+  for (var ui = 0; ui < undoBtns.length; ui++) undoBtns[ui].addEventListener('click', function () {
+    if (this.getAttribute('data-confirm')) {
+      var id2 = this.getAttribute('data-invundo');
+      S.invoices = invList().filter(function (x) { return x.id !== id2; });
+      CT.save(); renderMoney();
+    } else { this.setAttribute('data-confirm', '1'); this.textContent = '本当に取り消しますか（もう一度押すと取り消し）'; }
+  });
+  var payBtns = $('view-money').querySelectorAll('[data-paydone]');
+  for (var pi = 0; pi < payBtns.length; pi++) payBtns[pi].addEventListener('click', function () {
+    var cid = this.getAttribute('data-paydone');
+    var jobs = unpaidJobs(cid, moneyMonth, paidSet());
+    if (!jobs.length) return;
+    S.payouts = payList();
+    S.payouts.push({
+      id: CT.newId('po'), contractorId: cid, month: moneyMonth,
+      items: jobs.map(function (r) { return r.id; }),
+      total: sumOf(jobs), createdAt: CT.today()
+    });
+    CT.save(); renderMoney();
+  });
+  var punBtns = $('view-money').querySelectorAll('[data-payundo]');
+  for (var pu = 0; pu < punBtns.length; pu++) punBtns[pu].addEventListener('click', function () {
+    if (this.getAttribute('data-confirm')) {
+      var id3 = this.getAttribute('data-payundo');
+      S.payouts = payList().filter(function (x) { return x.id !== id3; });
+      CT.save(); renderMoney();
+    } else { this.setAttribute('data-confirm', '1'); this.textContent = '本当に取り消しますか（もう一度押すと取り消し）'; }
+  });
   $('setGo').addEventListener('click', function () {
     S.settings.closeDay = $('setClose').value.trim() || S.settings.closeDay;
     S.settings.payDay = $('setPay').value.trim() || S.settings.payDay;
@@ -1088,6 +1504,25 @@ function renderMoney() {
     S.settings.primeName = $('setPrimeName').value.trim();
     CT.save(); renderMoney();
   });
+  $('setBtGo').addEventListener('click', function () {
+    S.billTos.forEach(function (bt) {
+      var cdv = $('cd-' + bt.id).value;
+      bt.closeDay = (cdv === 'end') ? 'end' : +cdv;
+      var bdv = $('bd-' + bt.id).value;
+      if (bdv === '') { delete bt.billDay; } else { bt.billDay = (bdv === 'end') ? 'end' : +bdv; }
+    });
+    CT.save(); renderMoney();
+  });
+  $('setIvGo').addEventListener('click', function () {
+    S.settings.invoiceFrom = {
+      name: $('setIvName').value.trim(), address: $('setIvAddr').value.trim(), phone: $('setIvPhone').value.trim()
+    };
+    CT.save(); renderMoney();
+  });
+  if (pendingInvoice) {
+    var pin = pendingInvoice; pendingInvoice = null;
+    openInvoicePreview(pin.group, pin.month, null);
+  }
 }
 
 /* ---------- 始まり ---------- */
