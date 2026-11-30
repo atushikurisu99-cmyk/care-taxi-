@@ -107,7 +107,7 @@
   .calbar .seg button { min-height: 46px; padding: 4px 14px; border-radius: 10px; border: 2px solid #b9ccc2; background: #fff; font-size: 16px; font-weight: 800; cursor: pointer; }
   .calbar .seg button.on { background: #2e7d4f; color: #fff; border-color: #2e7d4f; }
   .calbody { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
-  /* カレンダー（月表示）：月ごとに進む・戻る。下に選んだ日の仕事を出す */
+  /* カレンダー（マス表示）：1ヶ月と2週間で共に使う。日を押すと、その日の仕事がシートで開く */
   .wgrid { flex: 1 1 auto; min-height: 0; min-width: 0; display: flex; flex-direction: column; padding: 8px 8px 0; }
   .whead { flex: 0 0 auto; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-bottom: 4px; }
   .whead span { text-align: center; font-size: 13.5px; font-weight: 800; color: #5c6f66; }
@@ -124,9 +124,6 @@
   .wcell .cnt { margin-left: auto; font-size: 12.5px; font-weight: 800; color: #5c6f66; white-space: nowrap; }
   .wcell .cnt .u { color: #c26a00; }
   .wcell .wmore { display: block; font-size: 11.5px; color: #5c6f66; font-weight: 700; margin-top: 2px; }
-  .daypanel { flex: 0 0 248px; min-height: 0; display: flex; padding: 8px 8px 8px; }
-  .daypanel .dcol { flex: 1 1 auto; min-width: 0; }
-  @media (max-height: 660px) { .daypanel { flex-basis: 196px; } }
   .mini {
     display: block; margin-top: 3px; padding: 2px 5px; border-radius: 6px;
     font-size: 12px; font-weight: 700; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -383,9 +380,9 @@
 <div id="paperView"></div>
 <div id="imgView"></div>
 <div id="printArea"></div>
-<script src="dummy-data.js?v=20261130s"></script>
-<script src="dummy-data-rich.js?v=20261130s"></script>
-<script src="store.js?v=20261130s"></script>
+<script src="dummy-data.js?v=20261130t"></script>
+<script src="dummy-data-rich.js?v=20261130t"></script>
+<script src="store.js?v=20261130t"></script>
 <script>
 'use strict';
 var S = CT.state;
@@ -523,11 +520,30 @@ function renderHome() {
   $('seedLight').addEventListener('click', function () { CT.reseed('light'); location.href = 'index.html?data=light'; });
 }
 
-/* ---------- カレンダー（月表示） ---------- */
-var calMonth = CT.monthOf(CT.today()); /* 表示している月（YYYY-MM）。今月から開く */
-var calSelDay = CT.today(); /* 選んでいる日（下に仕事を出す） */
-function calTitle() { return CT.fmtMonth(calMonth); }
+/* ---------- カレンダー（今日と明日／2週間／1ヶ月の3つの表示） ---------- */
+var calMonth = CT.monthOf(CT.today()); /* 1ヶ月表示で見ている月（YYYY-MM）。今月から開く */
+var calSelDay = CT.today(); /* 選んでいる日（マスの色と、シートで開く日のため） */
+var calView = null; /* この画面で切り替えた表示。null の間は、設定の「最初に出る表示」に従う */
+var calWeekStart = null; /* 2週間表示の、最初の週の月曜日 */
+var calDayTop = null; /* 今日と明日表示の、最初の日 */
 function weekStart(s) { var d = CT.parse(s); var n = (d.getDay() + 6) % 7; return CT.addDays(s, -n); }
+function effCalView() {
+  if (calView) return calView;
+  var v = (S.settings && S.settings.calView) || 'month';
+  return (v === 'days' || v === 'weeks') ? v : 'month';
+}
+function calTitle() {
+  var v = effCalView();
+  if (v === 'month') return CT.fmtMonth(calMonth);
+  if (v === 'weeks') return mdText(calWeekStart) + '〜' + mdText(CT.addDays(calWeekStart, 13));
+  return mdText(calDayTop) + '〜' + mdText(CT.addDays(calDayTop, 1));
+}
+function calNavLabels() {
+  var v = effCalView();
+  if (v === 'month') return { prev: '← 前の月', next: '次の月 →' };
+  if (v === 'weeks') return { prev: '← 前の2週間', next: '次の2週間 →' };
+  return { prev: '← 前の2日', next: '次の2日 →' };
+}
 /* その月のマス（前後の月の端の週も含め、週の切れ目で揃えた日付の並び） */
 function monthCells(monthLabel) {
   var cells = [];
@@ -537,71 +553,129 @@ function monthCells(monthLabel) {
   return cells;
 }
 function calMove(dir) {
-  calMonth = CT.addMonths(calMonth, dir);
-  if (CT.monthOf(calSelDay) !== calMonth) {
-    calSelDay = (calMonth === CT.monthOf(CT.today())) ? CT.today() : calMonth + '-01';
+  var v = effCalView();
+  if (v === 'month') {
+    calMonth = CT.addMonths(calMonth, dir);
+    if (CT.monthOf(calSelDay) !== calMonth) {
+      calSelDay = (calMonth === CT.monthOf(CT.today())) ? CT.today() : calMonth + '-01';
+    }
+  } else if (v === 'weeks') {
+    calWeekStart = CT.addDays(calWeekStart, dir * 14);
+  } else {
+    calDayTop = CT.addDays(calDayTop, dir * 2);
   }
   renderCal();
 }
+function calGoToday() {
+  var t = CT.today();
+  calMonth = CT.monthOf(t); calSelDay = t;
+  calWeekStart = weekStart(t); calDayTop = t;
+  renderCal();
+}
+/* 日付が変わった仕事を、どの表示でも見える場所へ寄せる */
+function calJumpTo(date) {
+  calMonth = CT.monthOf(date); calSelDay = date;
+  calWeekStart = weekStart(date); calDayTop = date;
+}
 function miniCard(r) {
   return '<span class="mini ' + r.stage + '" data-res="' + r.id + '">' + esc(r.time) + ' ' + esc((CT.patient(r.patientId) || {}).name || '') + '</span>';
+}
+function dcardHtml(r) {
+  var p = CT.patient(r.patientId);
+  var c = r.contractorId ? CT.contractor(r.contractorId) : null;
+  return '<div class="dcard ' + r.stage + '" data-res="' + r.id + '">' +
+    '<div class="row"><span class="t">' + esc(r.time) + '</span><span class="n nb">' + esc(p ? p.name : '') + 'さん</span><span class="grow"></span>' + chip(r.stage) + '</div>' +
+    '<div class="s">' + esc(r.jobType) + '　' + esc(r.fromPlace) + ' → ' + esc(r.toPlace) + (c ? '<br>行く人：' + esc(c.name) : '') + '</div></div>';
 }
 function dayCol(date, withYear) {
   var list = resByDate(date);
   var h = '<div class="dcol' + (date === CT.today() ? ' today' : '') + '">' +
     '<div class="dh"><span>' + CT.fmtDate(date) + '</span><button class="btn" data-add="' + date + '" style="min-height:40px;font-size:14px;padding:2px 10px;">＋予約</button></div><div class="db">';
   if (!list.length) h += '<div class="empty">仕事はありません。</div>';
-  h += list.map(function (r) {
-    var p = CT.patient(r.patientId);
-    var c = r.contractorId ? CT.contractor(r.contractorId) : null;
-    return '<div class="dcard ' + r.stage + '" data-res="' + r.id + '">' +
-      '<div class="row"><span class="t">' + esc(r.time) + '</span><span class="n nb">' + esc(p ? p.name : '') + 'さん</span><span class="grow"></span>' + chip(r.stage) + '</div>' +
-      '<div class="s">' + esc(r.jobType) + '　' + esc(r.fromPlace) + ' → ' + esc(r.toPlace) + (c ? '<br>行く人：' + esc(c.name) : '') + '</div></div>';
-  }).join('');
+  h += list.map(dcardHtml).join('');
   return h + '</div></div>';
 }
-function renderCal() {
+/* マス表示（1ヶ月・2週間で共に使う）。マスには件数と、収まる範囲で仕事（時刻と名前）を出す */
+function calGridHtml(cells, maxMini, isMonth) {
   var t = CT.today();
-  var h = '<div class="calbar">' +
-    '<button class="btn" id="calPrev" style="min-height:46px;">← 前の月</button>' +
-    '<div class="ttl">' + calTitle() + '</div>' +
-    '<button class="btn" id="calNext" style="min-height:46px;">次の月 →</button>' +
-    '<button class="btn" id="calToday" style="min-height:46px;">今日</button>' +
-    '</div>';
-  h += '<div class="calbody">';
-  var cells = monthCells(calMonth);
-  h += '<div class="wgrid"><div class="whead">' +
+  var h = '<div class="wgrid"><div class="whead">' +
     ['月', '火', '水', '木', '金', '土', '日'].map(function (w, i) {
       return '<span class="' + (i === 5 ? 'sat' : (i === 6 ? 'sun' : '')) + '">' + w + '</span>';
     }).join('') + '</div><div class="wbody" style="grid-template-rows: repeat(' + (cells.length / 7) + ', minmax(0, 1fr));">';
   cells.forEach(function (ds) {
     var dd = CT.parse(ds);
-    var inMonth = CT.monthOf(ds) === calMonth;
+    var inMonth = !isMonth || CT.monthOf(ds) === calMonth;
     var list = resByDate(ds);
     var unreqN = 0;
     list.forEach(function (r) { if (r.stage === 'unrequested') unreqN++; });
+    var shown = list.slice(0, maxMini);
     h += '<div class="wcell' + (ds === t ? ' today' : '') + (ds === calSelDay ? ' sel' : '') +
       (!inMonth ? ' out' : (ds < t ? ' past' : '')) + '" data-day="' + ds + '">' +
-      '<div class="wtop"><span class="dnum">' + (inMonth ? dd.getDate() : (dd.getMonth() + 1) + '/' + dd.getDate()) + '</span>' +
+      '<div class="wtop"><span class="dnum">' + (inMonth && isMonth ? dd.getDate() : (dd.getMonth() + 1) + '/' + dd.getDate()) + '</span>' +
       (list.length ? '<span class="cnt">' + list.length + '件' + (unreqN ? ' <span class="u">未依頼' + unreqN + '</span>' : '') + '</span>' : '') + '</div>' +
-      list.slice(0, 1).map(miniCard).join('') + '</div>';
+      shown.map(miniCard).join('') +
+      (list.length > shown.length ? '<span class="wmore">ほか' + (list.length - shown.length) + '件</span>' : '') + '</div>';
   });
-  h += '</div></div>';
-  h += '<div class="daypanel">' + dayCol(calSelDay) + '</div>';
+  return h + '</div></div>';
+}
+/* 日を押した時、その日の仕事をシートで開く */
+function openDaySheet(ds) {
+  calSelDay = ds;
+  var list = resByDate(ds);
+  var h = '<div class="row" style="margin-bottom:10px;"><span style="font-size:17px;font-weight:900;">' + list.length + '件の仕事</span><span class="grow"></span>' +
+    '<button class="btn" data-add="' + ds + '" style="min-height:44px;">＋予約</button></div>';
+  if (!list.length) h += '<div class="empty">仕事はありません。</div>';
+  h += list.map(dcardHtml).join('');
+  openSheet(CT.fmtDate(ds), h);
+  bindResCards($('sheetBody'));
+  var adds = $('sheetBody').querySelectorAll('[data-add]');
+  for (var n = 0; n < adds.length; n++) adds[n].addEventListener('click', function () { startRegistration(this.getAttribute('data-add')); });
+}
+function renderCal() {
+  if (!calWeekStart) calWeekStart = weekStart(CT.today());
+  if (!calDayTop) calDayTop = CT.today();
+  var v = effCalView();
+  var labels = calNavLabels();
+  var h = '<div class="calbar">' +
+    '<button class="btn" id="calPrev" style="min-height:46px;">' + labels.prev + '</button>' +
+    '<div class="ttl">' + calTitle() + '</div>' +
+    '<button class="btn" id="calNext" style="min-height:46px;">' + labels.next + '</button>' +
+    '<button class="btn" id="calToday" style="min-height:46px;">今日</button>' +
+    '<span class="grow"></span>' +
+    '<div class="seg">' +
+    '<button data-calview="days"' + (v === 'days' ? ' class="on"' : '') + '>今日と明日</button>' +
+    '<button data-calview="weeks"' + (v === 'weeks' ? ' class="on"' : '') + '>2週間</button>' +
+    '<button data-calview="month"' + (v === 'month' ? ' class="on"' : '') + '>1ヶ月</button>' +
+    '</div></div>';
+  h += '<div class="calbody">';
+  if (v === 'days') {
+    h += '<div class="dcols">' + dayCol(calDayTop) + dayCol(CT.addDays(calDayTop, 1)) + '</div>';
+  } else if (v === 'weeks') {
+    var wcells = [];
+    for (var i = 0; i < 14; i++) wcells.push(CT.addDays(calWeekStart, i));
+    h += calGridHtml(wcells, 8, false);
+  } else {
+    var mcells = monthCells(calMonth);
+    h += calGridHtml(mcells, mcells.length / 7 >= 6 ? 2 : 3, true);
+  }
   h += '</div>';
   $('view-cal').innerHTML = h;
   $('calPrev').addEventListener('click', function () { calMove(-1); });
   $('calNext').addEventListener('click', function () { calMove(1); });
-  $('calToday').addEventListener('click', function () {
-    calMonth = CT.monthOf(CT.today()); calSelDay = CT.today();
+  $('calToday').addEventListener('click', calGoToday);
+  var segs = $('view-cal').querySelectorAll('[data-calview]');
+  for (var s2 = 0; s2 < segs.length; s2++) segs[s2].addEventListener('click', function () {
+    calView = this.getAttribute('data-calview');
     renderCal();
   });
   bindResCards($('view-cal'));
   var cells = $('view-cal').querySelectorAll('[data-day]');
   for (var m2 = 0; m2 < cells.length; m2++) cells[m2].addEventListener('click', function (e) {
     if (e.target.getAttribute('data-res')) return;
-    calSelDay = this.getAttribute('data-day');
+    var ds = this.getAttribute('data-day');
+    calSelDay = ds;
     renderCal();
+    openDaySheet(ds);
   });
   var adds = $('view-cal').querySelectorAll('[data-add]');
   for (var n = 0; n < adds.length; n++) adds[n].addEventListener('click', function () { startRegistration(this.getAttribute('data-add')); });
@@ -789,7 +863,7 @@ function openResDetail(id) {
     if (!nd || !nt) return;
     r.date = nd; r.time = nt;
     CT.logHistory(r, '日時を ' + CT.fmtDate(nd) + ' ' + nt + ' に変えました');
-    CT.save(); calMonth = CT.monthOf(nd); calSelDay = nd; closeSheet(); render();
+    CT.save(); calJumpTo(nd); closeSheet(); render();
   });
 }
 function renderResAction(r) {
@@ -1046,7 +1120,7 @@ function renderReg() {
       history: [{ at: CT.today() + ' ' + '登録', text: '予約を入れました' }]
     };
     S.reservations.push(r); CT.save();
-    calMonth = CT.monthOf(r.date); calSelDay = r.date;
+    calJumpTo(r.date);
     closeSheet(); goTab('cal');
     openResDetail(r.id);
   });
@@ -1429,6 +1503,14 @@ function renderSettings() {
     '<label class="fl">締め日</label><input type="text" id="setClose" value="' + esc(S.settings.closeDay) + '">' +
     '<label class="fl">支払い日</label><input type="text" id="setPay" value="' + esc(S.settings.payDay) + '">' +
     '<div style="margin-top:12px;"><button class="btn main" id="setGo">この決め方にする</button></div></div>';
+  var calViewNow = (S.settings.calView === 'days' || S.settings.calView === 'weeks') ? S.settings.calView : 'month';
+  h += '<h2 class="sec">カレンダーの表示</h2>' +
+    '<div class="card" style="cursor:default;">' +
+    '<div class="note" style="margin-bottom:6px;">カレンダーを開いた時に、最初に出る表示です。</div>' +
+    [['days', '今日と明日'], ['weeks', '2週間'], ['month', '1ヶ月']].map(function (o) {
+      return '<label class="fl" style="font-size:17px;"><input type="radio" name="setCalView" value="' + o[0] + '"' + (calViewNow === o[0] ? ' checked' : '') + '> ' + o[1] + '</label>';
+    }).join('') +
+    '<div style="margin-top:12px;"><button class="btn main" id="setCalGo">この表示にする</button></div></div>';
   h += '</div>';
   $('view-settings').innerHTML = h;
   $('stBack').addEventListener('click', function () { goTab('menu'); });
@@ -1446,6 +1528,11 @@ function renderSettings() {
       name: $('setIvName').value.trim(), address: $('setIvAddr').value.trim(), phone: $('setIvPhone').value.trim()
     };
     CT.save(); renderSettings();
+  });
+  $('setCalGo').addEventListener('click', function () {
+    var sel = document.querySelector('input[name="setCalView"]:checked');
+    if (sel) { S.settings.calView = sel.value; calView = null; CT.save(); }
+    renderSettings();
   });
 }
 
