@@ -18,17 +18,19 @@
   }
   #app { display: flex; flex-direction: column; height: 100%; height: 100dvh; }
   header {
-    flex: 0 0 auto; display: flex; align-items: center; gap: 14px;
+    flex: 0 0 auto; display: flex; align-items: center;
     padding: 10px 16px; background: #ffffff; border-bottom: 2px solid #d7e2dc;
   }
+  header > * + * { margin-left: 14px; }
   header .date { font-size: 24px; font-weight: 800; }
   header .who { font-size: 14px; color: #5c6f66; font-weight: 700; }
   header .from { font-size: 16.5px; font-weight: 800; color: #33503f; margin-top: 2px; }
   header .spacer { flex: 1; }
   nav.tabs {
-    flex: 0 0 auto; display: flex; gap: 8px; padding: 8px 12px;
+    flex: 0 0 auto; display: flex; padding: 8px 12px;
     background: #f4f8f5; border-bottom: 2px solid #d7e2dc;
   }
+  nav.tabs > * + * { margin-left: 8px; }
   nav.tabs button {
     flex: 1; min-height: 54px; border: 2px solid #b9ccc2; background: #ffffff;
     border-radius: 12px; font-size: 18px; font-weight: 800; color: #33503f; cursor: pointer;
@@ -39,7 +41,7 @@
   .view.on { display: flex; }
   .scroll { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; padding: 12px 14px 20px; }
   .btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    display: inline-flex; align-items: center; justify-content: center;
     min-height: 54px; padding: 8px 18px; border-radius: 12px; border: 2px solid #b9ccc2;
     background: #ffffff; font-size: 18px; font-weight: 800; color: #33503f; cursor: pointer;
   }
@@ -47,7 +49,10 @@
   .btn.warn { background: #fff4e0; border-color: #e0a83c; color: #7a5410; }
   .btn.danger { background: #ffffff; border-color: #d98a8a; color: #a33b3b; }
   .btn.big { min-height: 66px; font-size: 21px; width: 100%; }
-  .row { display: flex; gap: 10px; align-items: center; }
+  .btn:disabled { opacity: .45; }
+  .row { display: flex; align-items: center; }
+  .row > * + * { margin-left: 10px; }
+  .btn > * + * { margin-left: 6px; }
   .grow { flex: 1; }
   h2.sec { font-size: 19px; font-weight: 900; margin: 16px 0 8px; }
   h2.sec:first-child { margin-top: 0; }
@@ -55,7 +60,8 @@
     background: #fff; border: 2px solid #d7e2dc; border-radius: 14px;
     padding: 12px 14px; margin-bottom: 10px; cursor: pointer;
   }
-  .card .top { display: flex; align-items: baseline; gap: 10px; }
+  .card .top { display: flex; align-items: baseline; }
+  .card .top > * + * { margin-left: 10px; }
   .card .time { font-size: 21px; font-weight: 900; }
   .card .name { font-size: 19px; font-weight: 800; }
   .card .sub { font-size: 15px; color: #5c6f66; margin-top: 3px; line-height: 1.45; }
@@ -74,7 +80,8 @@
   }
   .pick .n { font-size: 20px; font-weight: 800; }
   .pick .s { font-size: 14.5px; color: #5c6f66; margin-top: 2px; }
-  .kv { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px solid #e3ebe6; }
+  .kv { display: flex; padding: 7px 0; border-bottom: 1px solid #e3ebe6; }
+  .kv > * + * { margin-left: 10px; }
   .kv .k { flex: 0 0 96px; font-size: 14.5px; font-weight: 800; color: #5c6f66; padding-top: 2px; }
   .kv .v { flex: 1; font-size: 17px; font-weight: 700; line-height: 1.5; }
   .caution {
@@ -94,7 +101,8 @@
     border: 2px solid #b9ccc2; border-radius: 10px; background: #fff; color: #1c2b26;
   }
   textarea { min-height: 96px; line-height: 1.5; }
-  .optrow { display: flex; flex-wrap: wrap; gap: 8px; }
+  .optrow { display: flex; flex-wrap: wrap; margin-bottom: -8px; }
+  .optrow > * { margin: 0 8px 8px 0; }
   .opt {
     min-height: 50px; padding: 8px 14px; border-radius: 999px; border: 2px solid #b9ccc2;
     background: #fff; font-size: 16.5px; font-weight: 800; cursor: pointer;
@@ -108,9 +116,10 @@
   }
   .notice .sub2 { display: block; font-size: 15px; font-weight: 800; margin-top: 2px; }
   .planrow {
-    display: flex; gap: 10px; align-items: center; background: #fff; border: 2px solid #d7e2dc;
+    display: flex; align-items: center; background: #fff; border: 2px solid #d7e2dc;
     border-radius: 12px; padding: 12px 14px; margin-bottom: 8px;
   }
+  .planrow > * + * { margin-left: 10px; }
   .docimg { display: block; max-width: 220px; max-height: 150px; border: 2px solid #b9ccc2; border-radius: 10px; margin-top: 6px; }
   .missing { font-size: 14.5px; font-weight: 800; color: #a35b00; margin-top: 4px; }
   input[type="file"].hiddenfile { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
@@ -138,9 +147,9 @@
     <section class="view" id="view-me"></section>
   </main>
 </div>
-<script src="dummy-data.js?v=20261130t"></script>
-<script src="dummy-data-rich.js?v=20261130t"></script>
-<script src="store.js?v=20261130t"></script>
+<script src="dummy-data.js?v=20261130w"></script>
+<script src="dummy-data-rich.js?v=20261130w"></script>
+<script src="store.js?v=20261130w"></script>
 <script>
 'use strict';
 var S = CT.state;
@@ -165,6 +174,9 @@ function myJobs(stageList) {
 
 var curTab = 'jobs';
 var detailId = null;
+/* 申し送りの下書きと「残しました」の知らせは、取り込みで描き直されても消えないよう仕事ごとに持つ */
+var noteDrafts = {};
+var noteSavedFor = {};
 function goTab(tab) {
   curTab = tab; detailId = null;
   var btns = $('tabs').querySelectorAll('button');
@@ -517,6 +529,15 @@ function renderDetail() {
   var h = '<div class="scroll">';
   h += '<div class="row" style="margin-bottom:12px;"><button class="btn" id="dBack">← 仕事の一覧へ</button>' +
     '<span style="font-size:21px;font-weight:900;">' + CT.fmtDate(r.date) + ' ' + esc(r.time) + '</span>' + chip(r.stage) + '</div>';
+  /* 申し送り（任意）：一番上に置く。下に押し込まれると、画面が固定の端末で押せなくなるため */
+  if (r.stage === 'doing' || r.stage === 'done') {
+    var noteVal = (noteDrafts[r.id] !== undefined) ? noteDrafts[r.id] : (r.handoverNote || '');
+    var noteMsg = (noteSavedFor[r.id] && noteVal === (r.handoverNote || '')) ? '残しました。元請けさんに伝わります。' : '';
+    h += '<h2 class="sec" style="margin-top:0;">申し送り</h2>' +
+      '<div class="note" style="margin-bottom:6px;">患者さんの様子や、次に気をつける事があれば書いてください。書かなくても構いません。</div>' +
+      '<textarea id="dNote" placeholder="例：診察が長引きました">' + esc(noteVal) + '</textarea>' +
+      '<div class="row" style="margin-top:10px;"><button class="btn main" id="dNoteBtn"' + (noteVal.trim() ? '' : ' disabled') + '>申し送りを残す</button><span id="dNoteMsg" class="note">' + noteMsg + '</span></div>';
+  }
   if (p && p.caution) h += '<div class="caution"><span class="ct">気をつける事</span>' + esc(p.caution) + '</div>';
   if (r.instructions && r.instructions.length) {
     h += '<div class="caution" style="background:#eef6ff;border-color:#7aa7d9;"><span class="ct" style="color:#123f7b;">指示</span>' +
@@ -548,13 +569,6 @@ function renderDetail() {
     h += '<button class="btn main big" id="dFinish">終わりました</button>';
   }
   h += '</div>';
-  /* 申し送り（任意） */
-  if (r.stage === 'doing' || r.stage === 'done') {
-    h += '<h2 class="sec">申し送り</h2>' +
-      '<div class="note" style="margin-bottom:6px;">患者さんの様子や、次に気をつける事があれば書いてください。書かなくても構いません。</div>' +
-      '<textarea id="dNote" placeholder="例：診察が長引きました">' + esc(r.handoverNote || '') + '</textarea>' +
-      '<div class="row" style="margin-top:10px;"><button class="btn main" id="dNoteBtn">申し送りを残す</button><span id="dNoteMsg" class="note"></span></div>';
-  }
   h += '</div>';
   $('view-jobs').innerHTML = h;
   $('dBack').addEventListener('click', function () { detailId = null; renderJobs(); });
@@ -572,9 +586,25 @@ function renderDetail() {
   if (arr) arr.addEventListener('click', function () { r.progress = 'arrived'; CT.logHistory(r, '着きました'); CT.save(); renderDetail(); });
   var fin = $('dFinish');
   if (fin) fin.addEventListener('click', function () { CT.setStage(r, 'done', '終わりました'); renderDetail(); });
+  var nta = $('dNote');
+  if (nta) nta.addEventListener('input', function () {
+    noteDrafts[r.id] = this.value;
+    var nb2 = $('dNoteBtn');
+    if (nb2) nb2.disabled = !this.value.trim();
+    /* 文を直したら、前の「残しました」の知らせは今の文の物ではなくなるので消す。ボタンの効きとは切り離してある */
+    if (this.value !== (r.handoverNote || '')) {
+      noteSavedFor[r.id] = false;
+      var nm = $('dNoteMsg');
+      if (nm) nm.textContent = '';
+    }
+  });
   var nb = $('dNoteBtn');
   if (nb) nb.addEventListener('click', function () {
-    r.handoverNote = $('dNote').value;
+    var v = $('dNote').value;
+    if (!v.trim()) return;
+    r.handoverNote = v;
+    noteDrafts[r.id] = v;
+    noteSavedFor[r.id] = true;
     CT.logHistory(r, '申し送りを残しました'); CT.save();
     $('dNoteMsg').textContent = '残しました。元請けさんに伝わります。';
   });

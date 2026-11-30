@@ -19,16 +19,18 @@
   #app { display: flex; flex-direction: row; height: 100%; }
   #rightCol { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
   header {
-    flex: 0 0 auto; display: flex; align-items: center; gap: 14px;
+    flex: 0 0 auto; display: flex; align-items: center;
     padding: 10px 16px; background: #ffffff; border-bottom: 2px solid #d7e2dc;
   }
+  header > * + * { margin-left: 14px; }
   header .date { font-size: 24px; font-weight: 800; }
   header .who { font-size: 14px; color: #5c6f66; font-weight: 700; }
   header .spacer { flex: 1; }
   nav.side {
-    flex: 0 0 168px; display: flex; flex-direction: column; gap: 10px; padding: 14px 10px;
+    flex: 0 0 168px; display: flex; flex-direction: column; padding: 14px 10px;
     background: #f4f8f5; border-right: 2px solid #d7e2dc;
   }
+  nav.side > * + * { margin-top: 10px; }
   nav.side button {
     min-height: 60px; border: 2px solid #b9ccc2; background: #ffffff; white-space: nowrap;
     border-radius: 12px; font-size: 17px; font-weight: 800; color: #33503f; cursor: pointer;
@@ -43,7 +45,7 @@
   .view.on { display: flex; }
   .scroll { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; padding: 12px 14px 20px; }
   .btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    display: inline-flex; align-items: center; justify-content: center;
     min-height: 54px; padding: 8px 18px; border-radius: 12px; border: 2px solid #b9ccc2;
     background: #ffffff; font-size: 18px; font-weight: 800; color: #33503f; cursor: pointer;
   }
@@ -52,12 +54,15 @@
   .btn.danger { background: #ffffff; border-color: #d98a8a; color: #a33b3b; }
   .btn:disabled { opacity: .45; }
   .btn.big { min-height: 64px; font-size: 21px; width: 100%; }
-  .row { display: flex; gap: 10px; align-items: center; }
+  .row { display: flex; align-items: center; }
+  .row > * + * { margin-left: 10px; }
+  .btn > * + * { margin-left: 6px; }
   .grow { flex: 1; }
   /* 名前は途中で割らない（割る時は名前の前後で割る） */
   .nb { white-space: nowrap; }
   .row > input, .row > select, .row > textarea { min-width: 0; }
-  .sumrow { display: flex; gap: 10px; margin-bottom: 12px; }
+  .sumrow { display: flex; margin-bottom: 12px; }
+  .sumrow > * + * { margin-left: 10px; }
   .sumbox {
     flex: 1; background: #fff; border: 2px solid #d7e2dc; border-radius: 14px;
     padding: 10px 12px; text-align: center;
@@ -71,7 +76,8 @@
     background: #fff; border: 2px solid #d7e2dc; border-radius: 14px;
     padding: 12px 14px; margin-bottom: 10px; cursor: pointer;
   }
-  .card .top { display: flex; align-items: baseline; gap: 10px; }
+  .card .top { display: flex; align-items: baseline; }
+  .card .top > * + * { margin-left: 10px; }
   .card .time { font-size: 21px; font-weight: 900; }
   .card .name { font-size: 19px; font-weight: 800; white-space: nowrap; }
   .card .sub { font-size: 15px; color: #5c6f66; margin-top: 3px; line-height: 1.45; }
@@ -101,10 +107,20 @@
   .st-cancelled { background: #f3c8c8; color: #7b1d1d; }
   .empty { color: #7a8a82; font-size: 16px; padding: 10px 2px; }
   /* カレンダー */
-  .calbar { flex: 0 0 auto; display: flex; gap: 8px; align-items: center; padding: 10px 12px; background: #fff; border-bottom: 2px solid #d7e2dc; flex-wrap: wrap; }
-  .calbar .ttl { font-size: 20px; font-weight: 900; }
-  .calbar .seg { display: flex; gap: 6px; }
-  .calbar .seg button { min-height: 46px; padding: 4px 14px; border-radius: 10px; border: 2px solid #b9ccc2; background: #fff; font-size: 16px; font-weight: 800; cursor: pointer; }
+  .calbar { flex: 0 0 auto; display: flex; flex-direction: column; padding: 10px 12px; background: #fff; border-bottom: 2px solid #d7e2dc; }
+  .calrow { display: flex; align-items: center; flex-wrap: nowrap; }
+  .calrow > * + * { margin-left: 8px; }
+  .calbar .ttl { flex: 1 1 auto; text-align: center; font-size: 18px; font-weight: 900; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .calbar .calnav { flex: 0 0 auto; min-height: 46px; padding: 4px 12px; font-size: 15.5px; }
+  .calbar .seg { flex: 0 0 auto; }
+  .calinit { flex: 0 0 auto; display: flex; padding: 2px 0 6px; }
+  .calinit label { margin-left: auto; display: flex; align-items: center; font-size: 14.5px; font-weight: 700; color: #5c6f66; cursor: pointer; }
+  .calinit input { width: 22px; height: 22px; margin: 0 8px 0 0; }
+  .dwrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .dwrap .calinit { padding: 8px 8px 0; }
+  .calbar .seg { display: flex; }
+  .calbar .seg > * + * { margin-left: 6px; }
+  .calbar .seg button { min-height: 46px; padding: 4px 10px; border-radius: 10px; border: 2px solid #b9ccc2; background: #fff; font-size: 15px; font-weight: 800; cursor: pointer; white-space: nowrap; }
   .calbar .seg button.on { background: #2e7d4f; color: #fff; border-color: #2e7d4f; }
   .calbody { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
   /* カレンダー（マス表示）：1ヶ月と2週間で共に使う。日を押すと、その日の仕事がシートで開く */
@@ -122,7 +138,7 @@
   .wcell .wtop { display: flex; align-items: baseline; }
   .wcell .dnum { font-size: 15px; font-weight: 900; white-space: nowrap; }
   .wcell .cnt { margin-left: auto; font-size: 12.5px; font-weight: 800; color: #5c6f66; white-space: nowrap; }
-  .wcell .cnt .u { color: #c26a00; }
+  .wcell .cnt .ub { display: inline-block; min-width: 19px; text-align: center; background: #c26a00; color: #fff; border-radius: 999px; padding: 0 5px; font-size: 11.5px; line-height: 17px; margin-left: 4px; }
   .wcell .wmore { display: block; font-size: 11.5px; color: #5c6f66; font-weight: 700; margin-top: 2px; }
   .mini {
     display: block; margin-top: 3px; padding: 2px 5px; border-radius: 6px;
@@ -153,10 +169,12 @@
   }
   #sheet.on { display: flex; }
   @media (max-width: 760px) { #sheet { width: 100%; min-width: 0; } }
-  #sheet .sh-head { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: #fff; border-bottom: 2px solid #d7e2dc; }
+  #sheet .sh-head { flex: 0 0 auto; display: flex; align-items: center; padding: 12px 14px; background: #fff; border-bottom: 2px solid #d7e2dc; }
+  #sheet .sh-head > * + * { margin-left: 10px; }
   #sheet .sh-head .ttl { font-size: 20px; font-weight: 900; flex: 1; }
   #sheet .sh-body { flex: 1 1 auto; overflow-y: auto; padding: 14px; }
-  .kv { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px solid #e3ebe6; }
+  .kv { display: flex; padding: 7px 0; border-bottom: 1px solid #e3ebe6; }
+  .kv > * + * { margin-left: 10px; }
   .kv .k { flex: 0 0 108px; font-size: 14.5px; font-weight: 800; color: #5c6f66; padding-top: 2px; }
   .kv .v { flex: 1; font-size: 17px; font-weight: 700; line-height: 1.5; }
   .caution {
@@ -170,7 +188,8 @@
     border: 2px solid #b9ccc2; border-radius: 10px; background: #fff; color: #1c2b26;
   }
   textarea { min-height: 84px; line-height: 1.5; }
-  .optrow { display: flex; flex-wrap: wrap; gap: 8px; }
+  .optrow { display: flex; flex-wrap: wrap; margin-bottom: -8px; }
+  .optrow > * { margin: 0 8px 8px 0; }
   .opt {
     min-height: 50px; padding: 8px 14px; border-radius: 999px; border: 2px solid #b9ccc2;
     background: #fff; font-size: 16.5px; font-weight: 800; cursor: pointer;
@@ -193,7 +212,8 @@
   .pick .veh { display: block; font-size: 16px; font-weight: 700; color: #33503f; margin-top: 7px; }
   .pick .busy { display: block; font-size: 16px; font-weight: 800; color: #a33b3b; margin-top: 7px; }
   .pick:disabled { opacity: .55; }
-  .steps { display: flex; gap: 6px; margin-bottom: 12px; }
+  .steps { display: flex; margin-bottom: 12px; }
+  .steps > * + * { margin-left: 6px; }
   .steps span { flex: 1; text-align: center; font-size: 13.5px; font-weight: 800; padding: 7px 2px; border-radius: 8px; background: #e6eee9; color: #5c6f66; }
   .steps span.on { background: #2e7d4f; color: #fff; }
   /* 予約登録は画面いっぱいに開き、スクロールなしで収まる組み方にする */
@@ -208,20 +228,23 @@
   #sheetBody.reg input[type="text"], #sheetBody.reg input[type="number"], #sheetBody.reg input[type="date"], #sheetBody.reg input[type="time"] { min-height: 46px; }
   .pickgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .pickgrid .pick { margin-bottom: 0; }
-  .regcols { display: flex; gap: 20px; }
+  .regcols { display: flex; }
+  .regcols > * + * { margin-left: 20px; }
   .regcol { flex: 1 1 0; min-width: 0; }
   @media (max-width: 700px) {
     .pickgrid { grid-template-columns: 1fr; }
-    .regcols { flex-direction: column; gap: 0; }
+    .regcols { flex-direction: column; }
+    .regcols > * + * { margin-left: 0; }
   }
   .hist { font-size: 14px; color: #5c6f66; line-height: 1.6; }
   .hist div { padding: 3px 0; border-bottom: 1px dotted #d7e2dc; }
   /* 患者さん */
   .prow {
-    display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+    display: flex; align-items: center; width: 100%; text-align: left;
     background: #fff; border: 2px solid #d7e2dc; border-radius: 12px;
     padding: 13px 14px; margin-bottom: 8px; cursor: pointer;
   }
+  .prow > * + * { margin-left: 10px; }
   .prow .n { font-size: 20px; font-weight: 800; white-space: nowrap; }
   .prow .f { font-size: 13.5px; color: #7a8a82; }
   .acc { background: #fff; border: 2px solid #d7e2dc; border-radius: 12px; margin-bottom: 9px; overflow: hidden; }
@@ -229,7 +252,8 @@
   .acc .ab { display: none; padding: 12px 14px; }
   .acc.open .ab { display: block; }
   .mgroup { font-size: 15px; font-weight: 900; color: #33503f; margin: 12px 0 6px; }
-  .hrow { display: flex; gap: 8px; font-size: 15px; padding: 6px 0; border-bottom: 1px solid #eef3f0; }
+  .hrow { display: flex; font-size: 15px; padding: 6px 0; border-bottom: 1px solid #eef3f0; }
+  .hrow > * + * { margin-left: 8px; }
   .hrow .grow { font-weight: 700; }
   /* 請求と支払 */
   table.money { width: 100%; border-collapse: collapse; background: #fff; border: 2px solid #d7e2dc; border-radius: 12px; overflow: hidden; }
@@ -241,7 +265,8 @@
   }
   .issued .lab { font-size: 14px; font-weight: 800; opacity: .85; }
   .issued .big { font-size: 34px; font-weight: 900; letter-spacing: 1px; margin: 2px 0 10px; }
-  .foot { margin-top: 22px; padding-top: 12px; border-top: 1px solid #d7e2dc; display: flex; gap: 8px; flex-wrap: wrap; }
+  .foot { margin-top: 22px; margin-bottom: -8px; padding-top: 12px; border-top: 1px solid #d7e2dc; display: flex; flex-wrap: wrap; }
+  .foot > * { margin: 0 8px 8px 0; }
   .foot button { min-height: 44px; font-size: 14px; padding: 4px 12px; }
   .note { font-size: 14px; color: #7a8a82; line-height: 1.6; }
   /* 予約の内容シートは、文字を濃く・大きくして読みやすくする */
@@ -265,14 +290,15 @@
   .bigdue.quiet .n { font-size: 19px; color: #5c6f66; }
   /* 請求・支払いの内訳：ホームの仕事カードと同じくらいの密度の行にする */
   .bkrow { padding: 9px 12px; cursor: default; }
-  .bkrow .row { gap: 8px; }
+  .bkrow .row > * + * { margin-left: 8px; }
   .bkrow .btn { min-height: 46px; padding: 6px 14px; }
   .bkrow .bn { font-size: 18px; font-weight: 900; white-space: nowrap; }
   .bkrow .bp { font-size: 13.5px; font-weight: 700; color: #5c6f66; white-space: nowrap; }
   .bkrow .ba { font-size: 16.5px; font-weight: 900; color: #a35b00; white-space: nowrap; }
   .bkrow .ba.none { font-size: 15px; font-weight: 700; color: #5c6f66; }
   .bkrow .ba.plain { color: #1c2b26; }
-  .bkrow .ivrow { display: flex; gap: 10px; align-items: center; margin-top: 7px; padding-top: 7px; border-top: 1px solid #e3ebe6; }
+  .bkrow .ivrow { display: flex; align-items: center; margin-top: 7px; padding-top: 7px; border-top: 1px solid #e3ebe6; }
+  .bkrow .ivrow > * + * { margin-left: 10px; }
   .tabadge {
     display: inline-block; min-width: 23px; padding: 1px 7px; margin-left: 7px;
     border-radius: 999px; background: #c26a00; color: #fff;
@@ -287,24 +313,29 @@
   #imgView {
     position: fixed; top: 0; right: 0; bottom: 0; left: 0;
     background: rgba(20, 35, 28, .72); z-index: 61; display: none;
-    align-items: center; justify-content: center; flex-direction: column; gap: 12px; padding: 18px;
+    align-items: center; justify-content: center; flex-direction: column; padding: 18px;
   }
+  #imgView > * + * { margin-top: 12px; }
   #imgView.on { display: flex; }
   #imgView img { max-width: 96%; max-height: 84%; background: #fff; border-radius: 8px; }
   /* 請求書（紙の形のプレビュー） */
   #paperView {
     position: fixed; top: 0; right: 0; bottom: 0; left: 0;
-    background: rgba(20, 35, 28, .55); z-index: 60; display: none; overflow-y: auto;
+    background: rgba(20, 35, 28, .55); z-index: 60; display: none; overflow: hidden;
   }
-  #paperView.on { display: block; }
-  .paperBar { max-width: 820px; margin: 14px auto 0; padding: 0 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+  #paperView.on { display: flex; flex-direction: column; }
+  /* 請求書の紙の部分だけが、画面の中でスクロールする（ボタン類は上に残す） */
+  .paperScroll { flex: 1 1 auto; min-height: 0; width: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .paperBar { max-width: 820px; margin: 14px auto -8px; padding: 0 10px; display: flex; flex-wrap: wrap; }
+  .paperBar > * { margin: 0 8px 8px 0; }
   .paper {
     width: 780px; max-width: 94%; margin: 12px auto 44px; background: #fff; color: #14201a;
     padding: 52px 56px 46px; box-shadow: 0 8px 30px rgba(0,0,0,.35);
   }
   .paper h1 { font-size: 29px; font-weight: 900; letter-spacing: 6px; text-align: center; margin-bottom: 24px; }
-  .paper .p-head { display: flex; gap: 24px; align-items: flex-start; }
-  .paper .p-to { flex: 1; font-size: 21px; font-weight: 900; border-bottom: 2px solid #14201a; padding-bottom: 7px; line-height: 1.4; }
+  .paper .p-head { display: flex; align-items: flex-start; }
+  .paper .p-head > * + * { margin-left: auto; padding-left: 24px; }
+  .paper .p-to { flex: 0 1 auto; font-size: 21px; font-weight: 900; border-bottom: 2px solid #14201a; padding-bottom: 7px; line-height: 1.4; }
   .paper .p-side { flex: 0 0 auto; font-size: 14.5px; line-height: 1.65; }
   .paper .p-side .fn { font-size: 17px; font-weight: 900; }
   .paper .p-period { margin-top: 18px; font-size: 16px; font-weight: 700; }
@@ -313,10 +344,11 @@
   .paper th { background: #eef4f0; font-size: 14px; }
   .paper td.num, .paper th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .paper .p-total {
-    display: flex; justify-content: flex-end; gap: 30px; align-items: baseline;
+    display: flex; justify-content: flex-end; align-items: baseline;
     margin-top: 16px; padding-top: 11px; border-top: 3px double #14201a;
     font-size: 21px; font-weight: 900;
   }
+  .paper .p-total > * + * { margin-left: 30px; }
   .paper .p-total .cnt { font-size: 16px; }
   .paper .p-note { margin-top: 20px; font-size: 13.5px; color: #44564d; line-height: 1.65; }
   .paper .p-hint { margin-top: 14px; font-size: 14.5px; font-weight: 700; color: #33503f; }
@@ -337,7 +369,10 @@
     body > #app, #sheet, #shade, #paperView { display: none !important; }
     #printArea { display: block; }
     #printArea .paper { box-shadow: none; margin: 0; width: auto; max-width: none; padding: 8mm 6mm; }
+    .paper thead { display: table-header-group; }
+    .paper tr { page-break-inside: avoid; }
   }
+  @page { size: A4; margin: 14mm 12mm 16mm; @bottom-center { content: counter(page) " / " counter(pages); font-size: 10.5px; color: #555; } }
 </style>
 </head>
 <body>
@@ -380,9 +415,9 @@
 <div id="paperView"></div>
 <div id="imgView"></div>
 <div id="printArea"></div>
-<script src="dummy-data.js?v=20261130t"></script>
-<script src="dummy-data-rich.js?v=20261130t"></script>
-<script src="store.js?v=20261130t"></script>
+<script src="dummy-data.js?v=20261130w"></script>
+<script src="dummy-data-rich.js?v=20261130w"></script>
+<script src="store.js?v=20261130w"></script>
 <script>
 'use strict';
 var S = CT.state;
@@ -595,10 +630,15 @@ function dayCol(date, withYear) {
   h += list.map(dcardHtml).join('');
   return h + '</div></div>';
 }
+/* 「この表示を、最初に出る表示にする」のチェック。各表示の枠の中に置く */
+function calInitHtml(v) {
+  var initView = (S.settings.calView === 'days' || S.settings.calView === 'weeks') ? S.settings.calView : 'month';
+  return '<div class="calinit"><label><input type="checkbox" id="calInit"' + (initView === v ? ' checked' : '') + '> この表示を、最初に出る表示にする</label></div>';
+}
 /* マス表示（1ヶ月・2週間で共に使う）。マスには件数と、収まる範囲で仕事（時刻と名前）を出す */
 function calGridHtml(cells, maxMini, isMonth) {
   var t = CT.today();
-  var h = '<div class="wgrid"><div class="whead">' +
+  var h = '<div class="wgrid">' + calInitHtml(isMonth ? 'month' : 'weeks') + '<div class="whead">' +
     ['月', '火', '水', '木', '金', '土', '日'].map(function (w, i) {
       return '<span class="' + (i === 5 ? 'sat' : (i === 6 ? 'sun' : '')) + '">' + w + '</span>';
     }).join('') + '</div><div class="wbody" style="grid-template-rows: repeat(' + (cells.length / 7) + ', minmax(0, 1fr));">';
@@ -612,7 +652,7 @@ function calGridHtml(cells, maxMini, isMonth) {
     h += '<div class="wcell' + (ds === t ? ' today' : '') + (ds === calSelDay ? ' sel' : '') +
       (!inMonth ? ' out' : (ds < t ? ' past' : '')) + '" data-day="' + ds + '">' +
       '<div class="wtop"><span class="dnum">' + (inMonth && isMonth ? dd.getDate() : (dd.getMonth() + 1) + '/' + dd.getDate()) + '</span>' +
-      (list.length ? '<span class="cnt">' + list.length + '件' + (unreqN ? ' <span class="u">未依頼' + unreqN + '</span>' : '') + '</span>' : '') + '</div>' +
+      (list.length ? '<span class="cnt">' + list.length + '件' + (unreqN ? '<span class="ub">' + unreqN + '</span>' : '') + '</span>' : '') + '</div>' +
       shown.map(miniCard).join('') +
       (list.length > shown.length ? '<span class="wmore">ほか' + (list.length - shown.length) + '件</span>' : '') + '</div>';
   });
@@ -636,20 +676,20 @@ function renderCal() {
   if (!calDayTop) calDayTop = CT.today();
   var v = effCalView();
   var labels = calNavLabels();
-  var h = '<div class="calbar">' +
-    '<button class="btn" id="calPrev" style="min-height:46px;">' + labels.prev + '</button>' +
+  var h = '<div class="calbar"><div class="calrow">' +
+    '<button class="btn calnav" id="calPrev">' + labels.prev + '</button>' +
     '<div class="ttl">' + calTitle() + '</div>' +
-    '<button class="btn" id="calNext" style="min-height:46px;">' + labels.next + '</button>' +
-    '<button class="btn" id="calToday" style="min-height:46px;">今日</button>' +
+    '<button class="btn calnav" id="calNext">' + labels.next + '</button>' +
+    '<button class="btn calnav" id="calToday">今日</button>' +
     '<span class="grow"></span>' +
     '<div class="seg">' +
     '<button data-calview="days"' + (v === 'days' ? ' class="on"' : '') + '>今日と明日</button>' +
     '<button data-calview="weeks"' + (v === 'weeks' ? ' class="on"' : '') + '>2週間</button>' +
     '<button data-calview="month"' + (v === 'month' ? ' class="on"' : '') + '>1ヶ月</button>' +
-    '</div></div>';
+    '</div></div></div>';
   h += '<div class="calbody">';
   if (v === 'days') {
-    h += '<div class="dcols">' + dayCol(calDayTop) + dayCol(CT.addDays(calDayTop, 1)) + '</div>';
+    h += '<div class="dwrap">' + calInitHtml('days') + '<div class="dcols">' + dayCol(calDayTop) + dayCol(CT.addDays(calDayTop, 1)) + '</div></div>';
   } else if (v === 'weeks') {
     var wcells = [];
     for (var i = 0; i < 14; i++) wcells.push(CT.addDays(calWeekStart, i));
@@ -667,6 +707,11 @@ function renderCal() {
   for (var s2 = 0; s2 < segs.length; s2++) segs[s2].addEventListener('click', function () {
     calView = this.getAttribute('data-calview');
     renderCal();
+  });
+  var ci = $('calInit');
+  if (ci) ci.addEventListener('change', function () {
+    S.settings.calView = this.checked ? effCalView() : 'month';
+    CT.save(); renderCal();
   });
   bindResCards($('view-cal'));
   var cells = $('view-cal').querySelectorAll('[data-day]');
@@ -805,7 +850,7 @@ function openResDetail(id) {
       '<div class="note" style="font-size:15px;margin-bottom:8px;">帰りの時刻が決まっていれば入れてください。空のまま作ると、時刻は「未定」になります。</div>' +
       '<div class="row"><input type="time" id="retTime" style="flex:1;"><button class="btn main" id="retMake">帰りの仕事を作る</button></div>' +
       (sameCt ? '<div style="margin-top:10px;"><button class="btn main" id="retMakeReq" style="width:100%;">帰りの仕事を作って、' + esc(sameCt.name) + 'さんに依頼する</button></div>' : '') +
-      '<div style="margin-top:10px;"><button class="btn" id="retCancel">やめる</button></div>';
+      '<div style="margin-top:10px;"><button class="btn" id="retCancel">キャンセル</button></div>';
     $('retCancel').addEventListener('click', function () { openResDetail(r.id); });
     var make = function (reqTo) {
       var t = $('retTime').value;
@@ -918,7 +963,7 @@ function renderResAction(r) {
     cf.innerHTML = '<div class="row" style="margin-top:6px;"><span class="grow" style="font-weight:800;">' +
       (isSelf ? '自社で行きますか' : esc(target.name) + 'さんに依頼しますか') + '</span>' +
       '<button class="btn main" id="reqYes">' + (isSelf ? '自社で行く' : '依頼する') + '</button>' +
-      '<button class="btn" id="reqNo">やめる</button></div>';
+      '<button class="btn" id="reqNo">キャンセル</button></div>';
     $('reqYes').addEventListener('click', function () {
       r.contractorId = cid;
       if (isSelf) { CT.setStage(r, 'fixed', '自社で受ける事にしました'); }
@@ -1379,7 +1424,7 @@ function renderContractors() {
     box.innerHTML = '<div class="row" style="margin-top:10px;"><span class="grow" style="font-weight:800;">' +
       esc(ct2.name) + 'さんとの連携を外しますか</span>' +
       '<button class="btn main" id="unlinkYes">外す</button>' +
-      '<button class="btn" id="unlinkNo">やめる</button></div>' +
+      '<button class="btn" id="unlinkNo">キャンセル</button></div>' +
       '<div class="note" style="margin-top:6px;">外すと、' + esc(ct2.name) + 'さんはアプリに入れなくなります。終わっていない仕事は「まだ依頼していない」に戻ります。</div>';
     $('unlinkYes').addEventListener('click', function () {
       box.innerHTML = '';
@@ -1503,14 +1548,6 @@ function renderSettings() {
     '<label class="fl">締め日</label><input type="text" id="setClose" value="' + esc(S.settings.closeDay) + '">' +
     '<label class="fl">支払い日</label><input type="text" id="setPay" value="' + esc(S.settings.payDay) + '">' +
     '<div style="margin-top:12px;"><button class="btn main" id="setGo">この決め方にする</button></div></div>';
-  var calViewNow = (S.settings.calView === 'days' || S.settings.calView === 'weeks') ? S.settings.calView : 'month';
-  h += '<h2 class="sec">カレンダーの表示</h2>' +
-    '<div class="card" style="cursor:default;">' +
-    '<div class="note" style="margin-bottom:6px;">カレンダーを開いた時に、最初に出る表示です。</div>' +
-    [['days', '今日と明日'], ['weeks', '2週間'], ['month', '1ヶ月']].map(function (o) {
-      return '<label class="fl" style="font-size:17px;"><input type="radio" name="setCalView" value="' + o[0] + '"' + (calViewNow === o[0] ? ' checked' : '') + '> ' + o[1] + '</label>';
-    }).join('') +
-    '<div style="margin-top:12px;"><button class="btn main" id="setCalGo">この表示にする</button></div></div>';
   h += '</div>';
   $('view-settings').innerHTML = h;
   $('stBack').addEventListener('click', function () { goTab('menu'); });
@@ -1528,11 +1565,6 @@ function renderSettings() {
       name: $('setIvName').value.trim(), address: $('setIvAddr').value.trim(), phone: $('setIvPhone').value.trim()
     };
     CT.save(); renderSettings();
-  });
-  $('setCalGo').addEventListener('click', function () {
-    var sel = document.querySelector('input[name="setCalView"]:checked');
-    if (sel) { S.settings.calView = sel.value; calView = null; CT.save(); }
-    renderSettings();
   });
 }
 
@@ -1692,7 +1724,7 @@ function paperHtml(groupName, monthLabel, rg, jobs, total, finalized, iv, screen
     '<span class="fn">' + esc(from.name) + '</span><br>' + esc(from.address) + '<br>電話 ' + esc(from.phone) + '</div></div>';
   h += '<div class="p-period">対象の期間：' + CT.fmtDate(rg.from) + '〜' + CT.fmtDate(rg.to) + '（' + CT.fmtMonth(monthLabel) + 'の分）</div>';
   if (editable && jobs.length) h += '<div class="p-hint">行を押すと、その仕事の日付・内容・金額を訂正できます。</div>';
-  h += '<table><tr><th>日付</th><th>利用者</th><th>内容</th><th class="num">金額</th></tr>' + rows + '</table>';
+  h += '<table><thead><tr><th>日付</th><th>利用者</th><th>内容</th><th class="num">金額</th></tr></thead><tbody>' + rows + '</tbody></table>';
   h += '<div class="p-total"><span class="cnt">件数 ' + jobs.length + '件</span><span>合計 ' + CT.fmtMoney(total) + '</span></div>';
   h += '<div class="p-note">この請求書は、上の期間に終わった仕事の分です。当日現金払いの分は入っていません。</div>';
   if (screen && finalized) h += '<div class="p-note">この請求書は請求済みのため、ここでは直せません。直す時は、請求済みを取り消してから直してください。</div>';
@@ -1726,10 +1758,11 @@ function openInvoicePreview(groupName, monthLabel, invoiceId, cd) {
     '<button class="btn main" id="pvPrint">印刷する</button>' +
     (iv ? '<button class="btn danger" id="pvUndo">請求済みを取り消す</button>' : '<button class="btn main" id="pvFinish">この内容で請求を終える</button>') +
     '<button class="btn" id="pvClose">閉じる</button></div>' +
-    '<div class="paper">' + paper + '</div>';
+    '<div class="paperScroll"><div class="paper">' + paper + '</div></div>';
   $('paperView').innerHTML = h;
   $('paperView').classList.add('on');
-  $('paperView').scrollTop = 0;
+  var psc = $('paperView').querySelector('.paperScroll');
+  if (psc) psc.scrollTop = 0;
   $('printArea').innerHTML = '<div class="paper">' + paperHtml(groupName, monthLabel, rg, jobs, total, !!iv, iv, false) + '</div>';
   if (!iv) {
     var pvrows = $('paperView').querySelectorAll('[data-pvrow]');
@@ -1791,7 +1824,7 @@ function pvOpenEdit(resId) {
     '<label>日付</label><input type="date" id="pvDate" value="' + r.date + '">' +
     '<label>内容</label><input type="text" id="pvJob" value="' + esc(r.jobType) + '">' +
     '<label>金額（円）</label><input type="number" id="pvAmt" inputmode="numeric" value="' + (r.amount === null || r.amount === undefined ? '' : r.amount) + '">' +
-    '<div class="row"><button class="btn main" id="pvSave">訂正する</button><button class="btn" id="pvCancel">やめる</button></div>' +
+    '<div class="row"><button class="btn main" id="pvSave">訂正する</button><button class="btn" id="pvCancel">キャンセル</button></div>' +
     '</div></td>';
   tr.parentNode.insertBefore(er, tr.nextSibling);
   er.addEventListener('click', function (e) { e.stopPropagation(); });
@@ -1984,7 +2017,7 @@ document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
 document.addEventListener('touchmove', function (e) {
   var t = e.target;
   while (t && t !== document.body) {
-    if (t.classList && (t.classList.contains('scroll') || t.classList.contains('sh-body') || t.classList.contains('wb') || t.classList.contains('db'))) return;
+    if (t.classList && (t.classList.contains('scroll') || t.classList.contains('sh-body') || t.classList.contains('wb') || t.classList.contains('db') || t.classList.contains('paperScroll'))) return;
     t = t.parentNode;
   }
   e.preventDefault();
