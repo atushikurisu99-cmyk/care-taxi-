@@ -16,7 +16,10 @@
     font-size: 17px; color: #1c2b26; background: #eef3f0;
     touch-action: manipulation;
   }
-  #app { display: flex; flex-direction: column; height: 100%; height: 100dvh; }
+  /* 高さは 100% だけにする（元請け側と同じ土台）。100dvh は iPhone Safari で
+     バーの出入りのたびに再計算され、固定した body の高さとずれて、
+     スクロールの最中に見出しやタブがコンテンツへ重なって見える原因になる */
+  #app { display: flex; flex-direction: column; height: 100%; }
   header {
     flex: 0 0 auto; display: flex; align-items: center;
     padding: 10px 16px; background: #ffffff; border-bottom: 2px solid #d7e2dc;
@@ -52,6 +55,9 @@
   .btn:disabled { opacity: .45; }
   .row { display: flex; align-items: center; }
   .row > * + * { margin-left: 10px; }
+  /* 横並びの中の入力欄が、欄の固有の幅に引っ張られてカードからはみ出さないようにする */
+  .row > .grow { min-width: 0; }
+  .row > input, .row > select, .row > textarea { min-width: 0; }
   .btn > * + * { margin-left: 6px; }
   .grow { flex: 1; }
   h2.sec { font-size: 19px; font-weight: 900; margin: 16px 0 8px; }
@@ -63,8 +69,13 @@
   .card .top { display: flex; align-items: baseline; }
   .card .top > * + * { margin-left: 10px; }
   .card .time { font-size: 21px; font-weight: 900; }
-  .card .name { font-size: 19px; font-weight: 800; }
+  .card .name { font-size: 19px; font-weight: 800; white-space: nowrap; }
   .card .sub { font-size: 15px; color: #5c6f66; margin-top: 3px; line-height: 1.45; }
+  /* 終わった仕事は、記録として小さく並べる */
+  .card.done { padding: 9px 12px; }
+  .card.done .time { font-size: 15.5px; white-space: nowrap; }
+  .card.done .name { font-size: 16px; }
+  .card.done .sub { font-size: 13.5px; margin-top: 2px; }
   .chip {
     display: inline-block; padding: 3px 10px; border-radius: 999px;
     font-size: 13px; font-weight: 800; white-space: nowrap;
@@ -147,9 +158,9 @@
     <section class="view" id="view-me"></section>
   </main>
 </div>
-<script src="dummy-data.js?v=20261130w"></script>
-<script src="dummy-data-rich.js?v=20261130w"></script>
-<script src="store.js?v=20261130w"></script>
+<script src="dummy-data.js?v=20261130ab"></script>
+<script src="dummy-data-rich.js?v=20261130ab"></script>
+<script src="store.js?v=20261130ab"></script>
 <script>
 'use strict';
 var S = CT.state;
@@ -464,9 +475,9 @@ function renderMe() {
 }
 
 /* ---------- 仕事の一覧 ---------- */
-function jobCard(r, withButtons) {
+function jobCard(r, withButtons, compact) {
   var p = CT.patient(r.patientId);
-  var h = '<div class="card" data-job="' + r.id + '">' +
+  var h = '<div class="card' + (compact ? ' done' : '') + '" data-job="' + r.id + '">' +
     '<div class="top"><span class="time">' + CT.fmtDateShort(r.date) + ' ' + esc(r.time) + '</span>' +
     '<span class="name">' + esc(p ? p.name : '') + 'さん</span><span class="grow"></span>' + chip(r.stage) + '</div>' +
     '<div class="sub">' + esc(r.jobType) + '　' + esc(r.fromPlace) + ' → ' + esc(r.toPlace) + '</div>';
@@ -514,7 +525,7 @@ function renderJobs() {
   h += upcoming.length ? upcoming.map(function (r) { return jobCard(r, false); }).join('') : '<div class="empty">決まっている仕事はまだありません。</div>';
   if (done.length) {
     h += '<h2 class="sec">終わった仕事</h2>';
-    h += done.map(function (r) { return jobCard(r, false); }).join('');
+    h += done.map(function (r) { return jobCard(r, false, true); }).join('');
   }
   h += '</div>';
   $('view-jobs').innerHTML = h;

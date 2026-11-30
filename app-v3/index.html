@@ -417,9 +417,9 @@
 <div id="paperView"></div>
 <div id="imgView"></div>
 <div id="printArea"></div>
-<script src="dummy-data.js?v=20261130z"></script>
-<script src="dummy-data-rich.js?v=20261130z"></script>
-<script src="store.js?v=20261130z"></script>
+<script src="dummy-data.js?v=20261130ab"></script>
+<script src="dummy-data-rich.js?v=20261130ab"></script>
+<script src="store.js?v=20261130ab"></script>
 <script>
 'use strict';
 var S = CT.state;
@@ -497,7 +497,7 @@ function resCard(r, showDate) {
   var p = CT.patient(r.patientId);
   var c = r.contractorId ? CT.contractor(r.contractorId) : null;
   var sub = esc(r.jobType) + '　' + esc(r.fromPlace) + ' → ' + esc(r.toPlace);
-  if (c) sub += '<br>行く人：' + esc(c.name);
+  if (c) sub += '<br>行く人：' + esc(c.name) + (c.self ? '' : 'さん');
   return '<div class="card job ' + r.stage + '" data-res="' + r.id + '">' +
     '<div class="top"><span class="time">' + (showDate ? CT.fmtDateShort(r.date) + ' ' : '') + esc(r.time) + '</span>' +
     '<span class="name nb">' + esc(p ? p.name : '') + 'さん</span><span class="grow"></span>' + chip(r.stage) + '</div>' +
@@ -516,15 +516,15 @@ function renderHome() {
   var waiting = sortedRes(S.reservations.filter(function (r) { return r.stage === 'waiting' && upcoming(r); }));
   var h = '<div class="scroll">';
   dueBillTos().forEach(function (d) {
-    h += '<div class="duebar"><div class="dt">今日は「' + esc(d.name) + '」への請求の日です</div>' +
-      '<div class="ds">' + CT.fmtMonth(d.label) + 'の分で、まだ請求していない仕事が ' + d.jobs.length + '件 ' + CT.fmtMoney(sumOf(d.jobs)) + ' あります。</div>' +
+    h += '<div class="duebar"><div class="dt">今日は「' + esc(d.name) + ((d.kind === 'self' || d.kind === 'family') ? 'さん' : '') + '」への請求の日です</div>' +
+      '<div class="ds">' + CT.fmtMonth(d.label) + 'の分で、請求前の仕事が ' + d.jobs.length + '件 ' + CT.fmtMoney(sumOf(d.jobs)) + ' あります。</div>' +
       '<button class="btn main" data-duename="' + esc(d.name) + '" data-cd="' + d.cd + '">請求書を作る</button></div>';
   });
   h += '<div class="sumrow">' +
-    '<div class="sumbox"><div class="n">' + todays.length + '</div><div class="t">今日の仕事</div></div>' +
+    '<div class="sumbox"><div class="n">' + todays.length + '</div><div class="t">本日の予約状況</div></div>' +
     '<div class="sumbox' + (unreq.length ? ' alert' : '') + '"><div class="n">' + unreq.length + '</div><div class="t">まだ依頼していません</div></div>' +
     '<div class="sumbox' + (waiting.length ? ' alert' : '') + '"><div class="n">' + waiting.length + '</div><div class="t">返事待ち</div></div></div>';
-  h += '<h2 class="sec">今日の仕事</h2>';
+  h += '<h2 class="sec">本日の予約状況</h2>';
   h += todays.length ? '<div class="jobgrid">' + todays.map(function (r) { return resCard(r, false); }).join('') + '</div>' : '<div class="empty">今日の仕事はまだありません。</div>';
   if (unreq.length) {
     h += '<h2 class="sec">まだ依頼していない予約</h2>';
@@ -630,7 +630,7 @@ function dcardHtml(r) {
   var c = r.contractorId ? CT.contractor(r.contractorId) : null;
   return '<div class="dcard ' + r.stage + '" data-res="' + r.id + '">' +
     '<div class="row"><span class="t">' + esc(r.time) + '</span><span class="n nb">' + esc(p ? p.name : '') + 'さん</span><span class="grow"></span>' + chip(r.stage) + '</div>' +
-    '<div class="s">' + esc(r.jobType) + '　' + esc(r.fromPlace) + ' → ' + esc(r.toPlace) + (c ? '<br>行く人：' + esc(c.name) : '') + '</div></div>';
+    '<div class="s">' + esc(r.jobType) + '　' + esc(r.fromPlace) + ' → ' + esc(r.toPlace) + (c ? '<br>行く人：' + esc(c.name) + (c.self ? '' : 'さん') : '') + '</div></div>';
 }
 function dayCol(date, withYear) {
   var list = resByDate(date);
@@ -782,7 +782,7 @@ function openResDetail(id) {
   if (r.attendant) h += '<div class="kv"><div class="k">付き添い</div><div class="v">' + esc(r.attendant) + '</div></div>';
   h += '<div class="kv"><div class="k">金額</div><div class="v">' + CT.fmtMoney(r.amount) + '</div></div>';
   h += '<div class="kv"><div class="k">お金の別</div><div class="v">' + CT.PAYPATTERN[r.payPattern] +
-    (r.payPattern === 'bill' ? '（請求先：' + esc(CT.billToName(r)) + '）' : '') + '</div></div>';
+    (r.payPattern === 'bill' ? '（請求先：' + esc(CT.billToName(r)) + billSan(r) + '）' : '') + '</div></div>';
   if (r.payPattern !== 'collect') {
     var hasOvr = r.closeDayOverride !== undefined && r.closeDayOverride !== null;
     h += '<div class="kv"><div class="k">請求の締め日</div><div class="v">' + closeText(closeDayOfRes(r)) + '締め' +
@@ -797,7 +797,7 @@ function openResDetail(id) {
       h += '<div class="kv"><div class="k">請求の状態</div><div class="v">' + (biv ? '請求済み（' + CT.fmtMonth(biv.month) + 'の請求書に入っています）' : 'まだ請求していません') + '</div></div>';
     }
   }
-  h += '<div class="kv"><div class="k">行く人</div><div class="v">' + (c ? esc(c.name) : 'まだ決まっていません') + '</div></div>';
+  h += '<div class="kv"><div class="k">行く人</div><div class="v">' + (c ? esc(c.name) + (c.self ? '' : 'さん') : 'まだ決まっていません') + '</div></div>';
   if (r.handoverNote) h += '<div class="kv"><div class="k">申し送り</div><div class="v">' + esc(r.handoverNote) + '</div></div>';
 
   if (r.stage !== 'done' && r.stage !== 'cancelled') {
@@ -958,7 +958,7 @@ function renderResAction(r) {
     h += '<button class="btn warn" id="reqStop">依頼をやめる</button>';
   } else if (r.stage === 'fixed') {
     var c2 = CT.contractor(r.contractorId);
-    h += '<div class="note" style="font-size:16px;color:#33503f;font-weight:700;">行く人：' + esc(c2 ? c2.name : '') + ' で決まっています。</div>';
+    h += '<div class="note" style="font-size:16px;color:#33503f;font-weight:700;">行く人：' + esc(c2 ? c2.name : '') + ((c2 && !c2.self) ? 'さん' : '') + ' で決まっています。</div>';
   } else if (r.stage === 'done') {
     h += '<div class="note" style="font-size:16px;color:#33503f;font-weight:700;">この仕事は終わっています。</div>';
   } else if (r.stage === 'cancelled') {
@@ -1341,7 +1341,7 @@ function renderKarteMoney(p) {
     if (sel.billKind) {
       h += '<label class="fl">請求の締め日</label><div><select id="kCd">' + dayOptsHtml(sel.closeDay, false) + '</select></div>' +
         '<label class="fl">請求日</label><div><select id="kBd">' + dayOptsHtml(sel.billDay, true) + '</select></div>' +
-        '<div class="note">締め日は、この患者さんの請求を区切る日です。請求日を決めておくと、その日に、まだ請求していない仕事が残っている時に知らせが出ます。</div>';
+        '<div class="note">締め日は、この患者さんの請求を区切る日です。請求日を決めておくと、その日に、請求前の仕事が残っている時に知らせが出ます。</div>';
     }
   }
   h += '<div style="margin-top:12px;"><button class="btn main" id="kPayGo">この決め方にする</button></div>';
@@ -1451,11 +1451,11 @@ function renderContractors() {
         '<div class="kv"><div class="k">保険</div><div class="v">' + insV + '</div></div>';
     }
     return '<div class="card" style="cursor:default;">' +
-      '<div class="top"><span class="name">' + esc(ct.name) + '</span>' +
+      '<div class="top"><span class="name">' + esc(ct.name) + 'さん</span>' +
       (ct.kana && ct.kana !== ct.name ? '<span style="font-size:14px;color:#5c6f66;font-weight:700;">' + esc(ct.kana) + '</span>' : '') +
       (ct.registered ? '<span class="regok">登録済</span>' : '') +
       '</div>' +
-      (ct.person && ct.person !== ct.kana && ct.person !== ct.name ? '<div class="kv"><div class="k">使う人</div><div class="v">' + esc(ct.person) + '</div></div>' : '') +
+      (ct.person && ct.person !== ct.kana && ct.person !== ct.name ? '<div class="kv"><div class="k">使う人</div><div class="v">' + esc(ct.person) + 'さん</div></div>' : '') +
       (ct.vehicle ? '<div class="kv"><div class="k">車両</div><div class="v">' + esc(ct.vehicle) + '</div></div>' : '') +
       (ct.canDo && ct.canDo.length ? '<div class="kv"><div class="k">できる事</div><div class="v">' + esc(ct.canDo.join('、')) + '</div></div>' : '') +
       docs +
@@ -1687,6 +1687,11 @@ function isDayOf(dstr, cd) {
   return d.getDate() === +cd;
 }
 function sumOf(list) { return list.reduce(function (a, r) { return a + (r.amount || 0); }, 0); }
+/* 宛て先が人の時に、名前の後ろへ付ける「さん」。施設・団体と、介護保険・生活保護には付けない */
+function billSan(r) {
+  var k = CT.billDestOfRes(r).kind;
+  return (k === 'self' || k === 'family') ? 'さん' : '';
+}
 function invList() { return S.invoices || []; }
 function payList() { return S.payouts || []; }
 function billedSet() {
@@ -1708,7 +1713,7 @@ function billGroupKeys(monthLabel) {
     var cd = closeDayOfRes(r);
     if (periodLabelFor(r.date, cd) !== monthLabel) return;
     var n = CT.billToName(r); var k = n + '|' + cd;
-    if (!seen[k]) { seen[k] = 1; keys.push({ name: n, cd: cd }); }
+    if (!seen[k]) { seen[k] = 1; keys.push({ name: n, cd: cd, kind: CT.billDestOfRes(r).kind }); }
   });
   return keys;
 }
@@ -1747,7 +1752,7 @@ function dueBillTos() {
     if (seen[key]) return; seen[key] = 1;
     var label = latestClosedLabel(cd);
     var jobs = unbilledJobsKey(name, cd, label, bs);
-    if (jobs.length) out.push({ bt: bt, name: name, cd: cd, label: label, jobs: jobs });
+    if (jobs.length) out.push({ bt: bt, name: name, kind: dest.kind, cd: cd, label: label, jobs: jobs });
   });
   return out;
 }
@@ -1766,7 +1771,7 @@ function dayOptsHtml(cur, allowNone) {
 function dueBoxHtml(kind, label, jobs) {
   if (!jobs.length) {
     return '<button class="bigdue quiet" id="dueBox-' + kind + '"><div class="t">' + label + '</div>' +
-      '<div class="n">' + label + '物はありません</div></button>';
+      '<div class="n">' + label + 'の物はありません</div></button>';
   }
   return '<button class="bigdue alert" id="dueBox-' + kind + '"><div class="t">' + label + '</div>' +
     '<div class="n">' + jobs.length + '件　' + CT.fmtMoney(sumOf(jobs)) + '</div>' +
@@ -1778,13 +1783,18 @@ function dueBoxHtml(kind, label, jobs) {
 function paperHtml(groupName, monthLabel, rg, jobs, total, finalized, iv, screen) {
   var from = invoiceFrom();
   var noSama = (groupName === '介護保険の介助分' || groupName === '生活保護の移送費');
+  /* 宛て先が「請求先」に登録された施設・団体の時は「御中」、人の時は「様」 */
+  var isPayer = false;
+  if (jobs.length) isPayer = CT.billDestOfRes(jobs[0]).kind === 'payer';
+  else isPayer = CT.payerBillTos().some(function (b) { return b.name === groupName; });
+  var toSuffix = noSama ? '' : (isPayer ? ' 御中' : ' 様');
   var editable = !!(screen && !finalized);
   var rows = jobs.map(function (r) {
     var p = CT.patient(r.patientId);
     return '<tr' + (editable ? ' class="pvrow" data-pvrow="' + r.id + '"' : '') + '><td style="white-space:nowrap;">' + CT.fmtDate(r.date) + '</td><td style="white-space:nowrap;">' + esc(p ? p.name : '') + ' 様</td><td>' + esc(r.jobType) + '</td><td class="num">' + CT.fmtMoney(r.amount) + '</td></tr>';
   }).join('');
   var h = '<h1>請求書' + (finalized ? '<span class="p-stamp">請求済み</span>' : '') + '</h1>';
-  h += '<div class="p-head"><div class="p-to">' + esc(groupName) + (noSama ? '' : ' 様') + '</div>' +
+  h += '<div class="p-head"><div class="p-to">' + esc(groupName) + toSuffix + '</div>' +
     '<div class="p-side">発行日：' + CT.fmtDate(finalized && iv ? iv.createdAt : CT.today()) + '<br>' +
     '<span class="fn">' + esc(from.name) + '</span><br>' + esc(from.address) + '<br>電話 ' + esc(from.phone) + '</div></div>';
   h += '<div class="p-period">対象の期間：' + CT.fmtDate(rg.from) + '〜' + CT.fmtDate(rg.to) + '（' + CT.fmtMonth(monthLabel) + 'の分）</div>';
@@ -1924,16 +1934,16 @@ function renderMoney() {
 
   var h = '<div class="scroll">';
   dueBillTos().forEach(function (d) {
-    h += '<div class="duebar"><div class="dt">今日は「' + esc(d.name) + '」への請求の日です</div>' +
-      '<div class="ds">' + CT.fmtMonth(d.label) + 'の分で、まだ請求していない仕事が ' + d.jobs.length + '件 ' + CT.fmtMoney(sumOf(d.jobs)) + ' あります。</div>' +
+    h += '<div class="duebar"><div class="dt">今日は「' + esc(d.name) + ((d.kind === 'self' || d.kind === 'family') ? 'さん' : '') + '」への請求の日です</div>' +
+      '<div class="ds">' + CT.fmtMonth(d.label) + 'の分で、請求前の仕事が ' + d.jobs.length + '件 ' + CT.fmtMoney(sumOf(d.jobs)) + ' あります。</div>' +
       '<button class="btn main" data-duename="' + esc(d.name) + '" data-cd="' + d.cd + '">請求書を作る</button></div>';
   });
   h += '<div class="row" style="margin-bottom:14px;"><button class="btn" id="mmPrev">← 前の月</button>' +
     '<span class="grow" style="text-align:center;font-size:21px;font-weight:900;">' + CT.fmtMonth(moneyMonth) + '</span>' +
     '<button class="btn" id="mmNext">次の月 →</button></div>';
-  h += dueBoxHtml('bill', 'まだ請求していない', unbAll);
-  h += dueBoxHtml('pay', 'まだ払っていない', unpAll);
-  h += '<div style="font-size:16.5px;font-weight:800;color:#33503f;margin:2px 0 6px;">今月の仕事　全' + monthJobs.length + '件　' + CT.fmtMoney(sumOf(monthJobs)) + '</div>';
+  h += dueBoxHtml('bill', '請求前', unbAll);
+  h += dueBoxHtml('pay', '支払い前', unpAll);
+  h += '<div style="font-size:16.5px;font-weight:800;color:#33503f;margin:2px 0 6px;">当月売上　全' + monthJobs.length + '件　' + CT.fmtMoney(sumOf(monthJobs)) + '</div>';
 
   /* 請求の内訳 */
   if (moneyOpenBill) {
@@ -1946,14 +1956,14 @@ function renderMoney() {
       var ivs = invList().filter(function (iv) { return iv.billToName === g.name && iv.month === moneyMonth && ivCloseCd(iv) === cd; });
       h += '<div class="card bkrow">' +
         '<div class="row" style="flex-wrap:wrap;">' +
-        '<span class="bn">' + esc(g.name) + '</span>' +
+        '<span class="bn">' + esc(g.name) + ((g.kind === 'self' || g.kind === 'family') ? 'さん' : '') + '</span>' +
         '<span class="bp">' + mdText(rg.from) + '〜' + mdText(rg.to) + '（' + closeText(cd) + '締め）</span>' +
         '<span class="grow"></span>';
       if (unb.length) {
-        h += '<span class="ba">まだ請求していない　' + unb.length + '件　' + CT.fmtMoney(sumOf(unb)) + '</span>' +
+        h += '<span class="ba">請求前　' + unb.length + '件　' + CT.fmtMoney(sumOf(unb)) + '</span>' +
           '<button class="btn main" data-invoice="' + esc(g.name) + '" data-cd="' + cd + '">請求書を作る</button>';
       } else {
-        h += '<span class="ba none">まだ請求していない仕事はありません</span>';
+        h += '<span class="ba none">請求前の仕事はありません</span>';
       }
       h += '</div>';
       ivs.forEach(function (iv) {
@@ -1984,12 +1994,12 @@ function renderMoney() {
       var unp = unpaidJobs(c.id, moneyMonth, ps);
       var pos = payList().filter(function (po) { return po.contractorId === c.id && po.month === moneyMonth; });
       h += '<div class="card bkrow"><div class="row" style="flex-wrap:wrap;">' +
-        '<span class="bn">' + esc(c.name) + '</span><span class="grow"></span>';
+        '<span class="bn">' + esc(c.name) + 'さん</span><span class="grow"></span>';
       if (unp.length) {
-        h += '<span class="ba">まだ払っていない　' + unp.length + '件　' + CT.fmtMoney(sumOf(unp)) + '</span>' +
+        h += '<span class="ba">支払い前　' + unp.length + '件　' + CT.fmtMoney(sumOf(unp)) + '</span>' +
           '<button class="btn main" data-paydone="' + c.id + '">支払い済みにする</button>';
       } else {
-        h += '<span class="ba none">まだ払っていない仕事はありません</span>';
+        h += '<span class="ba none">支払い前の仕事はありません</span>';
       }
       h += '</div>';
       pos.forEach(function (po) {
