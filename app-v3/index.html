@@ -16,7 +16,8 @@
     font-size: 17px; color: #1c2b26; background: #eef3f0;
     touch-action: manipulation;
   }
-  #app { display: flex; flex-direction: column; height: 100%; height: 100dvh; }
+  #app { display: flex; flex-direction: row; height: 100%; height: 100dvh; }
+  #rightCol { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
   header {
     flex: 0 0 auto; display: flex; align-items: center; gap: 14px;
     padding: 10px 16px; background: #ffffff; border-bottom: 2px solid #d7e2dc;
@@ -24,15 +25,19 @@
   header .date { font-size: 24px; font-weight: 800; }
   header .who { font-size: 14px; color: #5c6f66; font-weight: 700; }
   header .spacer { flex: 1; }
-  nav.tabs {
-    flex: 0 0 auto; display: flex; gap: 8px; padding: 8px 12px;
-    background: #f4f8f5; border-bottom: 2px solid #d7e2dc;
+  nav.side {
+    flex: 0 0 168px; display: flex; flex-direction: column; gap: 10px; padding: 14px 10px;
+    background: #f4f8f5; border-right: 2px solid #d7e2dc;
   }
-  nav.tabs button {
-    flex: 1; min-height: 54px; border: 2px solid #b9ccc2; background: #ffffff;
-    border-radius: 12px; font-size: 18px; font-weight: 800; color: #33503f; cursor: pointer;
+  nav.side button {
+    min-height: 60px; border: 2px solid #b9ccc2; background: #ffffff; white-space: nowrap;
+    border-radius: 12px; font-size: 17px; font-weight: 800; color: #33503f; cursor: pointer;
   }
-  nav.tabs button.on { background: #2e7d4f; border-color: #2e7d4f; color: #ffffff; }
+  nav.side button.on { background: #2e7d4f; border-color: #2e7d4f; color: #ffffff; }
+  @media (max-width: 700px) {
+    nav.side { flex-basis: 112px; padding: 10px 6px; }
+    nav.side button { font-size: 14px; min-height: 54px; }
+  }
   main { flex: 1 1 auto; overflow: hidden; position: relative; }
   .view { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: none; flex-direction: column; }
   .view.on { display: flex; }
@@ -197,7 +202,7 @@
   .mgroup { font-size: 15px; font-weight: 900; color: #33503f; margin: 12px 0 6px; }
   .hrow { display: flex; gap: 8px; font-size: 15px; padding: 6px 0; border-bottom: 1px solid #eef3f0; }
   .hrow .grow { font-weight: 700; }
-  /* お金 */
+  /* 請求と支払 */
   table.money { width: 100%; border-collapse: collapse; background: #fff; border: 2px solid #d7e2dc; border-radius: 12px; overflow: hidden; }
   table.money th, table.money td { padding: 10px 12px; font-size: 16.5px; text-align: left; border-bottom: 1px solid #e3ebe6; }
   table.money th { background: #f4f8f5; font-size: 14px; color: #5c6f66; }
@@ -215,7 +220,7 @@
   #sheetBody.detail .kv .k { font-size: 15.5px; color: #44564d; }
   #sheetBody.detail .hist { font-size: 15px; color: #44564d; }
   #sheetBody.detail .empty { color: #5c6f66; }
-  /* お金：最初に出す大きい数字と、請求の知らせ */
+  /* 請求と支払：最初に出す大きい数字と、請求の知らせ */
   .bigdue {
     display: block; width: 100%; text-align: left; border-radius: 14px;
     padding: 15px 18px; margin-bottom: 12px; cursor: pointer;
@@ -282,6 +287,13 @@
 </head>
 <body>
 <div id="app">
+  <nav class="side" id="tabs">
+    <button data-tab="home" class="on">ホーム</button>
+    <button data-tab="menu">メニュー</button>
+    <button data-tab="cal">カレンダー</button>
+    <button data-tab="money">請求と支払<span class="tabadge" id="moneyBadge" style="display:none;"></span></button>
+  </nav>
+  <div id="rightCol">
   <header>
     <div>
       <div class="date" id="hDate"></div>
@@ -290,20 +302,17 @@
     <div class="spacer"></div>
     <button class="btn main" id="hRegBtn" style="min-height:58px;font-size:19px;">＋ 予約を入れる</button>
   </header>
-  <nav class="tabs" id="tabs">
-    <button data-tab="home" class="on">ホーム</button>
-    <button data-tab="cal">カレンダー</button>
-    <button data-tab="patients">患者さん</button>
-    <button data-tab="contractors">協力業者さん</button>
-    <button data-tab="money">お金<span class="tabadge" id="moneyBadge" style="display:none;"></span></button>
-  </nav>
   <main>
     <section class="view on" id="view-home"></section>
     <section class="view" id="view-cal"></section>
+    <section class="view" id="view-money"></section>
+    <section class="view" id="view-menu"></section>
     <section class="view" id="view-patients"></section>
     <section class="view" id="view-contractors"></section>
-    <section class="view" id="view-money"></section>
+    <section class="view" id="view-billtos"></section>
+    <section class="view" id="view-settings"></section>
   </main>
+  </div>
 </div>
 <div id="shade"></div>
 <aside id="sheet">
@@ -315,9 +324,9 @@
 </aside>
 <div id="paperView"></div>
 <div id="printArea"></div>
-<script src="dummy-data.js?v=20261130i"></script>
-<script src="dummy-data-rich.js?v=20261130i"></script>
-<script src="store.js?v=20261130i"></script>
+<script src="dummy-data.js?v=20261130j"></script>
+<script src="dummy-data-rich.js?v=20261130j"></script>
+<script src="store.js?v=20261130j"></script>
 <script>
 'use strict';
 var S = CT.state;
@@ -342,8 +351,10 @@ function resByDate(date) {
 var curTab = 'home';
 function goTab(tab) {
   curTab = tab;
+  /* 台帳と設定の画面は、左の入口では「メニュー」を光らせる */
+  var hl = (tab === 'patients' || tab === 'contractors' || tab === 'billtos' || tab === 'settings') ? 'menu' : tab;
   var btns = $('tabs').querySelectorAll('button');
-  for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('on', btns[i].getAttribute('data-tab') === tab);
+  for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('on', btns[i].getAttribute('data-tab') === hl);
   var views = document.querySelectorAll('.view');
   for (var j = 0; j < views.length; j++) views[j].classList.toggle('on', views[j].id === 'view-' + tab);
   render();
@@ -352,9 +363,12 @@ function render() {
   S = CT.state;
   if (curTab === 'home') renderHome();
   else if (curTab === 'cal') renderCal();
+  else if (curTab === 'money') renderMoney();
+  else if (curTab === 'menu') renderMenu();
   else if (curTab === 'patients') renderPatients();
   else if (curTab === 'contractors') renderContractors();
-  else if (curTab === 'money') renderMoney();
+  else if (curTab === 'billtos') renderBillTos();
+  else if (curTab === 'settings') renderSettings();
   var bd = $('moneyBadge');
   if (bd) {
     var dues = dueBillTos();
@@ -703,7 +717,7 @@ function renderResAction(r) {
         (busy ? '<span class="busy">この時間は、予定か別の仕事が入っています</span>' : '') +
         '</button>';
     });
-    if (!S.contractors.length) h += '<div class="empty">協力業者さんはまだいません。「協力業者さん」の画面から登録できます。</div>';
+    if (!S.contractors.length) h += '<div class="empty">協力業者さんはまだいません。メニューの「協力業者さん」から登録できます。</div>';
     h += '<div id="reqConfirm"></div>';
   } else if (r.stage === 'waiting') {
     var c = CT.contractor(r.contractorId);
@@ -772,7 +786,7 @@ function renderReg() {
   var h = stepsBar(reg.step);
   if (reg.step === 'patient') {
     h += '<h2 class="sec" style="margin-top:0;">どなたの予約ですか</h2>';
-    if (!S.patients.length) h += '<div class="empty">患者さんはまだいません。「患者さん」の画面から登録できます。</div>';
+    if (!S.patients.length) h += '<div class="empty">患者さんはまだいません。メニューの「カルテ」から登録できます。</div>';
     h += S.patients.map(function (p) {
       var places = (p.usualPlaces || []).map(function (x) { return x.label; }).join('・');
       return '<button class="pick" data-pt="' + p.id + '"><span class="n">' + esc(p.name) + 'さん</span>' +
@@ -935,12 +949,14 @@ function renderReg() {
 
 /* ---------- 患者さん ---------- */
 var karteId = null;
+var karteMoneySel = null; /* カルテの「お金の決め方」で選んでいる途中の内容 */
 var patientFormOpen = false;
 function renderPatients() {
   if (karteId) { renderKarte(); return; }
   var list = S.patients.slice().sort(function (a, b) { return (a.furigana || a.name).localeCompare(b.furigana || b.name, 'ja'); });
   var h = '<div class="scroll">';
-  h += '<div class="row" style="margin-bottom:12px;"><span class="grow" style="font-weight:800;">' + list.length + '人の患者さん</span>' +
+  h += '<div style="margin-bottom:10px;"><button class="btn" id="ptBack">← メニューへ戻る</button></div>';
+  h += '<div class="row" style="margin-bottom:12px;"><span class="grow" style="font-weight:800;">カルテ（患者さん ' + list.length + '人）</span>' +
     '<button class="btn main" id="ptAddBtn">＋ 患者さんを登録</button></div>';
   if (patientFormOpen) {
     h += '<div class="card" style="cursor:default;">' +
@@ -957,6 +973,7 @@ function renderPatients() {
   if (!list.length) h += '<div class="empty">患者さんはまだいません。</div>';
   h += '</div>';
   $('view-patients').innerHTML = h;
+  $('ptBack').addEventListener('click', function () { goTab('menu'); });
   $('ptAddBtn').addEventListener('click', function () { patientFormOpen = !patientFormOpen; renderPatients(); });
   var ng = $('npGo');
   if (ng) ng.addEventListener('click', function () {
@@ -1001,9 +1018,8 @@ function renderKarte() {
     '<div class="kv"><div class="k">いつもの仕事</div><div class="v">' + esc(p.usualJob || '―') + '</div></div>' +
     '<div class="kv"><div class="k">曜日</div><div class="v">' + esc(wd || '―') + '</div></div>' +
     '<div class="kv"><div class="k">時刻</div><div class="v">' + esc((p.usualTimes || []).join('、') || '―') + '</div></div>');
-  h += acc('お金の決め方',
-    '<div class="kv"><div class="k">お金の別</div><div class="v">' + CT.PAYPATTERN[p.payPattern || 'collect'] + '</div></div>' +
-    (p.payPattern === 'bill' ? '<div class="kv"><div class="k">請求先</div><div class="v">' + esc(CT.billToName({ payPattern: 'bill', billToId: p.billToId })) + '</div></div>' : ''));
+  karteMoneySel = { payPattern: p.payPattern || 'collect', billToId: p.billToId || null };
+  h += '<div class="acc"><button class="ah">お金の決め方<span>▽</span></button><div class="ab" id="kMoneyBody"></div></div>';
   var done = S.reservations.filter(function (r) { return r.patientId === p.id && r.stage === 'done'; });
   done.sort(function (a, b) { return a.date < b.date ? 1 : -1; });
   var byMonth = {};
@@ -1024,10 +1040,56 @@ function renderKarte() {
   h += '</div>';
   $('view-patients').innerHTML = h;
   $('kBack').addEventListener('click', function () { karteId = null; renderPatients(); });
+  renderKarteMoney(p);
   var heads = $('view-patients').querySelectorAll('.acc .ah');
   for (var i = 0; i < heads.length; i++) heads[i].addEventListener('click', function () {
     this.parentNode.classList.toggle('open');
   });
+}
+
+function billDayText(bt) {
+  return (bt.billDay === undefined || bt.billDay === null || bt.billDay === '') ? '決めていません' : closeText(bt.billDay);
+}
+/* カルテの「お金の決め方」：この患者さんの請求先を選ぶ所。
+   締め日・請求日は請求先の決め方なので、ここでは表示だけにして、変える時は請求先の画面へ行く。 */
+function renderKarteMoney(p) {
+  var box = $('kMoneyBody'); if (!box) return;
+  var sel = karteMoneySel || { payPattern: p.payPattern || 'collect', billToId: p.billToId || null };
+  karteMoneySel = sel;
+  var h = '<label class="fl" style="margin-top:0;">お金の別</label><div class="optrow" id="kPay">' +
+    Object.keys(CT.PAYPATTERN).map(function (k) {
+      return '<button class="opt' + (sel.payPattern === k ? ' on' : '') + '" data-v="' + k + '">' + CT.PAYPATTERN[k] + '</button>';
+    }).join('') + '</div>';
+  if (sel.payPattern === 'bill') {
+    h += '<label class="fl">請求先</label><div class="optrow" id="kBill">' +
+      S.billTos.map(function (b) {
+        return '<button class="opt' + (sel.billToId === b.id ? ' on' : '') + '" data-v="' + b.id + '">' + esc(b.name) + '</button>';
+      }).join('') + '</div>';
+    var bt = sel.billToId ? CT.billTo(sel.billToId) : null;
+    if (bt) {
+      h += '<div class="kv" style="margin-top:10px;"><div class="k">締め日</div><div class="v">' + closeText(billToClose(bt)) + '締め</div></div>' +
+        '<div class="kv"><div class="k">請求日</div><div class="v">' + billDayText(bt) + '</div></div>' +
+        '<div class="note">締め日と請求日は、請求先の決め方です。変える時は、請求先の画面で変えます。</div>' +
+        '<div style="margin-top:8px;"><button class="btn" id="kToBillTos">請求先の画面へ</button></div>';
+    }
+  }
+  h += '<div style="margin-top:12px;"><button class="btn main" id="kPayGo">この決め方にする</button></div>';
+  box.innerHTML = h;
+  function single(boxId, fn) {
+    var b = $(boxId); if (!b) return;
+    var bs = b.querySelectorAll('.opt');
+    for (var i = 0; i < bs.length; i++) bs[i].addEventListener('click', function () { fn(this.getAttribute('data-v')); });
+  }
+  single('kPay', function (v) { sel.payPattern = v; renderKarteMoney(p); });
+  single('kBill', function (v) { sel.billToId = v; renderKarteMoney(p); });
+  var go = $('kPayGo');
+  if (go) go.addEventListener('click', function () {
+    p.payPattern = sel.payPattern;
+    p.billToId = (sel.payPattern === 'bill') ? sel.billToId : null;
+    CT.save(); renderKarte();
+  });
+  var tb = $('kToBillTos');
+  if (tb) tb.addEventListener('click', function () { goTab('billtos'); });
 }
 
 /* ---------- 協力業者さん ---------- */
@@ -1036,6 +1098,7 @@ var contractorFormOpen = false;
 var newCanDo = [];
 function renderContractors() {
   var h = '<div class="scroll">';
+  h += '<div style="margin-bottom:10px;"><button class="btn" id="ctBack">← メニューへ戻る</button></div>';
   h += '<div class="row" style="margin-bottom:12px;"><span class="grow" style="font-weight:800;">' + S.contractors.length + '人の協力業者さん</span>' +
     '<button class="btn main" id="ctAddBtn">＋ 協力業者さんを登録</button></div>';
   if (contractorFormOpen) {
@@ -1083,6 +1146,7 @@ function renderContractors() {
   if (!S.contractors.length && !contractorFormOpen) h += '<div class="empty">協力業者さんはまだいません。上のボタンから登録できます。</div>';
   h += '</div>';
   $('view-contractors').innerHTML = h;
+  $('ctBack').addEventListener('click', function () { goTab('menu'); });
   $('ctAddBtn').addEventListener('click', function () { contractorFormOpen = !contractorFormOpen; renderContractors(); });
   var rbs = $('view-contractors').querySelectorAll('[data-reinvite]');
   for (var ri = 0; ri < rbs.length; ri++) rbs[ri].addEventListener('click', function () {
@@ -1134,7 +1198,114 @@ function renderContractors() {
   });
 }
 
-/* ---------- お金 ---------- */
+/* ---------- メニュー（台帳と設定の入口） ---------- */
+function renderMenu() {
+  var h = '<div class="scroll">';
+  h += '<h2 class="sec">メニュー</h2>';
+  h += '<button class="pick" data-menu="patients"><span class="n">カルテ</span>' +
+    '<span class="s" style="display:block;">患者さんの記録を見る・登録する（' + S.patients.length + '人）</span></button>';
+  h += '<button class="pick" data-menu="contractors"><span class="n">協力業者さん</span>' +
+    '<span class="s" style="display:block;">協力業者さんの登録と情報（' + S.contractors.length + '人）</span></button>';
+  h += '<button class="pick" data-menu="billtos"><span class="n">請求先</span>' +
+    '<span class="s" style="display:block;">請求先の名前と、締め日・請求日の決め方（' + S.billTos.length + '件）</span></button>';
+  h += '<button class="pick" data-menu="settings"><span class="n">設定</span>' +
+    '<span class="s" style="display:block;">元請けの名前・請求書のひな形・支払い日の決め方</span></button>';
+  h += '</div>';
+  $('view-menu').innerHTML = h;
+  var btns = $('view-menu').querySelectorAll('[data-menu]');
+  for (var i = 0; i < btns.length; i++) btns[i].addEventListener('click', function () {
+    var t = this.getAttribute('data-menu');
+    if (t === 'patients') karteId = null;
+    goTab(t);
+  });
+}
+
+/* ---------- 請求先 ---------- */
+var billToFormOpen = false;
+function renderBillTos() {
+  var h = '<div class="scroll">';
+  h += '<div style="margin-bottom:10px;"><button class="btn" id="btBack">← メニューへ戻る</button></div>';
+  h += '<div class="row" style="margin-bottom:12px;"><span class="grow" style="font-weight:800;">請求先 ' + S.billTos.length + '件</span>' +
+    '<button class="btn main" id="btAddBtn">＋ 請求先を登録</button></div>';
+  if (billToFormOpen) {
+    h += '<div class="card" style="cursor:default;">' +
+      '<label class="fl" style="margin-top:0;">請求先の名前</label><input type="text" id="nbName" placeholder="例：○○病院">' +
+      '<div style="margin-top:12px;"><button class="btn main" id="nbGo">登録する</button></div></div>';
+  }
+  h += S.billTos.map(function (bt) {
+    return '<div class="card" style="cursor:default;">' +
+      '<div style="font-size:20px;font-weight:900;">' + esc(bt.name) + '</div>' +
+      '<div class="kv"><div class="k">締め日</div><div class="v"><select class="mini" id="btCd-' + bt.id + '">' + dayOptsHtml(billToClose(bt), false) + '</select></div></div>' +
+      '<div class="kv"><div class="k">請求日</div><div class="v"><select class="mini" id="btBd-' + bt.id + '">' + dayOptsHtml((bt.billDay === undefined || bt.billDay === null) ? '' : bt.billDay, true) + '</select></div></div>' +
+      '<div class="note">締め日は、請求を区切る日です。決めない所は月末締めになります。請求日が来ると、まだ請求していない仕事が残っている時に、開いた時に知らせが出ます。</div>' +
+      '<div style="margin-top:10px;"><button class="btn main" data-btsave="' + bt.id + '">この決め方にする</button></div></div>';
+  }).join('');
+  h += '<div class="note">介護保険の介助分と生活保護の移送費は、決まった請求先として扱います（この一覧には出ません）。</div>';
+  h += '</div>';
+  $('view-billtos').innerHTML = h;
+  $('btBack').addEventListener('click', function () { goTab('menu'); });
+  $('btAddBtn').addEventListener('click', function () { billToFormOpen = !billToFormOpen; renderBillTos(); });
+  var nb = $('nbGo');
+  if (nb) nb.addEventListener('click', function () {
+    var name = $('nbName').value.trim(); if (!name) { $('nbName').focus(); return; }
+    S.billTos.push({ id: CT.newId('bt'), name: name });
+    CT.save(); billToFormOpen = false; renderBillTos();
+  });
+  var sv = $('view-billtos').querySelectorAll('[data-btsave]');
+  for (var i = 0; i < sv.length; i++) sv[i].addEventListener('click', function () {
+    var bt = CT.billTo(this.getAttribute('data-btsave')); if (!bt) return;
+    var cdv = $('btCd-' + bt.id).value;
+    bt.closeDay = (cdv === 'end') ? 'end' : +cdv;
+    var bdv = $('btBd-' + bt.id).value;
+    if (bdv === '') { delete bt.billDay; } else { bt.billDay = (bdv === 'end') ? 'end' : +bdv; }
+    CT.save(); renderBillTos();
+  });
+}
+
+/* ---------- 設定 ---------- */
+function renderSettings() {
+  var h = '<div class="scroll">';
+  h += '<div style="margin-bottom:10px;"><button class="btn" id="stBack">← メニューへ戻る</button></div>';
+  h += '<h2 class="sec">元請けの名前</h2>' +
+    '<div class="card" style="cursor:default;">' +
+    '<div class="note" style="margin-bottom:6px;">協力業者さんの画面に、「○○さんからの仕事」と出ます。</div>' +
+    '<label class="fl">名前や屋号</label><input type="text" id="setPrimeName" value="' + esc(S.settings.primeName || '') + '" placeholder="例：あおば介護タクシー">' +
+    '<div style="margin-top:12px;"><button class="btn main" id="setPrimeGo">この名前にする</button></div></div>';
+  var ivf = invoiceFrom();
+  h += '<h2 class="sec">請求書のひな形</h2>' +
+    '<div class="card" style="cursor:default;">' +
+    '<div class="note" style="margin-bottom:6px;">請求書に出る、出す側の名前と住所と電話番号です。</div>' +
+    '<label class="fl">名前や屋号</label><input type="text" id="setIvName" value="' + esc(ivf.name) + '">' +
+    '<label class="fl">住所</label><input type="text" id="setIvAddr" value="' + esc(ivf.address) + '">' +
+    '<label class="fl">電話番号</label><input type="text" id="setIvPhone" value="' + esc(ivf.phone) + '">' +
+    '<div style="margin-top:12px;"><button class="btn main" id="setIvGo">この内容にする</button></div></div>';
+  h += '<h2 class="sec">支払い日の決め方</h2>' +
+    '<div class="card" style="cursor:default;">' +
+    '<div class="kv"><div class="k">今の決め方</div><div class="v">締め日：' + esc(S.settings.closeDay) + '／支払い日：' + esc(S.settings.payDay) + '</div></div>' +
+    '<label class="fl">締め日</label><input type="text" id="setClose" value="' + esc(S.settings.closeDay) + '">' +
+    '<label class="fl">支払い日</label><input type="text" id="setPay" value="' + esc(S.settings.payDay) + '">' +
+    '<div style="margin-top:12px;"><button class="btn main" id="setGo">この決め方にする</button></div></div>';
+  h += '</div>';
+  $('view-settings').innerHTML = h;
+  $('stBack').addEventListener('click', function () { goTab('menu'); });
+  $('setGo').addEventListener('click', function () {
+    S.settings.closeDay = $('setClose').value.trim() || S.settings.closeDay;
+    S.settings.payDay = $('setPay').value.trim() || S.settings.payDay;
+    CT.save(); renderSettings();
+  });
+  $('setPrimeGo').addEventListener('click', function () {
+    S.settings.primeName = $('setPrimeName').value.trim();
+    CT.save(); renderSettings();
+  });
+  $('setIvGo').addEventListener('click', function () {
+    S.settings.invoiceFrom = {
+      name: $('setIvName').value.trim(), address: $('setIvAddr').value.trim(), phone: $('setIvPhone').value.trim()
+    };
+    CT.save(); renderSettings();
+  });
+}
+
+/* ---------- 請求と支払 ---------- */
 var moneyMonth = CT.monthOf(CT.today());
 var moneyOpenBill = false;
 var moneyOpenPay = false;
@@ -1413,35 +1584,6 @@ function renderMoney() {
     if (!anyPay) h += '<div class="empty">この月に、支払いの対象になる仕事はありません。</div>';
   }
 
-  /* 設定 */
-  h += '<h2 class="sec">元請けの名前</h2>' +
-    '<div class="card" style="cursor:default;">' +
-    '<div class="note" style="margin-bottom:6px;">協力業者さんの画面に、「○○さんからの仕事」と出ます。</div>' +
-    '<label class="fl">名前や屋号</label><input type="text" id="setPrimeName" value="' + esc(S.settings.primeName || '') + '" placeholder="例：あおば介護タクシー">' +
-    '<div style="margin-top:12px;"><button class="btn main" id="setPrimeGo">この名前にする</button></div></div>';
-  h += '<h2 class="sec">請求先ごとの決め方</h2>' +
-    '<div class="card" style="cursor:default;">' +
-    '<div class="note" style="margin-bottom:6px;">請求先ごとに、締め日（区切る日）と請求日（請求する日）を決められます。締め日を決めない所は、月末締めになります。請求日が来ると、開いた時に知らせが出ます。</div>';
-  S.billTos.forEach(function (bt) {
-    h += '<div class="kv"><div class="k">' + esc(bt.name) + '</div><div class="v">' +
-      '締め日 <select class="mini" id="cd-' + bt.id + '">' + dayOptsHtml(billToClose(bt), false) + '</select>　' +
-      '請求日 <select class="mini" id="bd-' + bt.id + '">' + dayOptsHtml((bt.billDay === undefined || bt.billDay === null) ? '' : bt.billDay, true) + '</select></div></div>';
-  });
-  h += '<div style="margin-top:12px;"><button class="btn main" id="setBtGo">この決め方にする</button></div></div>';
-  var ivf = invoiceFrom();
-  h += '<h2 class="sec">請求書のひな形</h2>' +
-    '<div class="card" style="cursor:default;">' +
-    '<div class="note" style="margin-bottom:6px;">請求書に出る、出す側の名前と住所と電話番号です。</div>' +
-    '<label class="fl">名前や屋号</label><input type="text" id="setIvName" value="' + esc(ivf.name) + '">' +
-    '<label class="fl">住所</label><input type="text" id="setIvAddr" value="' + esc(ivf.address) + '">' +
-    '<label class="fl">電話番号</label><input type="text" id="setIvPhone" value="' + esc(ivf.phone) + '">' +
-    '<div style="margin-top:12px;"><button class="btn main" id="setIvGo">この内容にする</button></div></div>';
-  h += '<h2 class="sec">支払い日の決め方</h2>' +
-    '<div class="card" style="cursor:default;">' +
-    '<div class="kv"><div class="k">今の決め方</div><div class="v">締め日：' + esc(S.settings.closeDay) + '／支払い日：' + esc(S.settings.payDay) + '</div></div>' +
-    '<label class="fl">締め日</label><input type="text" id="setClose" value="' + esc(S.settings.closeDay) + '">' +
-    '<label class="fl">支払い日</label><input type="text" id="setPay" value="' + esc(S.settings.payDay) + '">' +
-    '<div style="margin-top:12px;"><button class="btn main" id="setGo">この決め方にする</button></div></div>';
   h += '</div>';
   $('view-money').innerHTML = h;
   $('mmPrev').addEventListener('click', function () { moneyMonth = CT.addMonths(moneyMonth, -1); renderMoney(); });
@@ -1494,30 +1636,6 @@ function renderMoney() {
       S.payouts = payList().filter(function (x) { return x.id !== id3; });
       CT.save(); renderMoney();
     } else { this.setAttribute('data-confirm', '1'); this.textContent = '本当に取り消しますか（もう一度押すと取り消し）'; }
-  });
-  $('setGo').addEventListener('click', function () {
-    S.settings.closeDay = $('setClose').value.trim() || S.settings.closeDay;
-    S.settings.payDay = $('setPay').value.trim() || S.settings.payDay;
-    CT.save(); renderMoney();
-  });
-  $('setPrimeGo').addEventListener('click', function () {
-    S.settings.primeName = $('setPrimeName').value.trim();
-    CT.save(); renderMoney();
-  });
-  $('setBtGo').addEventListener('click', function () {
-    S.billTos.forEach(function (bt) {
-      var cdv = $('cd-' + bt.id).value;
-      bt.closeDay = (cdv === 'end') ? 'end' : +cdv;
-      var bdv = $('bd-' + bt.id).value;
-      if (bdv === '') { delete bt.billDay; } else { bt.billDay = (bdv === 'end') ? 'end' : +bdv; }
-    });
-    CT.save(); renderMoney();
-  });
-  $('setIvGo').addEventListener('click', function () {
-    S.settings.invoiceFrom = {
-      name: $('setIvName').value.trim(), address: $('setIvAddr').value.trim(), phone: $('setIvPhone').value.trim()
-    };
-    CT.save(); renderMoney();
   });
   if (pendingInvoice) {
     var pin = pendingInvoice; pendingInvoice = null;
