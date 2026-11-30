@@ -176,9 +176,9 @@
   .tlside > * + * { margin-top: 8px; }
   .tlpanel { background: #fff; border: 1.5px solid #d7e2dc; border-radius: 12px; padding: 10px 12px; overflow-y: auto; }
   .tlpanel h3 { font-size: 15.5px; font-weight: 900; margin-bottom: 6px; }
-  /* 右列の四角の開閉は tlPanelOpen。閉じている時の入口は、日の移動バーの右端のボタン
-     （.tlbarbtn、両方とも閉じている時だけバーに出す）。どちらか開いている間は、
-     開いていない方が右列の中で題名だけのボタン（.tlonly）になる。
+  /* 右列の四角の開閉は tlPanelOpen。閉じている時の入口は、日の移動バーの右端の
+     「状態と予定」ボタン1つ（.tlbarbtn、両方とも閉じている時だけバーに出し、押すと両方とも開く）。
+     どちらか開いている間は、開いていない方が右列の中で題名だけのボタン（.tlonly）になる。
      開いた四角は中身に合わせた高さにし（列いっぱいに伸ばさない）、
      中身が列より長い時だけ、枠の中でスクロールする */
   #tlStatusPanel { flex: 0 1 auto; min-height: 0; }
@@ -665,11 +665,11 @@ function renderHome() {
     '<button class="btn calnav" id="homeNext">次の日 →</button>' +
     (calDaySel !== CT.today() ? '<button class="btn calnav" id="homeToday">今日</button>' : '') +
     '<span class="grow"></span>' +
-    /* 右列の四角は、両方とも閉じている間だけ、開くボタンを日の移動バーの右端に出す。
+    /* 右列の四角は、両方とも閉じている間だけ、開くボタン（「状態と予定」1つ）を
+       日の移動バーの右端に出す。押すと両方とも開いた状態で右列が出る。
        どちらか開いている間は、開閉は右列の中で行う（dayStatusHtml／dayBillHtml） */
     ((tlPanelOpen.status || tlPanelOpen.bill) ? '' :
-      '<button type="button" class="btn calnav tlbarbtn" id="tlStatusPanel" data-tltoggle="status">下請けさんの状態</button>' +
-      '<button type="button" class="btn calnav tlbarbtn" id="tlBillPanel" data-tltoggle="bill">請求書等の予定</button>') +
+      '<button type="button" class="btn calnav tlbarbtn" id="tlBothPanel" data-tltoggle="both">状態と予定</button>') +
     '</div></div>';
   h += '<div class="calbody">' + dayViewHtml() + '</div>';
   /* 試作のデータ切り替え・注記・ご意見の入口は設定へ移した（ホームはボードの高さを最大にするため、
@@ -696,11 +696,12 @@ function renderHome() {
     tlCenterPending = true;
     renderHome();
   });
-  /* 右列の四角の開閉（見出しの段を押す） */
+  /* 右列の四角の開閉（見出しの段を押す。バーの「状態と予定」は両方とも開く） */
   var tgl = $('view-home').querySelectorAll('[data-tltoggle]');
   for (var tg = 0; tg < tgl.length; tg++) tgl[tg].addEventListener('click', function () {
     var k = this.getAttribute('data-tltoggle');
-    tlPanelOpen[k] = !tlPanelOpen[k];
+    if (k === 'both') { tlPanelOpen.status = true; tlPanelOpen.bill = true; }
+    else { tlPanelOpen[k] = !tlPanelOpen[k]; }
     renderHome();
   });
   tlAfterRender($('view-home'), keepTl);
