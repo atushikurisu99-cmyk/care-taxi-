@@ -374,6 +374,59 @@
     return p ? p.name : '本人';
   }
 
+  /* ---------- 場所の住所と座標（地図アプリで開くため） ---------- */
+  /* 予約の場所は名前だけを持っているので、住所は患者さんの記録から引く。
+     「自宅」は患者さんの住所そのもの。それ以外は「よく行く場所」のメモの
+     先頭（／より前）が住所になっている。住所らしくないメモは住所として扱わない。 */
+  function addressHead(note) {
+    var head = String(note || '').split('／')[0].trim();
+    if (!/(市|区|町|村|郡)/.test(head)) return '';
+    return head;
+  }
+  function placeAddress(r, which) {
+    if (!r) return '';
+    var label = which === 'from' ? r.fromPlace : r.toPlace;
+    if (!label) return '';
+    var p = r.patientId ? patient(r.patientId) : null;
+    if (label === '自宅') return p ? String(p.address || '') : '';
+    if (p && p.usualPlaces) {
+      for (var i = 0; i < p.usualPlaces.length; i++) {
+        if (p.usualPlaces[i].label === label) return addressHead(p.usualPlaces[i].note);
+      }
+    }
+    return '';
+  }
+  /* 住所から座標を引く（国土地理院の住所検索。キーは要らない）。取れなければ null。
+     返ってくる座標は [経度, 緯度] の順なので、ここで並べ替える。 */
+  function geocode(address) {
+    var q = String(address || '').replace(/（[^）]*）/g, '').trim();
+    if (!q) return Promise.resolve(null);
+    return fetch('https://msearch.gsi.go.jp/address-search/AddressSearch?q=' + encodeURIComponent(q))
+      .then(function (res) { return res.json(); })
+      .then(function (list) {
+        if (list && list.length && list[0].geometry && list[0].geometry.coordinates) {
+          var c = list[0].geometry.coordinates;
+          if (typeof c[0] === 'number' && typeof c[1] === 'number') return { lat: c[1], lng: c[0] };
+        }
+        return null;
+      }).catch(function () { return null; });
+  }
+  /* 予約の場所の座標。記録にあればそれを使い、無ければ住所から引いて
+     予約の記録に残す（fromLat/fromLng・toLat/toLng）。次からは引き直さない。 */
+  function placeCoords(r, which) {
+    var latKey = which === 'from' ? 'fromLat' : 'toLat';
+    var lngKey = which === 'from' ? 'fromLng' : 'toLng';
+    if (typeof r[latKey] === 'number' && typeof r[lngKey] === 'number') {
+      return Promise.resolve({ lat: r[latKey], lng: r[lngKey] });
+    }
+    var addr = placeAddress(r, which);
+    if (!addr) return Promise.resolve(null);
+    return geocode(addr).then(function (c) {
+      if (c) { r[latKey] = c.lat; r[lngKey] = c.lng; save(); }
+      return c;
+    });
+  }
+
   /* ---------- 変更の道具 ---------- */
   function logHistory(r, text) {
     r.history = r.history || [];
@@ -548,6 +601,9 @@
     reservation: reservation,
     billTo: billTo,
     billToName: billToName,
+    placeAddress: placeAddress,
+    geocode: geocode,
+    placeCoords: placeCoords,
     payerBillTos: payerBillTos,
     billDestOfPatient: billDestOfPatient,
     billDestOfRes: billDestOfRes,

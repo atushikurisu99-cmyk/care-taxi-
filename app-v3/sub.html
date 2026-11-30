@@ -158,9 +158,9 @@
     <section class="view" id="view-me"></section>
   </main>
 </div>
-<script src="dummy-data.js?v=20261130ac"></script>
-<script src="dummy-data-rich.js?v=20261130ac"></script>
-<script src="store.js?v=20261130ac"></script>
+<script src="dummy-data.js?v=20261130af"></script>
+<script src="dummy-data-rich.js?v=20261130af"></script>
+<script src="store.js?v=20261130af"></script>
 <script>
 'use strict';
 var S = CT.state;
@@ -185,6 +185,56 @@ function myJobs(stageList) {
 
 var curTab = 'jobs';
 var detailId = null;
+
+/* ---------- 地図アプリの選択（この端末だけの決め） ---------- */
+var MAPAPPKEY = 'caretaxi-v3-mapapp';
+var MAP_APPS = [
+  { id: 'google', name: 'Googleマップ' },
+  { id: 'apple', name: 'Appleマップ' },
+  { id: 'yahoo', name: 'Yahoo!カーナビ' }
+];
+function mapApp() {
+  var v = null;
+  try { v = localStorage.getItem(MAPAPPKEY); } catch (e) {}
+  return (v === 'apple' || v === 'yahoo') ? v : 'google';
+}
+function setMapApp(v) { try { localStorage.setItem(MAPAPPKEY, v); } catch (e) {} }
+/* 選んだ地図アプリを、その場所を入れた状態で開く。
+   座標が取れた時は座標で、取れない時は住所の文字で渡す（Yahoo!カーナビは座標が要る）。 */
+function openMap(r, which) {
+  var name = which === 'from' ? r.fromPlace : r.toPlace;
+  var addr = CT.placeAddress(r, which);
+  var app = mapApp();
+  var msg = $('dMapMsg');
+  function go(url) {
+    var a = document.createElement('a');
+    a.href = url; a.target = '_blank'; a.rel = 'noopener';
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 100);
+  }
+  CT.placeCoords(r, which).then(function (c) {
+    if (app === 'yahoo') {
+      if (!c) { if (msg) msg.textContent = '地図を開けませんでした'; return; }
+      go('yjcarnavi://navi/select?lat=' + c.lat + '&lon=' + c.lng + '&name=' + encodeURIComponent(name || ''));
+      return;
+    }
+    var dest = c ? (c.lat + ',' + c.lng) : encodeURIComponent(addr);
+    if (app === 'apple') go('https://maps.apple.com/?daddr=' + dest);
+    else go('https://www.google.com/maps/dir/?api=1&destination=' + dest);
+  });
+}
+/* 仕事の詳しい内容に出す、場所の行（名前・住所・「地図で開く」ボタン）。
+   住所が分からない場所には、住所もボタンも出さない。 */
+function placeKv(r, which, label) {
+  var name = which === 'from' ? r.fromPlace : r.toPlace;
+  var addr = CT.placeAddress(r, which);
+  var h = '<div class="kv"><div class="k">' + label + '</div><div class="v">' + esc(name);
+  if (addr) {
+    h += '<div style="font-size:14.5px;color:#5c6f66;font-weight:700;">' + esc(addr) + '</div>' +
+      '<div style="margin-top:6px;"><button class="btn" data-map="' + which + '" style="min-height:46px;font-size:15.5px;padding:4px 14px;">地図で開く</button></div>';
+  }
+  return h + '</div></div>';
+}
 /* 申し送りの下書きと「残しました」の知らせは、取り込みで描き直されても消えないよう仕事ごとに持つ */
 var noteDrafts = {};
 var noteSavedFor = {};
@@ -411,6 +461,10 @@ function renderMe() {
     '<label class="fl">できる事（当てはまる物を全部選んでください）</label><div class="optrow" id="meCan">' +
     CT.CANDO_OPTS.map(function (c) { return '<button class="opt' + (meCanDo.indexOf(c) >= 0 ? ' on' : '') + '" data-v="' + c + '">' + c + '</button>'; }).join('') + '</div>' +
     '<div class="note" style="margin-top:6px;">仕事に合う依頼が届くように、元請けさんに伝わります。</div>' +
+    '<h2 class="sec">地図アプリ</h2>' +
+    '<div class="note">仕事の住所から地図を開く時に使うアプリです。この端末に入っているアプリを選んでください。</div>' +
+    '<div class="optrow" id="meMapApp" style="margin-top:8px;">' +
+    MAP_APPS.map(function (a) { return '<button class="opt' + (mapApp() === a.id ? ' on' : '') + '" data-mapapp="' + a.id + '">' + a.name + '</button>'; }).join('') + '</div>' +
     '<h2 class="sec">車検と保険</h2>' +
     '<div class="note">期限が近づいた時に、元請けさんと自分に分かるようにするための物です。</div>' +
     docBlock('insp', '車検の期限', '車検証の写真', meDocs.inspDate, meDocs.inspImg, 'meInspDate', 'meInspFile', 'meInspDel') +
@@ -428,6 +482,16 @@ function renderMe() {
     else { meCanDo.push(v); this.classList.add('on'); }
     meMsg = '';
   });
+  var mapBox = $('meMapApp');
+  if (mapBox) {
+    var mbs = mapBox.querySelectorAll('.opt');
+    for (var mi2 = 0; mi2 < mbs.length; mi2++) mbs[mi2].addEventListener('click', function () {
+      setMapApp(this.getAttribute('data-mapapp'));
+      var all = mapBox.querySelectorAll('.opt');
+      for (var j2 = 0; j2 < all.length; j2++) all[j2].classList.toggle('on', all[j2] === this);
+      meMsg = '';
+    });
+  }
   $('meKana').addEventListener('input', function () { meDraft.kana = this.value; });
   $('mePhone').addEventListener('input', function () { meDraft.phone = this.value; });
   $('meInspDate').addEventListener('input', function () { meDocs.inspDate = this.value; });
@@ -557,8 +621,9 @@ function renderDetail() {
   h += '<div class="kv"><div class="k">患者さん</div><div class="v">' + esc(p ? p.name : '') + 'さん</div></div>';
   if (r.timeNote) h += '<div class="kv"><div class="k">時刻</div><div class="v">' + esc(r.timeNote) + '</div></div>';
   h += '<div class="kv"><div class="k">仕事</div><div class="v">' + esc(r.jobType) + '</div></div>';
-  h += '<div class="kv"><div class="k">迎え場所</div><div class="v">' + esc(r.fromPlace) + '</div></div>';
-  h += '<div class="kv"><div class="k">行き先</div><div class="v">' + esc(r.toPlace) + '</div></div>';
+  h += placeKv(r, 'from', '迎え場所');
+  h += placeKv(r, 'to', '行き先');
+  h += '<div id="dMapMsg" style="color:#a33b3b;font-weight:800;margin-top:4px;"></div>';
   if (r.conditions && r.conditions.length) h += '<div class="kv"><div class="k">状態</div><div class="v">' + esc(r.conditions.join('、')) + '</div></div>';
   if (r.equipment && r.equipment.length) h += '<div class="kv"><div class="k">資機材</div><div class="v">' + esc(r.equipment.join('、')) + '</div></div>';
   if (r.attendant) h += '<div class="kv"><div class="k">付き添い</div><div class="v">' + esc(r.attendant) + '</div></div>';
@@ -583,6 +648,10 @@ function renderDetail() {
   h += '</div>';
   $('view-jobs').innerHTML = h;
   $('dBack').addEventListener('click', function () { detailId = null; renderJobs(); });
+  var mapBtns = $('view-jobs').querySelectorAll('[data-map]');
+  for (var mi = 0; mi < mapBtns.length; mi++) mapBtns[mi].addEventListener('click', function () {
+    openMap(r, this.getAttribute('data-map'));
+  });
   var acc = $('dAccept');
   if (acc) acc.addEventListener('click', function () { CT.setStage(r, 'fixed', me().name + 'さんが受けました'); renderDetail(); });
   var dec = $('dDecline');
