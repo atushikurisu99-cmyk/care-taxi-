@@ -370,6 +370,17 @@ function renderEntry() {
   } else if (!inviteGone) {
     h += '<div class="empty">登録の案内はまだ届いていません。元請けさんが協力業者さんを登録すると、ここに出ます。</div>';
   }
+  /* 前に登録した事がある方が、端末に覚えていた印を見つけられない時に、
+     自分の名前を選んで、そのまま入り直せるようにする */
+  var registered = S.contractors.filter(function (ct) { return ct.registered; });
+  if (registered.length) {
+    h += '<h2 class="sec">前に登録した方</h2>';
+    h += '<div class="note" style="margin-bottom:8px;">前に登録した事がある方は、自分の名前を押してください。そのまま仕事の画面に入ります。</div>';
+    h += registered.map(function (ct) {
+      return '<button class="pick" data-reenter="' + ct.id + '"><span class="n">' + esc(ct.name) + '</span>' +
+        '<span class="s">押すと、仕事の画面に入ります</span></button>';
+    }).join('');
+  }
   if (entryErr) h += '<div style="color:#a33b3b;font-weight:800;margin-top:10px;">' + esc(entryErr) + '</div>';
   h += '</div>';
   $('view-jobs').innerHTML = h;
@@ -377,6 +388,12 @@ function renderEntry() {
   for (var i = 0; i < bs.length; i++) bs[i].addEventListener('click', function () {
     entryCtId = this.getAttribute('data-invite');
     entryStep = 'form'; entryErr = ''; inviteGone = false; render();
+  });
+  var rs = $('view-jobs').querySelectorAll('[data-reenter]');
+  for (var j = 0; j < rs.length; j++) rs[j].addEventListener('click', function () {
+    meId = this.getAttribute('data-reenter');
+    try { localStorage.setItem(MEKEY, meId); } catch (e) {}
+    entryStep = 'top'; entryErr = ''; inviteGone = false; detailId = null; render();
   });
 }
 function renderExpired() {
