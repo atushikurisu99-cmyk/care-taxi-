@@ -21,134 +21,177 @@
      スクロールの最中に見出しやタブがコンテンツへ重なって見える原因になる */
   #app { display: flex; flex-direction: column; height: 100%; }
   header {
-    flex: 0 0 auto; display: flex; align-items: center;
-    padding: 10px 16px; background: #ffffff; border-bottom: 2px solid #d7e2dc;
+    flex: 0 0 auto; display: flex; flex-direction: column;
+    padding: 8px 14px; background: #ffffff; border-bottom: 2px solid #d7e2dc;
   }
-  header > * + * { margin-left: 14px; }
-  header .date { font-size: 24px; font-weight: 800; }
-  header .who { font-size: 14px; color: #5c6f66; font-weight: 700; }
-  header .from { font-size: 16.5px; font-weight: 800; color: #33503f; margin-top: 2px; }
+  header .hrow { display: flex; align-items: center; }
+  header .hrow > * + * { margin-left: 12px; }
+  header .date { font-size: 20px; font-weight: 800; line-height: 1.25; }
+  header .from { font-size: 14.5px; font-weight: 800; color: #33503f; margin-top: 1px; line-height: 1.3; }
+  header .screen { font-size: 13px; font-weight: 700; color: #5c6f66; margin-top: 1px; line-height: 1.3; }
   header .spacer { flex: 1; }
+  header .myname { font-size: 16px; font-weight: 900; white-space: nowrap; }
   nav.tabs {
-    flex: 0 0 auto; display: flex; padding: 8px 12px;
+    flex: 0 0 auto; display: flex; padding: 6px 10px;
     background: #f4f8f5; border-bottom: 2px solid #d7e2dc;
   }
-  nav.tabs > * + * { margin-left: 8px; }
+  nav.tabs > * + * { margin-left: 7px; }
   nav.tabs button {
-    flex: 1; min-height: 54px; border: 2px solid #b9ccc2; background: #ffffff;
-    border-radius: 12px; font-size: 18px; font-weight: 800; color: #33503f; cursor: pointer;
+    flex: 1; min-height: 46px; border: 2px solid #b9ccc2; background: #ffffff;
+    border-radius: 11px; font-size: 16px; font-weight: 800; color: #33503f; cursor: pointer;
   }
   nav.tabs button.on { background: #2e7d4f; border-color: #2e7d4f; color: #ffffff; }
+  .tbadge {
+    display: inline-block; min-width: 21px; text-align: center; margin-left: 5px;
+    background: #c26a00; color: #fff; border-radius: 999px; padding: 0 5px;
+    font-size: 12.5px; line-height: 19px; font-weight: 900; vertical-align: 2px;
+  }
   main { flex: 1 1 auto; overflow: hidden; position: relative; }
   .view { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: none; flex-direction: column; }
   .view.on { display: flex; }
-  .scroll { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; padding: 12px 14px 20px; }
+  .scroll { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; padding: 10px 12px 18px; }
   .btn {
     display: inline-flex; align-items: center; justify-content: center;
-    min-height: 54px; padding: 8px 18px; border-radius: 12px; border: 2px solid #b9ccc2;
-    background: #ffffff; font-size: 18px; font-weight: 800; color: #33503f; cursor: pointer;
+    min-height: 48px; padding: 6px 16px; border-radius: 11px; border: 2px solid #b9ccc2;
+    background: #ffffff; font-size: 16.5px; font-weight: 800; color: #33503f; cursor: pointer;
   }
   .btn.main { background: #2e7d4f; border-color: #2e7d4f; color: #fff; }
   .btn.warn { background: #fff4e0; border-color: #e0a83c; color: #7a5410; }
   .btn.danger { background: #ffffff; border-color: #d98a8a; color: #a33b3b; }
-  .btn.big { min-height: 66px; font-size: 21px; width: 100%; }
+  .btn.big { min-height: 58px; font-size: 19px; width: 100%; }
+  .btn.small { min-height: 40px; font-size: 13.5px; padding: 4px 11px; border-radius: 10px; }
   .btn:disabled { opacity: .45; }
   .row { display: flex; align-items: center; }
-  .row > * + * { margin-left: 10px; }
+  .row > * + * { margin-left: 9px; }
   /* 横並びの中の入力欄が、欄の固有の幅に引っ張られてカードからはみ出さないようにする */
   .row > .grow { min-width: 0; }
   .row > input, .row > select, .row > textarea { min-width: 0; }
   .btn > * + * { margin-left: 6px; }
   .grow { flex: 1; }
-  h2.sec { font-size: 19px; font-weight: 900; margin: 16px 0 8px; }
+  h2.sec { font-size: 17px; font-weight: 900; margin: 14px 0 7px; }
   h2.sec:first-child { margin-top: 0; }
   .card {
-    background: #fff; border: 2px solid #d7e2dc; border-radius: 14px;
-    padding: 12px 14px; margin-bottom: 10px; cursor: pointer;
+    background: #fff; border: 2px solid #d7e2dc; border-radius: 13px;
+    padding: 10px 12px; margin-bottom: 8px; cursor: pointer;
   }
   .card .top { display: flex; align-items: baseline; }
-  .card .top > * + * { margin-left: 10px; }
-  .card .time { font-size: 21px; font-weight: 900; }
-  .card .name { font-size: 19px; font-weight: 800; white-space: nowrap; }
-  .card .sub { font-size: 15px; color: #5c6f66; margin-top: 3px; line-height: 1.45; }
+  .card .top > * + * { margin-left: 9px; }
+  .card .time { font-size: 18.5px; font-weight: 900; }
+  .card .name { font-size: 17px; font-weight: 800; white-space: nowrap; }
+  .card .sub { font-size: 14px; color: #5c6f66; margin-top: 2px; line-height: 1.4; }
+  .card .cdate { font-size: 13.5px; font-weight: 800; color: #5c6f66; white-space: nowrap; }
+  .card .jname { font-size: 17px; font-weight: 800; white-space: nowrap; margin-top: 1px; }
+  .card .sub.strong { font-weight: 800; }
+  /* 仕事のカードは、状態で左の帯と地の色を変える（元請け側の仕事カードと同じ考え方） */
+  .card.job { border-left-width: 8px; }
+  .card.job.waiting { background: #fffbe8; border-color: #d8c400; }
+  .card.job.doing { background: #f2f7ff; border-color: #7aa7d9; }
   /* 終わった仕事は、記録として小さく並べる */
-  .card.done { padding: 9px 12px; }
-  .card.done .time { font-size: 15.5px; white-space: nowrap; }
-  .card.done .name { font-size: 16px; }
-  .card.done .sub { font-size: 13.5px; margin-top: 2px; }
+  .card.done { padding: 7px 11px; background: #f4f6f4; border-color: #d3d9d3; }
+  .card.done .time { font-size: 14.5px; white-space: nowrap; }
+  .card.done .name { font-size: 15px; }
+  .card.done .sub { font-size: 13px; margin-top: 1px; }
+  /* 今の仕事（無ければ今日の次の仕事）は、入口の一番上に大きく出す */
+  .hero {
+    background: #fff; border: 2px solid #2e7d4f; border-left-width: 8px; border-radius: 14px;
+    padding: 12px 14px; margin-bottom: 10px; cursor: pointer;
+  }
+  .hero.doing { border-color: #2f6fd0; }
+  .hero .hlab { font-size: 13px; font-weight: 900; color: #2e7d4f; }
+  .hero.doing .hlab { color: #2f6fd0; }
+  .hero .htop { display: flex; align-items: baseline; }
+  .hero .htop > * + * { margin-left: 9px; }
+  .hero .htime { font-size: 27px; font-weight: 900; line-height: 1.2; }
+  .hero .hdate { font-size: 15px; font-weight: 800; color: #5c6f66; }
+  .hero .hname { font-size: 20px; font-weight: 800; margin-top: 3px; }
+  .hero .hroute { font-size: 16.5px; font-weight: 700; margin-top: 2px; line-height: 1.45; }
+  .hero .hsub { font-size: 14px; color: #5c6f66; margin-top: 2px; line-height: 1.4; }
+  .hero .sub { font-size: 14px; margin-top: 3px; line-height: 1.4; }
+  .hero .hcaution {
+    background: #fff1f1; border-radius: 9px; padding: 7px 9px; margin-top: 8px;
+    font-size: 14px; font-weight: 700; line-height: 1.45; color: #7b1d1d;
+  }
+  .hero .hact { margin-top: 10px; }
   .chip {
-    display: inline-block; padding: 3px 10px; border-radius: 999px;
-    font-size: 13px; font-weight: 800; white-space: nowrap;
+    display: inline-block; padding: 2px 9px; border-radius: 999px;
+    font-size: 12px; font-weight: 800; white-space: nowrap;
   }
   .st-waiting { background: #fff3a6; color: #6d5c00; }
   .st-fixed { background: #cdeeda; color: #14532d; }
   .st-doing { background: #c3dcff; color: #123f7b; }
   .st-done { background: #e2e2e2; color: #555; }
-  .empty { color: #7a8a82; font-size: 16px; padding: 10px 2px; }
+  .empty { color: #7a8a82; font-size: 15px; padding: 8px 2px; }
   .pick {
     display: block; width: 100%; text-align: left; background: #fff; border: 2px solid #d7e2dc;
-    border-radius: 12px; padding: 14px; margin-bottom: 9px; cursor: pointer;
+    border-radius: 12px; padding: 11px 13px; margin-bottom: 8px; cursor: pointer;
   }
-  .pick .n { font-size: 20px; font-weight: 800; }
-  .pick .s { font-size: 14.5px; color: #5c6f66; margin-top: 2px; }
-  .kv { display: flex; padding: 7px 0; border-bottom: 1px solid #e3ebe6; }
-  .kv > * + * { margin-left: 10px; }
-  .kv .k { flex: 0 0 96px; font-size: 14.5px; font-weight: 800; color: #5c6f66; padding-top: 2px; }
-  .kv .v { flex: 1; font-size: 17px; font-weight: 700; line-height: 1.5; }
+  .pick .n { font-size: 18px; font-weight: 800; }
+  .pick .s { font-size: 13.5px; color: #5c6f66; margin-top: 1px; }
+  .kv { display: flex; padding: 5px 0; border-bottom: 1px solid #e3ebe6; }
+  .kv > * + * { margin-left: 9px; }
+  .kv .k { flex: 0 0 82px; font-size: 13.5px; font-weight: 800; color: #5c6f66; padding-top: 2px; }
+  .kv .v { flex: 1; font-size: 16px; font-weight: 700; line-height: 1.45; }
   .caution {
     background: #fff1f1; border: 2px solid #d98a8a; border-radius: 12px;
-    padding: 10px 12px; margin-bottom: 12px; font-size: 16.5px; font-weight: 700; line-height: 1.55;
+    padding: 9px 11px; margin-bottom: 10px; font-size: 15.5px; font-weight: 700; line-height: 1.5;
   }
-  .caution .ct { font-size: 13px; font-weight: 900; color: #a33b3b; display: block; margin-bottom: 2px; }
+  .caution .ct { font-size: 12.5px; font-weight: 900; color: #a33b3b; display: block; margin-bottom: 1px; }
+  .instbox {
+    background: #eef6ff; border: 2px solid #7aa7d9; border-radius: 12px;
+    padding: 9px 11px; margin-bottom: 10px; font-size: 15.5px; font-weight: 700; line-height: 1.5;
+  }
+  .instbox .ct { font-size: 12.5px; font-weight: 900; color: #123f7b; display: block; margin-bottom: 1px; }
+  .instbox .iat { font-size: 12.5px; font-weight: 700; color: #5c6f66; }
+  .instbox .irow { padding: 3px 0; }
   .collectbox {
-    background: #fff8e1; border: 3px solid #e0a83c; border-radius: 14px;
-    padding: 14px; text-align: center; margin: 12px 0;
+    background: #fff8e1; border: 2px solid #e0a83c; border-radius: 13px;
+    padding: 11px; text-align: center; margin: 10px 0;
   }
-  .collectbox .lab { font-size: 15px; font-weight: 900; color: #7a5410; }
-  .collectbox .amt { font-size: 38px; font-weight: 900; color: #7a5410; }
-  label.fl { display: block; font-size: 14.5px; font-weight: 800; color: #5c6f66; margin: 12px 0 5px; }
+  .collectbox .lab { font-size: 14px; font-weight: 900; color: #7a5410; }
+  .collectbox .amt { font-size: 32px; font-weight: 900; color: #7a5410; line-height: 1.25; }
+  label.fl { display: block; font-size: 13.5px; font-weight: 800; color: #5c6f66; margin: 10px 0 4px; }
   input[type="text"], input[type="password"], input[type="tel"], input[type="date"], input[type="time"], textarea {
-    width: 100%; min-height: 52px; padding: 8px 12px; font-size: 18px; font-weight: 700;
+    width: 100%; min-height: 48px; padding: 7px 11px; font-size: 16.5px; font-weight: 700;
     border: 2px solid #b9ccc2; border-radius: 10px; background: #fff; color: #1c2b26;
   }
-  textarea { min-height: 96px; line-height: 1.5; }
-  .optrow { display: flex; flex-wrap: wrap; margin-bottom: -8px; }
-  .optrow > * { margin: 0 8px 8px 0; }
+  textarea { min-height: 84px; line-height: 1.5; }
+  .optrow { display: flex; flex-wrap: wrap; margin-bottom: -7px; }
+  .optrow > * { margin: 0 7px 7px 0; }
   .opt {
-    min-height: 50px; padding: 8px 14px; border-radius: 999px; border: 2px solid #b9ccc2;
-    background: #fff; font-size: 16.5px; font-weight: 800; cursor: pointer;
+    min-height: 44px; padding: 6px 13px; border-radius: 999px; border: 2px solid #b9ccc2;
+    background: #fff; font-size: 15.5px; font-weight: 800; cursor: pointer;
   }
   .opt.on { background: #2e7d4f; border-color: #2e7d4f; color: #fff; }
-  .note { font-size: 14px; color: #7a8a82; line-height: 1.6; }
+  .note { font-size: 13.5px; color: #7a8a82; line-height: 1.55; }
   .notice {
-    background: #fff3a6; border: 3px solid #d8c400; border-radius: 14px;
-    padding: 14px; margin-bottom: 12px; font-size: 20px; font-weight: 900;
-    color: #6d5c00; text-align: center; line-height: 1.5;
+    background: #fff3a6; border: 3px solid #d8c400; border-radius: 13px;
+    padding: 11px 12px; margin-bottom: 10px; font-size: 18px; font-weight: 900;
+    color: #6d5c00; text-align: center; line-height: 1.45;
   }
-  .notice .sub2 { display: block; font-size: 15px; font-weight: 800; margin-top: 2px; }
+  .notice .sub2 { display: block; font-size: 14px; font-weight: 800; margin-top: 1px; }
   .planrow {
     display: flex; align-items: center; background: #fff; border: 2px solid #d7e2dc;
-    border-radius: 12px; padding: 12px 14px; margin-bottom: 8px;
+    border-radius: 12px; padding: 9px 12px; margin-bottom: 7px; font-size: 15.5px;
   }
-  .planrow > * + * { margin-left: 10px; }
-  .docimg { display: block; max-width: 220px; max-height: 150px; border: 2px solid #b9ccc2; border-radius: 10px; margin-top: 6px; }
-  .missing { font-size: 14.5px; font-weight: 800; color: #a35b00; margin-top: 4px; }
+  .planrow > * + * { margin-left: 9px; }
+  .docimg { display: block; max-width: 200px; max-height: 140px; border: 2px solid #b9ccc2; border-radius: 10px; margin-top: 5px; }
+  .missing { font-size: 13.5px; font-weight: 800; color: #a35b00; margin-top: 3px; }
   input[type="file"].hiddenfile { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 </style>
 </head>
 <body>
 <div id="app">
   <header>
-    <div>
+    <div class="hrow">
       <div class="date" id="hDate"></div>
-      <div class="who">協力業者さんの画面（試作）</div>
-      <div class="from" id="hFrom"></div>
+      <div class="spacer"></div>
+      <div id="hMe"></div>
     </div>
-    <div class="spacer"></div>
-    <div id="hMe"></div>
+    <div class="screen">協力業者さんの画面（試作）</div>
+    <div class="from" id="hFrom"></div>
   </header>
   <nav class="tabs" id="tabs">
-    <button data-tab="jobs" class="on">仕事</button>
+    <button data-tab="jobs" class="on">仕事<span class="tbadge" id="tabBadge" style="display:none;"></span></button>
     <button data-tab="plans">自分の予定</button>
     <button data-tab="me">自分の情報</button>
   </nav>
@@ -181,6 +224,11 @@ function myJobs(stageList) {
     if (a.date !== b.date) return a.date < b.date ? -1 : 1;
     return CT.timeToMin(a.time) - CT.timeToMin(b.time);
   });
+}
+/* まだ読んでいない指示の数 */
+function unreadInst(r) {
+  var n = (r.instructions || []).length;
+  return Math.max(0, n - (r.instRead || 0));
 }
 
 var curTab = 'jobs';
@@ -230,8 +278,8 @@ function placeKv(r, which, label) {
   var addr = CT.placeAddress(r, which);
   var h = '<div class="kv"><div class="k">' + label + '</div><div class="v">' + esc(name);
   if (addr) {
-    h += '<div style="font-size:14.5px;color:#5c6f66;font-weight:700;">' + esc(addr) + '</div>' +
-      '<div style="margin-top:6px;"><button class="btn" data-map="' + which + '" style="min-height:46px;font-size:15.5px;padding:4px 14px;">地図で開く</button></div>';
+    h += '<div style="font-size:13.5px;color:#5c6f66;font-weight:700;">' + esc(addr) + '</div>' +
+      '<div style="margin-top:5px;"><button class="btn small" data-map="' + which + '">地図で開く</button></div>';
   }
   return h + '</div></div>';
 }
@@ -261,13 +309,20 @@ function renderHead() {
   $('hFrom').textContent = (pn || '元請け') + 'さんからの仕事';
   var m = me();
   $('hMe').innerHTML = m
-    ? '<span style="font-weight:900;font-size:18px;">' + esc(m.name) + '</span> <button class="btn" id="meChange" style="min-height:44px;font-size:14px;padding:4px 12px;">人を変える</button>'
+    ? '<span class="myname">' + esc(m.name) + '</span> <button class="btn small" id="meChange">人を変える</button>'
     : '';
   var b = $('meChange');
   if (b) b.addEventListener('click', function () {
     meId = null; try { localStorage.removeItem(MEKEY); } catch (e) {}
     detailId = null; entryStep = 'top'; entryErr = ''; render();
   });
+  /* 仕事のタブに、返事待ちの件数を出す */
+  var bd = $('tabBadge');
+  if (bd) {
+    var w = m ? myJobs(['waiting']).length : 0;
+    bd.style.display = w ? '' : 'none';
+    bd.textContent = w ? String(w) : '';
+  }
 }
 
 /* ---------- 入口（登録の案内・登録・入り直し） ---------- */
@@ -311,7 +366,7 @@ function renderEntry() {
       return '<button class="pick" data-invite="' + ct.id + '"><span class="n">' + esc(ct.name) + '</span>' +
         '<span class="s">押すと、登録が始まります</span></button>';
     }).join('');
-    h += '<div class="note" style="margin-top:12px;">この案内は30分だけ使えます。過ぎた時は、元請けさんに新しい案内を頼んでください。</div>';
+    h += '<div class="note" style="margin-top:10px;">この案内は30分だけ使えます。過ぎた時は、元請けさんに新しい案内を頼んでください。</div>';
   } else if (!inviteGone) {
     h += '<div class="empty">登録の案内はまだ届いていません。元請けさんが協力業者さんを登録すると、ここに出ます。</div>';
   }
@@ -330,7 +385,7 @@ function renderExpired() {
   $('view-me').classList.remove('on');
   var h = '<div class="scroll">' +
     '<div class="notice">この案内は時間が過ぎて消えました<span class="sub2">元請けさんに新しい案内を頼んでください</span></div>' +
-    '<div style="margin-top:16px;"><button class="btn" id="expBack">戻る</button></div></div>';
+    '<div style="margin-top:14px;"><button class="btn" id="expBack">戻る</button></div></div>';
   $('view-jobs').innerHTML = h;
   $('expBack').addEventListener('click', function () { entryStep = 'top'; inviteGone = false; render(); });
 }
@@ -342,15 +397,15 @@ function renderRegForm() {
   regCanDo = (ct.canDo || []).slice();
   var h = '<div class="scroll">' +
     '<h2 class="sec">' + esc(ct.name) + 'さんの登録</h2>' +
-    '<div class="note" style="font-size:15.5px;margin-bottom:6px;">お名前を確認してください。</div>' +
+    '<div class="note" style="font-size:14.5px;margin-bottom:4px;">お名前を確認してください。</div>' +
     '<div class="kv"><div class="k">業者さん</div><div class="v">' + esc(ct.name) + '</div></div>' +
     '<label class="fl">名前の読み仮名（フリガナ）</label><input type="text" id="rgKana" value="' + esc(ct.kana || '') + '" placeholder="例：さいとう">' +
     '<label class="fl">電話番号（入れなくても大丈夫です）</label><input type="tel" id="rgPhone" value="' + esc(ct.phone || '') + '" placeholder="例：090-0000-0000">' +
     '<label class="fl">できる事（当てはまる物を全部選んでください）</label><div class="optrow" id="rgCan">' +
     CT.CANDO_OPTS.map(function (c) { return '<button class="opt' + (regCanDo.indexOf(c) >= 0 ? ' on' : '') + '" data-v="' + c + '">' + c + '</button>'; }).join('') + '</div>' +
-    '<div class="note" style="margin-top:6px;">仕事に合う依頼が届くように、元請けさんに伝わります。後から「自分の情報」で変えられます。</div>' +
+    '<div class="note" style="margin-top:5px;">仕事に合う依頼が届くように、元請けさんに伝わります。後から「自分の情報」で変えられます。</div>' +
     (entryErr ? '<div style="color:#a33b3b;font-weight:800;margin-top:10px;">' + esc(entryErr) + '</div>' : '') +
-    '<div class="row" style="margin-top:14px;"><button class="btn main grow" id="rgGo" style="min-height:60px;">登録する</button>' +
+    '<div class="row" style="margin-top:12px;"><button class="btn main grow" id="rgGo" style="min-height:56px;">登録する</button>' +
     '<button class="btn" id="rgBack">戻る</button></div></div>';
   $('view-jobs').innerHTML = h;
   var canBox = $('rgCan');
@@ -389,8 +444,8 @@ function renderRegDone() {
   var m = me();
   var h = '<div class="scroll">' +
     '<div class="notice">登録ができました<span class="sub2">元請けさんにも伝わりました</span></div>' +
-    '<div class="note" style="font-size:15.5px;">' + esc(m ? m.name : '') + 'さん、これから仕事が届くと、この画面に出ます。</div>' +
-    '<div style="margin-top:16px;"><button class="btn main big" id="doneGo">仕事の画面へ</button></div></div>';
+    '<div class="note" style="font-size:14.5px;">' + esc(m ? m.name : '') + 'さん、これから仕事が届くと、この画面に出ます。</div>' +
+    '<div style="margin-top:14px;"><button class="btn main big" id="doneGo">仕事の画面へ</button></div></div>';
   $('view-jobs').innerHTML = h;
   $('doneGo').addEventListener('click', function () { entryStep = 'top'; render(); });
 }
@@ -431,11 +486,11 @@ function docBlock(kind, dateLabel, imgLabel, dateVal, imgVal, dateId, fileId, de
     '<label class="fl">' + imgLabel + '（入れなくても大丈夫です）</label>';
   if (imgVal) {
     h += '<img class="docimg" src="' + imgVal + '" alt="">' +
-      '<div class="row" style="margin-top:8px;"><label class="btn" for="' + fileId + '">写真を付け直す</label>' +
-      '<button class="btn danger" id="' + delId + '">写真を外す</button></div>';
+      '<div class="row" style="margin-top:7px;"><label class="btn small" for="' + fileId + '">写真を付け直す</label>' +
+      '<button class="btn danger small" id="' + delId + '">写真を外す</button></div>';
   } else {
     h += '<div class="missing">まだ入れていません</div>' +
-      '<div style="margin-top:6px;"><label class="btn" for="' + fileId + '">写真を付ける</label></div>';
+      '<div style="margin-top:5px;"><label class="btn small" for="' + fileId + '">写真を付ける</label></div>';
   }
   h += '<input type="file" class="hiddenfile" id="' + fileId + '" accept="image/*">';
   return h;
@@ -460,10 +515,10 @@ function renderMe() {
     '<label class="fl">電話番号（入れなくても大丈夫です）</label><input type="tel" id="mePhone" value="' + esc(phoneVal) + '" placeholder="例：090-0000-0000">' +
     '<label class="fl">できる事（当てはまる物を全部選んでください）</label><div class="optrow" id="meCan">' +
     CT.CANDO_OPTS.map(function (c) { return '<button class="opt' + (meCanDo.indexOf(c) >= 0 ? ' on' : '') + '" data-v="' + c + '">' + c + '</button>'; }).join('') + '</div>' +
-    '<div class="note" style="margin-top:6px;">仕事に合う依頼が届くように、元請けさんに伝わります。</div>' +
+    '<div class="note" style="margin-top:5px;">仕事に合う依頼が届くように、元請けさんに伝わります。</div>' +
     '<h2 class="sec">地図アプリ</h2>' +
     '<div class="note">仕事の住所から地図を開く時に使うアプリです。この端末に入っているアプリを選んでください。</div>' +
-    '<div class="optrow" id="meMapApp" style="margin-top:8px;">' +
+    '<div class="optrow" id="meMapApp" style="margin-top:7px;">' +
     MAP_APPS.map(function (a) { return '<button class="opt' + (mapApp() === a.id ? ' on' : '') + '" data-mapapp="' + a.id + '">' + a.name + '</button>'; }).join('') + '</div>' +
     '<h2 class="sec">車検と保険</h2>' +
     '<div class="note">期限が近づいた時に、元請けさんと自分に分かるようにするための物です。</div>' +
@@ -471,7 +526,7 @@ function renderMe() {
     docBlock('ins', '保険の期限', '保険の証券の写真', meDocs.insDate, meDocs.insImg, 'meInsDate', 'meInsFile', 'meInsDel') +
     (meErr ? '<div style="color:#a33b3b;font-weight:800;margin-top:10px;">' + esc(meErr) + '</div>' : '') +
     (meMsg ? '<div style="color:#2e7d4f;font-weight:800;margin-top:10px;">' + esc(meMsg) + '</div>' : '') +
-    '<div style="margin-top:14px;"><button class="btn main big" id="meSave">この内容にする</button></div>' +
+    '<div style="margin-top:12px;"><button class="btn main big" id="meSave">この内容にする</button></div>' +
     '</div>';
   $('view-me').innerHTML = h;
   var canBox = $('meCan');
@@ -539,25 +594,59 @@ function renderMe() {
 }
 
 /* ---------- 仕事の一覧 ---------- */
+function instLine(r) {
+  var un = unreadInst(r);
+  if (un > 0) return '<div class="sub strong" style="color:#123f7b;">新しい指示が ' + un + ' 件あります</div>';
+  if (r.instructions && r.instructions.length) return '<div class="sub strong" style="color:#123f7b;">指示が ' + r.instructions.length + ' 件あります</div>';
+  return '';
+}
 function jobCard(r, withButtons, compact) {
   var p = CT.patient(r.patientId);
-  var h = '<div class="card' + (compact ? ' done' : '') + '" data-job="' + r.id + '">' +
-    '<div class="top"><span class="time">' + CT.fmtDateShort(r.date) + ' ' + esc(CT.fmtTime(r)) + '</span>' +
-    '<span class="name">' + esc(p ? p.name : '') + 'さん</span><span class="grow"></span>' + chip(r.stage) + '</div>' +
+  if (compact) {
+    return '<div class="card done" data-job="' + r.id + '">' +
+      '<div class="top"><span class="time">' + CT.fmtDateShort(r.date) + ' ' + esc(CT.fmtTime(r)) + '</span>' +
+      '<span class="name">' + esc(p ? p.name : '') + 'さん</span><span class="grow"></span>' + chip(r.stage) + '</div>' +
+      '<div class="sub">' + esc(r.jobType) + '　' + esc(r.fromPlace) + ' → ' + esc(r.toPlace) + '</div></div>';
+  }
+  var h = '<div class="card job ' + r.stage + '" data-job="' + r.id + '">' +
+    '<div class="top"><span class="time">' + esc(CT.fmtTime(r)) + '</span>' +
+    '<span class="cdate">' + CT.fmtDateShort(r.date) + '</span><span class="grow"></span>' + chip(r.stage) + '</div>' +
+    '<div class="jname">' + esc(p ? p.name : '') + 'さん</div>' +
     '<div class="sub">' + esc(r.jobType) + '　' + esc(r.fromPlace) + ' → ' + esc(r.toPlace) + '</div>';
-  if (r.payPattern === 'collect') h += '<div class="sub" style="font-weight:800;color:#7a5410;">当日現金払いで ' + CT.fmtMoney(r.amount) + ' を受け取る仕事です</div>';
-  if (r.instructions && r.instructions.length) h += '<div class="sub" style="font-weight:800;color:#123f7b;">指示が ' + r.instructions.length + ' 件あります</div>';
+  if (r.payPattern === 'collect') h += '<div class="sub strong" style="color:#7a5410;">当日現金払いで ' + CT.fmtMoney(r.amount) + ' を受け取る仕事です</div>';
+  h += instLine(r);
   if (withButtons) {
-    h += '<div class="row" style="margin-top:10px;">' +
+    h += '<div class="row" style="margin-top:9px;">' +
       '<button class="btn main grow" data-accept="' + r.id + '">受けます</button>' +
       '<button class="btn warn grow" data-decline="' + r.id + '">受けられません</button></div>';
   }
   return h + '</div>';
 }
+/* 入口の一番上に出す、今の仕事（無ければ今日の次の仕事）の大きなカード。
+   進み具合のボタンもここに置き、開かなくても次の一手が押せるようにする */
+function heroCard(r, isDoing) {
+  var p = CT.patient(r.patientId);
+  var act = '', actLabel = '';
+  if (isDoing && r.progress === 'arrived') { act = 'finish'; actLabel = '終わりました'; }
+  else if (isDoing) { act = 'arrive'; actLabel = '着きました'; }
+  else { act = 'depart'; actLabel = '向かいます'; }
+  var h = '<div class="hero' + (isDoing ? ' doing' : '') + '" data-job="' + r.id + '">' +
+    '<div class="htop"><span class="hlab">' + (isDoing ? '今の仕事' : '次の仕事') + '</span><span class="grow"></span>' + chip(r.stage) + '</div>' +
+    '<div class="htop" style="margin-top:2px;"><span class="htime">' + esc(CT.fmtTime(r)) + '</span>' +
+    '<span class="hdate">' + CT.fmtDate(r.date) + '</span></div>' +
+    '<div class="hname">' + esc(p ? p.name : '') + 'さん</div>' +
+    '<div class="hroute">' + esc(r.fromPlace) + ' → ' + esc(r.toPlace) + '</div>' +
+    '<div class="hsub">' + esc(r.jobType) + '</div>';
+  if (p && p.caution) h += '<div class="hcaution">気をつける事：' + esc(p.caution) + '</div>';
+  if (r.payPattern === 'collect') h += '<div class="hsub strong" style="font-weight:800;color:#7a5410;">当日現金払いで ' + CT.fmtMoney(r.amount) + ' を受け取る仕事です</div>';
+  h += instLine(r);
+  h += '<div class="hact"><button class="btn main big" id="heroAct" data-act="' + act + '">' + actLabel + '</button></div>';
+  return h + '</div>';
+}
 function bindJobCards(root) {
   var cards = root.querySelectorAll('[data-job]');
   for (var i = 0; i < cards.length; i++) cards[i].addEventListener('click', function (e) {
-    if (e.target.getAttribute('data-accept') || e.target.getAttribute('data-decline')) return;
+    if (e.target.getAttribute('data-accept') || e.target.getAttribute('data-decline') || e.target.getAttribute('data-act')) return;
     detailId = this.getAttribute('data-job'); renderDetail();
   });
   var acc = root.querySelectorAll('[data-accept]');
@@ -574,19 +663,44 @@ function bindJobCards(root) {
     CT.setStage(r, 'unrequested', nm + 'さんが受けられなかったので、まだ依頼していない状態に戻りました');
     render();
   });
+  var ha = root.querySelector('#heroAct');
+  if (ha) ha.addEventListener('click', function () {
+    var hero = root.querySelector('.hero');
+    var r = hero ? CT.reservation(hero.getAttribute('data-job')) : null;
+    if (!r) return;
+    var act = this.getAttribute('data-act');
+    if (act === 'depart') { r.progress = 'departed'; CT.setStage(r, 'doing', '向かいました'); }
+    else if (act === 'arrive') { r.progress = 'arrived'; CT.logHistory(r, '着きました'); CT.save(); }
+    else if (act === 'finish') { CT.setStage(r, 'done', '終わりました'); }
+    render();
+  });
 }
 function renderJobs() {
   var waiting = myJobs(['waiting']);
-  var upcoming = myJobs(['fixed', 'doing']).filter(function (r) { return r.date >= CT.today(); });
+  var doing = myJobs(['doing']);
+  var upcomingAll = myJobs(['fixed', 'doing']).filter(function (r) { return r.date >= CT.today(); });
   var done = myJobs(['done']).reverse().slice(0, 10);
+  /* 一番上に出す仕事：仕事中があればそれ、無ければ今日の決まった仕事の最初 */
+  var hero = null, heroDoing = false;
+  if (doing.length) { hero = doing[0]; heroDoing = true; }
+  else {
+    var todays = upcomingAll.filter(function (r) { return r.date === CT.today() && r.stage === 'fixed'; });
+    if (todays.length) hero = todays[0];
+  }
+  var upcoming = hero ? upcomingAll.filter(function (r) { return r.id !== hero.id; }) : upcomingAll;
   var h = '<div class="scroll">';
   if (waiting.length) {
     h += '<div class="notice">新しい仕事が届きました（' + waiting.length + '件）<span class="sub2">下の仕事の「受けます」を押してください</span></div>';
+  }
+  if (hero) h += heroCard(hero, heroDoing);
+  if (waiting.length) {
     h += '<h2 class="sec">新しく届いた依頼</h2>';
     h += waiting.map(function (r) { return jobCard(r, true); }).join('');
   }
-  h += '<h2 class="sec">今日とこれからの仕事</h2>';
-  h += upcoming.length ? upcoming.map(function (r) { return jobCard(r, false); }).join('') : '<div class="empty">決まっている仕事はまだありません。</div>';
+  if (upcoming.length || !hero) {
+    h += '<h2 class="sec">今日とこれからの仕事</h2>';
+    h += upcoming.length ? upcoming.map(function (r) { return jobCard(r, false); }).join('') : '<div class="empty">決まっている仕事はまだありません。</div>';
+  }
   if (done.length) {
     h += '<h2 class="sec">終わった仕事</h2>';
     h += done.map(function (r) { return jobCard(r, false, true); }).join('');
@@ -601,22 +715,31 @@ function renderDetail() {
   var r = CT.reservation(detailId);
   if (!r || r.contractorId !== meId) { detailId = null; renderJobs(); return; }
   var p = CT.patient(r.patientId);
+  /* 詳しい内容を開いたら、指示は読んだ事にする（件数だけを持つ） */
+  var insts = r.instructions || [];
+  if (insts.length > (r.instRead || 0)) { r.instRead = insts.length; CT.save(); }
   var h = '<div class="scroll">';
-  h += '<div class="row" style="margin-bottom:12px;"><button class="btn" id="dBack">← 仕事の一覧へ</button>' +
-    '<span style="font-size:21px;font-weight:900;">' + CT.fmtDate(r.date) + ' ' + esc(CT.fmtTime(r)) + '</span>' + chip(r.stage) + '</div>';
+  h += '<div class="row" style="margin-bottom:5px;"><button class="btn small" id="dBack" style="white-space:nowrap;">← 仕事の一覧へ</button>' +
+    '<span class="grow"></span>' + chip(r.stage) + '</div>' +
+    '<div style="font-size:19px;font-weight:900;margin-bottom:10px;">' + CT.fmtDate(r.date) + ' ' + esc(CT.fmtTime(r)) + '</div>';
   /* 申し送り（任意）：一番上に置く。下に押し込まれると、画面が固定の端末で押せなくなるため */
   if (r.stage === 'doing' || r.stage === 'done') {
     var noteVal = (noteDrafts[r.id] !== undefined) ? noteDrafts[r.id] : (r.handoverNote || '');
     var noteMsg = (noteSavedFor[r.id] && noteVal === (r.handoverNote || '')) ? '残しました。元請けさんに伝わります。' : '';
     h += '<h2 class="sec" style="margin-top:0;">申し送り</h2>' +
-      '<div class="note" style="margin-bottom:6px;">患者さんの様子や、次に気をつける事があれば書いてください。書かなくても構いません。</div>' +
+      '<div class="note" style="margin-bottom:5px;">患者さんの様子や、次に気をつける事があれば書いてください。書かなくても構いません。</div>' +
       '<textarea id="dNote" placeholder="例：診察が長引きました">' + esc(noteVal) + '</textarea>' +
-      '<div class="row" style="margin-top:10px;"><button class="btn main" id="dNoteBtn"' + (noteVal.trim() ? '' : ' disabled') + '>申し送りを残す</button><span id="dNoteMsg" class="note">' + noteMsg + '</span></div>';
+      '<div class="row" style="margin-top:9px;"><button class="btn main" id="dNoteBtn"' + (noteVal.trim() ? '' : ' disabled') + '>申し送りを残す</button><span id="dNoteMsg" class="note">' + noteMsg + '</span></div>';
   }
   if (p && p.caution) h += '<div class="caution"><span class="ct">気をつける事</span>' + esc(p.caution) + '</div>';
-  if (r.instructions && r.instructions.length) {
-    h += '<div class="caution" style="background:#eef6ff;border-color:#7aa7d9;"><span class="ct" style="color:#123f7b;">指示</span>' +
-      r.instructions.map(function (x) { return '<div>' + esc(x.text) + '</div>'; }).join('') + '</div>';
+  if (insts.length) {
+    var unacked = insts.length - (r.instAck || 0);
+    h += '<div class="instbox"><span class="ct">指示</span>' +
+      insts.map(function (x) { return '<div class="irow">' + esc(x.text) + ' <span class="iat">' + esc(x.at || '') + '</span></div>'; }).join('') +
+      (unacked > 0
+        ? '<div style="margin-top:7px;"><button class="btn main small" id="dAck">了解</button></div>'
+        : '<div class="iat" style="margin-top:5px;">了解しました</div>') +
+      '</div>';
   }
   h += '<div class="kv"><div class="k">患者さん</div><div class="v">' + esc(p ? p.name : '') + 'さん</div></div>';
   if (r.timeNote) h += '<div class="kv"><div class="k">時刻</div><div class="v">' + esc(r.timeNote) + '</div></div>';
@@ -633,10 +756,10 @@ function renderDetail() {
     h += '<div class="kv"><div class="k">金額</div><div class="v">' + CT.fmtMoney(r.amount) + '</div></div>';
   }
   /* 進み具合のボタン */
-  h += '<div style="margin-top:16px;">';
+  h += '<div style="margin-top:14px;">';
   if (r.stage === 'waiting') {
-    h += '<div class="row"><button class="btn main grow" id="dAccept" style="min-height:60px;">受けます</button>' +
-      '<button class="btn warn grow" id="dDecline" style="min-height:60px;">受けられません</button></div>';
+    h += '<div class="row"><button class="btn main grow" id="dAccept" style="min-height:56px;">受けます</button>' +
+      '<button class="btn warn grow" id="dDecline" style="min-height:56px;">受けられません</button></div>';
   } else if (r.stage === 'fixed') {
     h += '<button class="btn main big" id="dDepart">向かいます</button>';
   } else if (r.stage === 'doing' && r.progress !== 'arrived') {
@@ -648,6 +771,13 @@ function renderDetail() {
   h += '</div>';
   $('view-jobs').innerHTML = h;
   $('dBack').addEventListener('click', function () { detailId = null; renderJobs(); });
+  var ack = $('dAck');
+  if (ack) ack.addEventListener('click', function () {
+    r.instAck = (r.instructions || []).length;
+    CT.logHistory(r, '指示に了解しました');
+    CT.save();
+    renderDetail();
+  });
   var mapBtns = $('view-jobs').querySelectorAll('[data-map]');
   for (var mi = 0; mi < mapBtns.length; mi++) mapBtns[mi].addEventListener('click', function () {
     openMap(r, this.getAttribute('data-map'));
@@ -698,19 +828,19 @@ function renderPlans() {
       return CT.timeToMin(a.start) - CT.timeToMin(b.start);
     });
   var h = '<div class="scroll">';
-  h += '<div class="note" style="font-size:15px;margin-bottom:10px;">ここに入れた時間には、新しい依頼は入らなくなります。元請けさんには、その時間に予定がある事だけが伝わり、中身は見えません。</div>';
+  h += '<div class="note" style="font-size:14px;margin-bottom:9px;">ここに入れた時間には、新しい依頼は入らなくなります。元請けさんには、その時間に予定がある事だけが伝わり、中身は見えません。</div>';
   h += '<div class="card" style="cursor:default;">' +
     '<label class="fl" style="margin-top:0;">日付</label><input type="date" id="plDate" value="' + CT.today() + '">' +
     '<div class="row"><div class="grow"><label class="fl">始め</label><input type="time" id="plStart" value="12:00"></div>' +
     '<div class="grow"><label class="fl">終わり</label><input type="time" id="plEnd" value="13:00"></div></div>' +
     '<label class="fl">予定の名前（自分だけに見えます）</label><input type="text" id="plTitle" placeholder="例：私用">' +
-    '<div style="margin-top:12px;"><button class="btn main" id="plAdd">予定を入れる</button></div></div>';
+    '<div style="margin-top:11px;"><button class="btn main" id="plAdd">予定を入れる</button></div></div>';
   h += '<h2 class="sec">入っている予定</h2>';
   h += mine.length ? mine.map(function (p) {
     return '<div class="planrow"><span style="font-weight:800;">' + CT.fmtDateShort(p.date) + '</span>' +
       '<span>' + esc(p.start) + '〜' + esc(p.end) + '</span>' +
       '<span class="grow" style="font-weight:700;">' + esc(p.title) + '</span>' +
-      '<button class="btn danger" data-del="' + p.id + '" style="min-height:44px;font-size:14px;">消す</button></div>';
+      '<button class="btn danger small" data-del="' + p.id + '">消す</button></div>';
   }).join('') : '<div class="empty">予定は入っていません。</div>';
   h += '</div>';
   $('view-plans').innerHTML = h;
