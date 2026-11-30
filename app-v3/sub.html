@@ -111,6 +111,9 @@
     display: flex; gap: 10px; align-items: center; background: #fff; border: 2px solid #d7e2dc;
     border-radius: 12px; padding: 12px 14px; margin-bottom: 8px;
   }
+  .docimg { display: block; max-width: 220px; max-height: 150px; border: 2px solid #b9ccc2; border-radius: 10px; margin-top: 6px; }
+  .missing { font-size: 14.5px; font-weight: 800; color: #a35b00; margin-top: 4px; }
+  input[type="file"].hiddenfile { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 </style>
 </head>
 <body>
@@ -135,9 +138,9 @@
     <section class="view" id="view-me"></section>
   </main>
 </div>
-<script src="dummy-data.js?v=20261130j"></script>
-<script src="dummy-data-rich.js?v=20261130j"></script>
-<script src="store.js?v=20261130j"></script>
+<script src="dummy-data.js?v=20261130o"></script>
+<script src="dummy-data-rich.js?v=20261130o"></script>
+<script src="store.js?v=20261130o"></script>
 <script>
 'use strict';
 var S = CT.state;
@@ -270,7 +273,7 @@ function renderRegForm() {
     '<div class="kv"><div class="k">業者さん</div><div class="v">' + esc(ct.name) + '</div></div>' +
     '<label class="fl">名前の読み仮名（フリガナ）</label><input type="text" id="rgKana" value="' + esc(ct.kana || '') + '" placeholder="例：さいとう">' +
     '<label class="fl">電話番号（入れなくても大丈夫です）</label><input type="tel" id="rgPhone" value="' + esc(ct.phone || '') + '" placeholder="例：090-0000-0000">' +
-    '<label class="fl">できる事（当てはまる物を全部押してください）</label><div class="optrow" id="rgCan">' +
+    '<label class="fl">できる事（当てはまる物を全部選んでください）</label><div class="optrow" id="rgCan">' +
     CT.CANDO_OPTS.map(function (c) { return '<button class="opt' + (regCanDo.indexOf(c) >= 0 ? ' on' : '') + '" data-v="' + c + '">' + c + '</button>'; }).join('') + '</div>' +
     '<div class="note" style="margin-top:6px;">仕事に合う依頼が届くように、元請けさんに伝わります。後から「自分の情報」で変えられます。</div>' +
     (entryErr ? '<div style="color:#a33b3b;font-weight:800;margin-top:10px;">' + esc(entryErr) + '</div>' : '') +
@@ -321,23 +324,74 @@ function renderRegDone() {
 
 /* ---------- 自分の情報 ---------- */
 var meCanDo = null;
+var meDocs = null; /* 車検・保険の期限と写真の、編集中の控え（保存するまではここを触る） */
+var meDraft = { kana: null, phone: null };
 var meMsg = '';
 var meErr = '';
+/* 大きい写真は、状態が膨らまないように小さくしてから持つ */
+function shrinkImage(file, done) {
+  var url = URL.createObjectURL(file);
+  var img = new Image();
+  img.onload = function () {
+    var w = img.naturalWidth || 1, h = img.naturalHeight || 1;
+    var scale = Math.min(1, 900 / Math.max(w, h));
+    function enc(q) {
+      var cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(w * scale));
+      cv.height = Math.max(1, Math.round(h * scale));
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      return cv.toDataURL('image/jpeg', q);
+    }
+    var out = enc(0.78), q = 0.78;
+    while (out.length > 380000 && q > 0.42) { q -= 0.12; out = enc(q); }
+    if (out.length > 380000) { scale *= 0.65; out = enc(0.6); }
+    URL.revokeObjectURL(url);
+    done(out);
+  };
+  img.onerror = function () { URL.revokeObjectURL(url); done(null); };
+  img.src = url;
+}
+function docBlock(kind, dateLabel, imgLabel, dateVal, imgVal, dateId, fileId, delId) {
+  var h = '<label class="fl">' + dateLabel + '</label>' +
+    '<input type="date" id="' + dateId + '" value="' + esc(dateVal || '') + '">' +
+    (dateVal ? '' : '<div class="missing">まだ入れていません</div>') +
+    '<label class="fl">' + imgLabel + '（入れなくても大丈夫です）</label>';
+  if (imgVal) {
+    h += '<img class="docimg" src="' + imgVal + '" alt="">' +
+      '<div class="row" style="margin-top:8px;"><label class="btn" for="' + fileId + '">写真を付け直す</label>' +
+      '<button class="btn danger" id="' + delId + '">写真を外す</button></div>';
+  } else {
+    h += '<div class="missing">まだ入れていません</div>' +
+      '<div style="margin-top:6px;"><label class="btn" for="' + fileId + '">写真を付ける</label></div>';
+  }
+  h += '<input type="file" class="hiddenfile" id="' + fileId + '" accept="image/*">';
+  return h;
+}
 function renderMe() {
   var m = me();
   if (!m) { renderEntry(); return; }
   if (meCanDo === null) meCanDo = (m.canDo || []).slice();
+  if (meDocs === null) {
+    meDocs = {
+      inspDate: m.inspectionExpiry || '', insDate: m.insuranceExpiry || '',
+      inspImg: m.inspectionImage || '', insImg: m.insuranceImage || ''
+    };
+  }
+  var kanaVal = meDraft.kana !== null ? meDraft.kana : (m.kana || '');
+  var phoneVal = meDraft.phone !== null ? meDraft.phone : (m.phone || '');
   var h = '<div class="scroll">' +
     '<h2 class="sec">自分の情報</h2>' +
     '<div class="kv"><div class="k">業者さん</div><div class="v">' + esc(m.name) + '</div></div>' +
     (m.vehicle ? '<div class="kv"><div class="k">車両</div><div class="v">' + esc(m.vehicle) + '</div></div>' : '') +
-    (m.inspectionExpiry ? '<div class="kv"><div class="k">車検のお知らせ</div><div class="v">' + CT.fmtDate(m.inspectionExpiry) + 'まで</div></div>' : '') +
-    (m.insuranceExpiry ? '<div class="kv"><div class="k">保険のお知らせ</div><div class="v">' + CT.fmtDate(m.insuranceExpiry) + 'まで</div></div>' : '') +
-    '<label class="fl">名前の読み仮名（フリガナ）</label><input type="text" id="meKana" value="' + esc(m.kana || '') + '" placeholder="例：さいとう">' +
-    '<label class="fl">電話番号（入れなくても大丈夫です）</label><input type="tel" id="mePhone" value="' + esc(m.phone || '') + '" placeholder="例：090-0000-0000">' +
-    '<label class="fl">できる事（当てはまる物を全部押してください）</label><div class="optrow" id="meCan">' +
+    '<label class="fl">名前の読み仮名（フリガナ）</label><input type="text" id="meKana" value="' + esc(kanaVal) + '" placeholder="例：さいとう">' +
+    '<label class="fl">電話番号（入れなくても大丈夫です）</label><input type="tel" id="mePhone" value="' + esc(phoneVal) + '" placeholder="例：090-0000-0000">' +
+    '<label class="fl">できる事（当てはまる物を全部選んでください）</label><div class="optrow" id="meCan">' +
     CT.CANDO_OPTS.map(function (c) { return '<button class="opt' + (meCanDo.indexOf(c) >= 0 ? ' on' : '') + '" data-v="' + c + '">' + c + '</button>'; }).join('') + '</div>' +
     '<div class="note" style="margin-top:6px;">仕事に合う依頼が届くように、元請けさんに伝わります。</div>' +
+    '<h2 class="sec">車検と保険</h2>' +
+    '<div class="note">期限が近づいた時に、元請けさんと自分に分かるようにするための物です。</div>' +
+    docBlock('insp', '車検の期限', '車検証の写真', meDocs.inspDate, meDocs.inspImg, 'meInspDate', 'meInspFile', 'meInspDel') +
+    docBlock('ins', '保険の期限', '保険の証券の写真', meDocs.insDate, meDocs.insImg, 'meInsDate', 'meInsFile', 'meInsDel') +
     (meErr ? '<div style="color:#a33b3b;font-weight:800;margin-top:10px;">' + esc(meErr) + '</div>' : '') +
     (meMsg ? '<div style="color:#2e7d4f;font-weight:800;margin-top:10px;">' + esc(meMsg) + '</div>' : '') +
     '<div style="margin-top:14px;"><button class="btn main big" id="meSave">この内容にする</button></div>' +
@@ -351,15 +405,48 @@ function renderMe() {
     else { meCanDo.push(v); this.classList.add('on'); }
     meMsg = '';
   });
+  $('meKana').addEventListener('input', function () { meDraft.kana = this.value; });
+  $('mePhone').addEventListener('input', function () { meDraft.phone = this.value; });
+  $('meInspDate').addEventListener('input', function () { meDocs.inspDate = this.value; });
+  $('meInsDate').addEventListener('input', function () { meDocs.insDate = this.value; });
+  $('meInspDate').addEventListener('change', function () { meDocs.inspDate = this.value; meMsg = ''; renderMe(); });
+  $('meInsDate').addEventListener('change', function () { meDocs.insDate = this.value; meMsg = ''; renderMe(); });
+  function bindFile(fileId, key) {
+    var f = $(fileId);
+    if (!f) return;
+    f.addEventListener('change', function () {
+      var file = this.files && this.files[0];
+      if (!file) return;
+      shrinkImage(file, function (out) {
+        if (out) { meDocs[key] = out; meErr = ''; }
+        else meErr = 'その写真は付けられませんでした。';
+        meMsg = '';
+        renderMe();
+      });
+    });
+  }
+  bindFile('meInspFile', 'inspImg');
+  bindFile('meInsFile', 'insImg');
+  var del1 = $('meInspDel');
+  if (del1) del1.addEventListener('click', function () { meDocs.inspImg = ''; meMsg = ''; renderMe(); });
+  var del2 = $('meInsDel');
+  if (del2) del2.addEventListener('click', function () { meDocs.insImg = ''; meMsg = ''; renderMe(); });
   $('meSave').addEventListener('click', function () {
     var kana = $('meKana').value.trim();
     var phone = $('mePhone').value.trim();
     if (!kana) { meErr = '読み仮名を入れてください。'; meMsg = ''; renderMe(); return; }
     meErr = '';
     var btn = $('meSave'); btn.disabled = true; btn.textContent = '送っています…';
-    CT.updateContractorProfile({ loginId: m.loginId, kana: kana, phone: phone, canDo: meCanDo.slice() }).then(function (res) {
-      if (res.ok) { meMsg = '元請けさんに伝わりました。'; meCanDo = null; render(); }
-      else { meErr = '今は送れませんでした。少し待って、もう一度押してください。'; renderMe(); }
+    CT.updateContractorProfile({
+      loginId: m.loginId, kana: kana, phone: phone, canDo: meCanDo.slice(),
+      inspectionExpiry: meDocs.inspDate, insuranceExpiry: meDocs.insDate,
+      inspectionImage: meDocs.inspImg || null, insuranceImage: meDocs.insImg || null
+    }).then(function (res) {
+      if (res.ok) {
+        meMsg = '元請けさんに伝わりました。';
+        meCanDo = null; meDocs = null; meDraft = { kana: null, phone: null };
+        render();
+      } else { meErr = '今は送れませんでした。少し待って、もう一度押してください。'; renderMe(); }
     });
   });
 }

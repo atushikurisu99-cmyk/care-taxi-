@@ -334,6 +334,125 @@
     save();
   }
 
+  /* ---------- 依頼できるかの判定（条件・時間の重なり・移動時間） ---------- */
+  /* その仕事に必要な「できる事」。資機材と、状態・介助のうち「できる事」の
+     選択肢に対応する物だけを数える。 */
+  function jobRequirements(r) {
+    var req = [];
+    function add(x) { if (x && req.indexOf(x) < 0) req.push(x); }
+    (r.equipment || []).forEach(function (e) { if (CANDO_OPTS.indexOf(e) >= 0) add(e); });
+    (r.conditions || []).forEach(function (c) {
+      if (c === '車椅子') add('車椅子');
+      else if (c === '車椅子（リクライニング）') add('リクライニング車椅子');
+      else if (c === 'ストレッチャーが必要') add('ストレッチャー');
+      else if (c === '認知症') add('認知症');
+      else if (c === '酸素を使っている') add('酸素');
+    });
+    if (r.attendant) add('付き添い');
+    if (r.time === '未定') add('待機');
+    return req;
+  }
+  /* その業者さんに足りない「できる事」 */
+  function missingCanDo(r, ct) {
+    var have = (ct && ct.canDo) || [];
+    return jobRequirements(r).filter(function (x) { return have.indexOf(x) < 0; });
+  }
+  /* 場所の地域を取り出す（移動時間の目安のため）。「自宅」は患者さんの住所で見る */
+  var AREA_TOKENS = ['廿日市', '安佐北区', '安佐南区', '安芸区', '佐伯区', '中区', '南区', '東区', '西区',
+    '府中町', '海田町', '熊野町', '坂町', '東広島', '大竹', '安芸高田', '呉'];
+  function areaOf(place, pat) {
+    var s = String(place || '');
+    if (s === '自宅' && pat) s = String(pat.address || '');
+    if (s.indexOf('広島市民病院') >= 0) return '中区';
+    if (s.indexOf('安佐市民病院') >= 0) return '安佐北区';
+    if (s.indexOf('イオンモール広島府中') >= 0) return '府中町';
+    for (var i = 0; i < AREA_TOKENS.length; i++) if (s.indexOf(AREA_TOKENS[i]) >= 0) return AREA_TOKENS[i];
+    return null;
+  }
+  /* 地域同士の移動時間の目安（分）。試作用の概算で、
+     明らかに間に合わない間隔を止めるための物 */
+  var AREA_PAIRS = [
+    ['中区', '南区', 10], ['中区', '東区', 15], ['中区', '西区', 15], ['中区', '安佐南区', 25],
+    ['中区', '安佐北区', 35], ['中区', '安芸区', 20], ['中区', '佐伯区', 30], ['中区', '府中町', 15],
+    ['中区', '海田町', 20], ['中区', '廿日市', 35], ['中区', '東広島', 45], ['中区', '呉', 50],
+    ['南区', '東区', 15], ['南区', '西区', 20], ['南区', '安佐南区', 30], ['南区', '安佐北区', 40],
+    ['南区', '安芸区', 15], ['南区', '佐伯区', 35], ['南区', '府中町', 15], ['南区', '海田町', 15], ['南区', '廿日市', 40],
+    ['東区', '西区', 25], ['東区', '安佐南区', 20], ['東区', '安佐北区', 30], ['東区', '安芸区', 25],
+    ['東区', '佐伯区', 40], ['東区', '府中町', 20], ['東区', '海田町', 25], ['東区', '廿日市', 45],
+    ['西区', '安佐南区', 20], ['西区', '安佐北区', 35], ['西区', '安芸区', 30], ['西区', '佐伯区', 20],
+    ['西区', '府中町', 25], ['西区', '海田町', 30], ['西区', '廿日市', 25],
+    ['安佐南区', '安佐北区', 20], ['安佐南区', '安芸区', 35], ['安佐南区', '佐伯区', 30],
+    ['安佐南区', '府中町', 30], ['安佐南区', '海田町', 35], ['安佐南区', '廿日市', 35],
+    ['安佐北区', '安芸区', 40], ['安佐北区', '佐伯区', 40], ['安佐北区', '府中町', 35], ['安佐北区', '海田町', 40], ['安佐北区', '廿日市', 45],
+    ['安芸区', '佐伯区', 45], ['安芸区', '府中町', 10], ['安芸区', '海田町', 10], ['安芸区', '廿日市', 50], ['安芸区', '呉', 35],
+    ['佐伯区', '府中町', 40], ['佐伯区', '海田町', 45], ['佐伯区', '廿日市', 15],
+    ['府中町', '海田町', 10], ['府中町', '廿日市', 45], ['府中町', '呉', 40],
+    ['海田町', '廿日市', 50], ['海田町', '呉', 30],
+    ['廿日市', '東広島', 60], ['廿日市', '呉', 60], ['廿日市', '大竹', 20]
+  ];
+  function travelMinutes(fromPlace, toPlace, fromPatient, toPatient) {
+    var a = areaOf(fromPlace, fromPatient);
+    var b = areaOf(toPlace, toPatient);
+    if (!a || !b) return 30;
+    if (a === b) return 10;
+    for (var i = 0; i < AREA_PAIRS.length; i++) {
+      var p = AREA_PAIRS[i];
+      if ((p[0] === a && p[1] === b) || (p[0] === b && p[1] === a)) return p[2];
+    }
+    return 30;
+  }
+  /* 仕事の時間の幅（分）。時刻が決まっていない仕事は null */
+  function slotOf(r) {
+    if (!r.time || !/^\d{1,2}:\d{2}$/.test(r.time)) return null;
+    var s = timeToMin(r.time);
+    return { s: s, e: s + (r.durationMin || 60) };
+  }
+  /* 同じ日の2つの仕事の間の問題（重なり／移動が間に合わない）。無ければ null */
+  function pairIssue(a, b) {
+    var sa = slotOf(a), sb = slotOf(b);
+    if (!sa || !sb) return null;
+    if (sa.s < sb.e && sb.s < sa.e) return { kind: 'overlap' };
+    var first = sa.s <= sb.s ? a : b;
+    var second = first === a ? b : a;
+    var gap = slotOf(second).s - slotOf(first).e;
+    var need = travelMinutes(first.toPlace, second.fromPlace, patient(first.patientId), patient(second.patientId));
+    if (gap < need) return { kind: 'travel', need: need, gap: gap, first: first, second: second };
+    return null;
+  }
+  /* 同じ患者さんの別の仕事との問題。あれば、その仕事は誰にも依頼できない */
+  function patientTimeIssues(r) {
+    var out = [];
+    if (!slotOf(r)) return out;
+    for (var i = 0; i < state.reservations.length; i++) {
+      var o = state.reservations[i];
+      if (o.id === r.id || o.patientId !== r.patientId || o.date !== r.date) continue;
+      if (o.stage === 'cancelled') continue;
+      var iss = pairIssue(r, o);
+      if (iss) out.push({ job: o, kind: iss.kind, need: iss.need, gap: iss.gap, first: iss.first, second: iss.second });
+    }
+    return out;
+  }
+  /* その業者さんに依頼できない時間の問題（自分の予定・別の仕事・移動） */
+  function contractorTimeIssues(contractorId, r) {
+    var out = [];
+    var sr = slotOf(r);
+    if (!sr) return out;
+    var i, p;
+    for (i = 0; i < state.privatePlans.length; i++) {
+      p = state.privatePlans[i];
+      if (p.contractorId !== contractorId || p.date !== r.date) continue;
+      if (sr.s < timeToMin(p.end) && timeToMin(p.start) < sr.e) out.push({ kind: 'plan', plan: p });
+    }
+    for (i = 0; i < state.reservations.length; i++) {
+      var o = state.reservations[i];
+      if (o.id === r.id || o.contractorId !== contractorId || o.date !== r.date) continue;
+      if (o.stage !== 'waiting' && o.stage !== 'fixed' && o.stage !== 'doing') continue;
+      var iss = pairIssue(r, o);
+      if (iss) out.push({ job: o, kind: iss.kind, need: iss.need, gap: iss.gap, first: iss.first, second: iss.second });
+    }
+    return out;
+  }
+
   /* その時間に、その業者さんの自分の予定と重なるか（中身は見ない） */
   function contractorBusy(contractorId, date, time, dur, exceptResId) {
     var i, p;
@@ -380,6 +499,11 @@
     logHistory: logHistory,
     setStage: setStage,
     contractorBusy: contractorBusy,
+    jobRequirements: jobRequirements,
+    missingCanDo: missingCanDo,
+    travelMinutes: travelMinutes,
+    patientTimeIssues: patientTimeIssues,
+    contractorTimeIssues: contractorTimeIssues,
     initSync: initSync,
     refreshFromServer: refreshFromServer,
     startAutoRefresh: startAutoRefresh,
