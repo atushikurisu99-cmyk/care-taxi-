@@ -122,7 +122,7 @@
   function apiFetch(path, method, bodyObj) {
     var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 9000) : null;
-    var opt = { method: method || 'GET', headers: { 'Content-Type': 'application/json' } };
+    var opt = { method: method || 'GET', headers: { 'Content-Type': 'application/json' }, cache: 'no-store' };
     if (bodyObj !== undefined) opt.body = JSON.stringify(bodyObj);
     if (ctrl) opt.signal = ctrl.signal;
     return fetch(API_BASE + path, opt).then(function (r) {

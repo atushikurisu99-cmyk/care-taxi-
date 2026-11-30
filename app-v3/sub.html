@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>介護タクシー 協力業者さんの画面（試作v3）</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -20,6 +23,7 @@
   }
   header .date { font-size: 24px; font-weight: 800; }
   header .who { font-size: 14px; color: #5c6f66; font-weight: 700; }
+  header .from { font-size: 16.5px; font-weight: 800; color: #33503f; margin-top: 2px; }
   header .spacer { flex: 1; }
   nav.tabs {
     flex: 0 0 auto; display: flex; gap: 8px; padding: 8px 12px;
@@ -109,6 +113,7 @@
     <div>
       <div class="date" id="hDate"></div>
       <div class="who">協力業者さんの画面（試作）</div>
+      <div class="from" id="hFrom"></div>
     </div>
     <div class="spacer"></div>
     <div id="hMe"></div>
@@ -122,9 +127,9 @@
     <section class="view" id="view-plans"></section>
   </main>
 </div>
-<script src="dummy-data.js"></script>
-<script src="dummy-data-rich.js"></script>
-<script src="store.js"></script>
+<script src="dummy-data.js?v=20261130b"></script>
+<script src="dummy-data-rich.js?v=20261130b"></script>
+<script src="store.js?v=20261130b"></script>
 <script>
 'use strict';
 var S = CT.state;
@@ -166,6 +171,8 @@ function render() {
   else renderPlans();
 }
 function renderHead() {
+  var pn = (S.settings && S.settings.primeName) ? S.settings.primeName : '';
+  $('hFrom').textContent = (pn || '元請け') + 'さんからの仕事';
   var m = me();
   $('hMe').innerHTML = m
     ? '<span style="font-weight:900;font-size:18px;">' + esc(m.name) + '</span> <button class="btn" id="meChange" style="min-height:44px;font-size:14px;padding:4px 12px;">人を変える</button>'
@@ -178,26 +185,48 @@ function renderHead() {
 }
 
 /* ---------- 入口（登録の案内・登録・入り直し） ---------- */
-var entryStep = 'top'; /* top → form（名前の確認）→ done（完了） */
+var entryStep = 'top'; /* top → form（名前の確認）→ done（完了）／ expired（案内が消えた） */
 var entryCtId = null;
 var entryErr = '';
+/* 前に見た案内を覚えておき、時間が過ぎて消えた事に気付けるようにする */
+var SEENKEY = 'caretaxi-v3-seen-invites';
+var inviteGone = false;
+function seenInvites() {
+  try { var a = JSON.parse(localStorage.getItem(SEENKEY)); if (a && a.length !== undefined) return a; } catch (e) {}
+  return [];
+}
+function setSeenInvites(a) { try { localStorage.setItem(SEENKEY, JSON.stringify(a)); } catch (e) {} }
+function checkInviteGone() {
+  var seen = seenInvites();
+  if (!seen.length) return;
+  var alive = {};
+  S.contractors.forEach(function (ct) { alive[ct.id] = true; });
+  for (var i = 0; i < seen.length; i++) if (!alive[seen[i]]) { inviteGone = true; return; }
+}
 function entryContractor() { return entryCtId ? CT.contractor(entryCtId) : null; }
 function renderEntry() {
   $('view-jobs').classList.add('on');
   $('view-plans').classList.remove('on');
   if (entryStep === 'form') return renderRegForm();
   if (entryStep === 'done') return renderRegDone();
+  if (entryStep === 'expired') return renderExpired();
+  checkInviteGone();
   var pending = S.contractors.filter(function (ct) { return !ct.registered; });
+  setSeenInvites(pending.map(function (ct) { return ct.id; }));
   var h = '<div class="scroll">';
   h += '<h2 class="sec">登録の案内</h2>';
+  if (inviteGone) {
+    h += '<div class="notice">この案内は時間が過ぎて消えました<span class="sub2">元請けさんに新しい案内を頼んでください</span></div>';
+  }
   if (pending.length) {
     h += '<div class="notice">登録の案内が届いています<span class="sub2">元請けさんから、あなたへの案内です</span></div>';
     h += pending.map(function (ct) {
       return '<button class="pick" data-invite="' + ct.id + '"><span class="n">' + esc(ct.name) + '</span>' +
         '<span class="s">押すと、登録が始まります</span></button>';
     }).join('');
-  } else {
-    h += '<div class="empty">登録の案内はまだ届いていません。元請けさんが協力業者さんを足すと、ここに出ます。</div>';
+    h += '<div class="note" style="margin-top:12px;">この案内は30分だけ使えます。過ぎた時は、元請けさんに新しい案内を頼んでください。</div>';
+  } else if (!inviteGone) {
+    h += '<div class="empty">登録の案内はまだ届いていません。元請けさんが協力業者さんを登録すると、ここに出ます。</div>';
   }
   if (entryErr) h += '<div style="color:#a33b3b;font-weight:800;margin-top:10px;">' + esc(entryErr) + '</div>';
   h += '</div>';
@@ -205,12 +234,22 @@ function renderEntry() {
   var bs = $('view-jobs').querySelectorAll('[data-invite]');
   for (var i = 0; i < bs.length; i++) bs[i].addEventListener('click', function () {
     entryCtId = this.getAttribute('data-invite');
-    entryStep = 'form'; entryErr = ''; render();
+    entryStep = 'form'; entryErr = ''; inviteGone = false; render();
   });
+}
+function renderExpired() {
+  $('view-jobs').classList.add('on');
+  $('view-plans').classList.remove('on');
+  var h = '<div class="scroll">' +
+    '<div class="notice">この案内は時間が過ぎて消えました<span class="sub2">元請けさんに新しい案内を頼んでください</span></div>' +
+    '<div style="margin-top:16px;"><button class="btn" id="expBack">戻る</button></div></div>';
+  $('view-jobs').innerHTML = h;
+  $('expBack').addEventListener('click', function () { entryStep = 'top'; inviteGone = false; render(); });
 }
 function renderRegForm() {
   var ct = entryContractor();
-  if (!ct || ct.registered) { entryStep = 'top'; renderEntry(); return; }
+  if (!ct) { entryStep = 'expired'; renderExpired(); return; }
+  if (ct.registered) { entryStep = 'top'; renderEntry(); return; }
   var h = '<div class="scroll">' +
     '<h2 class="sec">' + esc(ct.name) + 'さんの登録</h2>' +
     '<div class="note" style="font-size:15.5px;margin-bottom:6px;">お名前を確認してください。</div>' +
@@ -235,6 +274,8 @@ function renderRegForm() {
         entryStep = 'done'; render();
       } else if (res.reason === 'already') {
         entryStep = 'top'; entryErr = 'もう登録が済んでいます。'; render();
+      } else if (res.reason === 'expired' || res.reason === 'not-found') {
+        entryStep = 'expired'; entryErr = ''; render();
       } else {
         entryErr = '今は登録できませんでした。少し待って、もう一度押してください。'; render();
       }

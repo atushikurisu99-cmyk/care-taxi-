@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>介護タクシー 元請けさんの画面（試作v3）</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -220,9 +223,9 @@
   </div>
   <div class="sh-body" id="sheetBody"></div>
 </aside>
-<script src="dummy-data.js"></script>
-<script src="dummy-data-rich.js"></script>
-<script src="store.js"></script>
+<script src="dummy-data.js?v=20261130b"></script>
+<script src="dummy-data-rich.js?v=20261130b"></script>
+<script src="store.js?v=20261130b"></script>
 <script>
 'use strict';
 var S = CT.state;
@@ -560,7 +563,7 @@ function renderResAction(r) {
         '<span class="s">' + esc(ct.vehicle) + '／できる事：' + esc(ct.canDo.join('、')) +
         (busy ? '<br>この時間は、予定か別の仕事が入っています' : '') + '</span></button>';
     });
-    if (!S.contractors.length) h += '<div class="empty">協力業者さんがまだ登録されていません。「協力業者さん」の画面から足せます。</div>';
+    if (!S.contractors.length) h += '<div class="empty">協力業者さんはまだいません。「協力業者さん」の画面から登録できます。</div>';
     h += '<div id="reqConfirm"></div>';
   } else if (r.stage === 'waiting') {
     var c = CT.contractor(r.contractorId);
@@ -624,7 +627,7 @@ function renderReg() {
   var h = stepsBar(reg.step);
   if (reg.step === 'patient') {
     h += '<h2 class="sec" style="margin-top:0;">どなたの予約ですか</h2>';
-    if (!S.patients.length) h += '<div class="empty">患者さんがまだ登録されていません。「患者さん」の画面から足せます。</div>';
+    if (!S.patients.length) h += '<div class="empty">患者さんはまだいません。「患者さん」の画面から登録できます。</div>';
     h += S.patients.map(function (p) {
       var places = (p.usualPlaces || []).map(function (x) { return x.label; }).join('・');
       return '<button class="pick" data-pt="' + p.id + '"><span class="n">' + esc(p.name) + 'さん</span>' +
@@ -721,7 +724,7 @@ function renderReg() {
   h += '<div id="rgBillTo" style="' + (reg.payPattern === 'bill' ? '' : 'display:none;') + '">' +
     '<label class="fl">請求先</label><div class="optrow" id="rgBill">' +
     S.billTos.map(function (b) { return '<button class="opt' + (reg.billToId === b.id ? ' on' : '') + '" data-v="' + b.id + '">' + esc(b.name) + '</button>'; }).join('') + '</div>' +
-    '<label class="fl">請求先を足す</label><div class="row"><input type="text" id="rgBillNew" placeholder="例：○○病院"><button class="btn" id="rgBillAdd">足す</button></div></div>';
+    '<label class="fl">請求先を追加</label><div class="row"><input type="text" id="rgBillNew" placeholder="例：○○病院"><button class="btn" id="rgBillAdd">追加</button></div></div>';
   h += '<div style="margin-top:20px;"><button class="btn main big" id="rgDone">この内容で登録する</button></div>';
   h += '<div style="margin-top:10px;"><button class="btn" id="regBack3">← 時刻を選び直す</button></div>';
   openSheet('予約を入れる', h);
@@ -793,7 +796,7 @@ function renderPatients() {
   var list = S.patients.slice().sort(function (a, b) { return (a.furigana || a.name).localeCompare(b.furigana || b.name, 'ja'); });
   var h = '<div class="scroll">';
   h += '<div class="row" style="margin-bottom:12px;"><span class="grow" style="font-weight:800;">' + list.length + '人の患者さん</span>' +
-    '<button class="btn main" id="ptAddBtn">＋ 患者さんを足す</button></div>';
+    '<button class="btn main" id="ptAddBtn">＋ 患者さんを登録</button></div>';
   if (patientFormOpen) {
     h += '<div class="card" style="cursor:default;">' +
       '<label class="fl" style="margin-top:0;">お名前</label><input type="text" id="npName">' +
@@ -854,7 +857,7 @@ function renderKarte() {
     '<div class="kv"><div class="k">曜日</div><div class="v">' + esc(wd || '―') + '</div></div>' +
     '<div class="kv"><div class="k">時刻</div><div class="v">' + esc((p.usualTimes || []).join('、') || '―') + '</div></div>');
   h += acc('お金の決め方',
-    '<div class="kv"><div class="k">別</div><div class="v">' + CT.PAYPATTERN[p.payPattern || 'collect'] + '</div></div>' +
+    '<div class="kv"><div class="k">お金の別</div><div class="v">' + CT.PAYPATTERN[p.payPattern || 'collect'] + '</div></div>' +
     (p.payPattern === 'bill' ? '<div class="kv"><div class="k">請求先</div><div class="v">' + esc(CT.billToName({ payPattern: 'bill', billToId: p.billToId })) + '</div></div>' : ''));
   var done = S.reservations.filter(function (r) { return r.patientId === p.id && r.stage === 'done'; });
   done.sort(function (a, b) { return a.date < b.date ? 1 : -1; });
@@ -889,7 +892,7 @@ var newCanDo = [];
 function renderContractors() {
   var h = '<div class="scroll">';
   h += '<div class="row" style="margin-bottom:12px;"><span class="grow" style="font-weight:800;">' + S.contractors.length + '件の協力業者さん</span>' +
-    '<button class="btn main" id="ctAddBtn">＋ 協力業者さんを足す</button></div>';
+    '<button class="btn main" id="ctAddBtn">＋ 協力業者さんを登録</button></div>';
   if (contractorFormOpen) {
     h += '<div class="card" style="cursor:default;">' +
       '<label class="fl" style="margin-top:0;">業者さんのお名前（必ず）</label><input type="text" id="ncName" placeholder="例：あおば交通">' +
@@ -903,6 +906,16 @@ function renderContractors() {
       '<div style="margin-top:14px;"><button class="btn main" id="ncGo">登録する</button></div></div>';
   }
   h += S.contractors.map(function (ct) {
+    var invite = '';
+    if (!ct.registered) {
+      var remainTxt = '出したばかりです';
+      if (ct.invitedAt) {
+        var remain = Math.ceil((Date.parse(ct.invitedAt) + 30 * 60000 - Date.now()) / 60000);
+        remainTxt = remain > 0 ? 'あと約' + remain + '分です' : '時間が過ぎています';
+      }
+      invite = '<div class="kv"><div class="k">案内の残り</div><div class="v">' + remainTxt + '</div></div>' +
+        '<div style="margin-top:10px;"><button class="btn" data-reinvite="' + ct.id + '">もう一度案内する</button></div>';
+    }
     return '<div class="card" style="cursor:default;">' +
       '<div class="top"><span class="name">' + esc(ct.name) + '</span>' +
       (ct.kana ? '<span style="font-size:13.5px;color:#5c6f66;font-weight:700;">' + esc(ct.kana) + '</span>' : '') +
@@ -912,12 +925,18 @@ function renderContractors() {
       '<div class="kv"><div class="k">車検の期限</div><div class="v">' + (ct.inspectionExpiry ? CT.fmtDate(ct.inspectionExpiry) : '―') + '</div></div>' +
       '<div class="kv"><div class="k">保険の期限</div><div class="v">' + (ct.insuranceExpiry ? CT.fmtDate(ct.insuranceExpiry) : '―') + '</div></div>' +
       '<div class="kv"><div class="k">電話番号</div><div class="v">' + esc(ct.phone || '―') + '</div></div>' +
-      '<div class="kv"><div class="k">登録の状態</div><div class="v">' + (ct.registered ? '登録が済んでいます' : 'まだ登録していません') + '</div></div></div>';
+      '<div class="kv"><div class="k">登録の状態</div><div class="v">' + (ct.registered ? '登録が済んでいます' : 'まだ登録していません') + '</div></div>' +
+      invite + '</div>';
   }).join('');
-  if (!S.contractors.length && !contractorFormOpen) h += '<div class="empty">協力業者さんはまだいません。上のボタンから足せます。</div>';
+  if (!S.contractors.length && !contractorFormOpen) h += '<div class="empty">協力業者さんはまだいません。上のボタンから登録できます。</div>';
   h += '</div>';
   $('view-contractors').innerHTML = h;
   $('ctAddBtn').addEventListener('click', function () { contractorFormOpen = !contractorFormOpen; renderContractors(); });
+  var rbs = $('view-contractors').querySelectorAll('[data-reinvite]');
+  for (var ri = 0; ri < rbs.length; ri++) rbs[ri].addEventListener('click', function () {
+    var ct = CT.contractor(this.getAttribute('data-reinvite'));
+    if (ct) { ct.invitedAt = new Date().toISOString(); CT.save(); renderContractors(); }
+  });
   var canBox = $('ncCan');
   if (canBox) {
     var bs = canBox.querySelectorAll('.opt');
@@ -937,7 +956,8 @@ function renderContractors() {
       phone: $('ncPhone').value.trim(), vehicle: $('ncVehicle').value.trim(),
       canDo: newCanDo.slice(), inspectionExpiry: $('ncInsp').value || '',
       insuranceExpiry: $('ncIns').value || '',
-      loginId: String(maxNo + 1), kana: '', registered: false
+      loginId: String(maxNo + 1), kana: '', registered: false,
+      invitedAt: new Date().toISOString()
     };
     S.contractors.push(nc); CT.save();
     newCanDo = []; contractorFormOpen = false;
@@ -983,6 +1003,11 @@ function renderMoney() {
     h += '<table class="money"><tr><th>相手</th><th class="num">件数</th><th class="num">金額</th></tr>' +
       payRows.map(function (x) { return '<tr><td>' + esc(x.name) + '</td><td class="num">' + x.count + '件</td><td class="num">' + CT.fmtMoney(x.sum) + '</td></tr>'; }).join('') + '</table>';
   } else h += '<div class="empty">この月に、支払いの対象になる仕事はありません。</div>';
+  h += '<h2 class="sec">元請けの名前</h2>' +
+    '<div class="card" style="cursor:default;">' +
+    '<div class="note" style="margin-bottom:6px;">協力業者さんの画面に、「○○さんからの仕事」と出ます。</div>' +
+    '<label class="fl">名前や屋号</label><input type="text" id="setPrimeName" value="' + esc(S.settings.primeName || '') + '" placeholder="例：あおば介護タクシー">' +
+    '<div style="margin-top:12px;"><button class="btn main" id="setPrimeGo">この名前にする</button></div></div>';
   h += '<h2 class="sec">支払い日の決め方</h2>' +
     '<div class="card" style="cursor:default;">' +
     '<div class="kv"><div class="k">今の決め方</div><div class="v">締め日：' + esc(S.settings.closeDay) + '／支払い日：' + esc(S.settings.payDay) + '</div></div>' +
@@ -996,6 +1021,10 @@ function renderMoney() {
   $('setGo').addEventListener('click', function () {
     S.settings.closeDay = $('setClose').value.trim() || S.settings.closeDay;
     S.settings.payDay = $('setPay').value.trim() || S.settings.payDay;
+    CT.save(); renderMoney();
+  });
+  $('setPrimeGo').addEventListener('click', function () {
+    S.settings.primeName = $('setPrimeName').value.trim();
     CT.save(); renderMoney();
   });
 }
