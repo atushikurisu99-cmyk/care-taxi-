@@ -370,11 +370,25 @@
     body { position: static; overflow: visible; }
     body > #app, #sheet, #shade, #paperView { display: none !important; }
     #printArea { display: block; }
-    #printArea .paper { box-shadow: none; margin: 0; width: auto; max-width: none; padding: 8mm 6mm; }
+    /* 紙の余白は @page ではなく紙（.paper）の内側で取る（@page の余白を0にして、
+       ブラウザが付けるURL・日時などのヘッダー・フッターが出る余地を無くすため）。
+       上22mm・左右18mmは、前の形（@page余白＋紙の余白の合計）と同じ量。 */
+    #printArea .paper { box-shadow: none; margin: 0; width: auto; max-width: none; padding: 22mm 18mm 18mm; }
+    /* 見出しの繰り返し（thead）の中に透明な空行を入れて、2ページ目以降の上にも余白を作る。
+       その分、表全体を上へ戻して1ページ目の組みは変えない。 */
+    #printArea .paper table { margin-top: -8.8mm; }
+    /* ページ番号の場所（下の12mm）を空けておく空行（tfoot）が合計の前に入る分、合計を戻す */
+    #printArea .paper .p-total { margin-top: -7.8mm; }
     .paper thead { display: table-header-group; }
+    .paper tfoot { display: table-footer-group; }
     .paper tr { page-break-inside: avoid; }
+    .paper tr.psp td { border: none; padding: 0; background: transparent; }
+    .paper tr.psp-t td { height: 12mm; }
+    .paper tr.psp-b td { height: 12mm; }
   }
-  @page { size: A4; margin: 14mm 12mm 16mm; @bottom-center { content: counter(page) " / " counter(pages); font-size: 10.5px; color: #555; } }
+  /* ページ番号はアプリ側の物を出す。余白0のままでは置き場が無いので、
+     番号の箱を紙の内側（下から12mm）へ引き上げて表示する。 */
+  @page { size: A4; margin: 0; @bottom-center { content: counter(page) " / " counter(pages); font-size: 10.5px; color: #555; height: 12mm; margin-top: -12mm; } }
 </style>
 </head>
 <body>
@@ -417,9 +431,9 @@
 <div id="paperView"></div>
 <div id="imgView"></div>
 <div id="printArea"></div>
-<script src="dummy-data.js?v=20261130ac"></script>
-<script src="dummy-data-rich.js?v=20261130ac"></script>
-<script src="store.js?v=20261130ac"></script>
+<script src="dummy-data.js?v=20261130ad"></script>
+<script src="dummy-data-rich.js?v=20261130ad"></script>
+<script src="store.js?v=20261130ad"></script>
 <script>
 'use strict';
 var S = CT.state;
@@ -1812,7 +1826,13 @@ function paperHtml(groupName, monthLabel, rg, jobs, total, finalized, iv, screen
     '<span class="fn">' + esc(from.name) + '</span><br>' + esc(from.address) + '<br>電話 ' + esc(from.phone) + '</div></div>';
   h += '<div class="p-period">対象の期間：' + CT.fmtDate(rg.from) + '〜' + CT.fmtDate(rg.to) + '（' + CT.fmtMonth(monthLabel) + 'の分）</div>';
   if (editable && jobs.length) h += '<div class="p-hint">行を押すと、その仕事の日付・内容・金額を訂正できます。</div>';
-  h += '<table><thead><tr><th>日付</th><th>利用者</th><th>内容</th><th class="num">金額</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  if (screen) {
+    h += '<table><thead><tr><th>日付</th><th>利用者</th><th>内容</th><th class="num">金額</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  } else {
+    /* 印刷用だけ、見出しの繰り返しの上に透明な空行（2ページ目以降の上の余白）と、
+       表の下に空行（ページ番号の場所を空ける）を入れる */
+    h += '<table><thead><tr class="psp psp-t"><td colspan="4"></td></tr><tr><th>日付</th><th>利用者</th><th>内容</th><th class="num">金額</th></tr></thead><tbody>' + rows + '</tbody><tfoot><tr class="psp psp-b"><td colspan="4"></td></tr></tfoot></table>';
+  }
   h += '<div class="p-total"><span class="cnt">件数 ' + jobs.length + '件</span><span>合計 ' + CT.fmtMoney(total) + '</span></div>';
   h += '<div class="p-note">この請求書は、上の期間に終わった仕事の分です。当日現金払いの分は入っていません。</div>';
   if (screen && finalized) h += '<div class="p-note">この請求書は請求済みのため、ここでは直せません。直す時は、請求済みを取り消してから直してください。</div>';
