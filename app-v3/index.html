@@ -26,18 +26,27 @@
   header .date { font-size: 24px; font-weight: 800; }
   header .who { font-size: 14px; color: #5c6f66; font-weight: 700; }
   header .spacer { flex: 1; }
+  /* 左の入口は普段は格納されていて画面に出ない。見出しの左端の「＞」を押すと、
+     今の画面の上に被さって出てくる（後ろの画面は縮まない・ずれない）。 */
+  #menuShade { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(20, 35, 28, .45); display: none; z-index: 45; }
+  #menuShade.on { display: block; }
   nav.side {
-    flex: 0 0 168px; display: flex; flex-direction: column; padding: 14px 10px;
+    position: fixed; top: 0; left: 0; bottom: 0; width: 216px; z-index: 46;
+    display: flex; flex-direction: column; padding: 14px 10px;
     background: #f4f8f5; border-right: 2px solid #d7e2dc;
+    transform: translateX(-106%); visibility: hidden;
+    transition: transform .18s ease-out, visibility 0s linear .18s;
   }
+  nav.side.open { transform: translateX(0); visibility: visible; transition: transform .18s ease-out; }
   nav.side > * + * { margin-top: 10px; }
   nav.side button {
     min-height: 60px; border: 2px solid #b9ccc2; background: #ffffff; white-space: nowrap;
     border-radius: 12px; font-size: 17px; font-weight: 800; color: #33503f; cursor: pointer;
   }
   nav.side button.on { background: #2e7d4f; border-color: #2e7d4f; color: #ffffff; }
+  nav.side #menuCloseBtn { min-height: 48px; font-size: 20px; }
   @media (max-width: 700px) {
-    nav.side { flex-basis: 112px; padding: 10px 6px; }
+    nav.side { width: 168px; padding: 10px 6px; }
     nav.side button { font-size: 14px; min-height: 54px; }
   }
   main { flex: 1 1 auto; overflow: hidden; position: relative; }
@@ -468,7 +477,7 @@
   #printArea { display: none; }
   @media print {
     body { position: static; overflow: visible; }
-    body > #app, #sheet, #shade, #paperView { display: none !important; }
+    body > #app, #sheet, #shade, #paperView, nav.side, #menuShade { display: none !important; }
     #printArea { display: block; }
     /* 紙の余白は @page ではなく紙（.paper）の内側で取る（@page の余白を0にして、
        ブラウザが付けるURL・日時などのヘッダー・フッターが出る余地を無くすため）。
@@ -493,14 +502,9 @@
 </head>
 <body>
 <div id="app">
-  <nav class="side" id="tabs">
-    <button data-tab="home" class="on">ホーム</button>
-    <button data-tab="menu">メニュー</button>
-    <button data-tab="cal">カレンダー</button>
-    <button data-tab="money">請求と支払<span class="tabadge" id="moneyBadge" style="display:none;"></span></button>
-  </nav>
   <div id="rightCol">
   <header>
+    <button class="btn" id="menuOpenBtn" style="min-height:58px;min-width:58px;font-size:22px;padding:8px 12px;">＞</button>
     <div>
       <div class="date" id="hDate"></div>
       <div class="who">元請けさんの画面（試作）</div>
@@ -520,6 +524,14 @@
   </main>
   </div>
 </div>
+<div id="menuShade"></div>
+<nav class="side" id="tabs">
+  <button type="button" id="menuCloseBtn">＜</button>
+  <button data-tab="home" class="on">ホーム</button>
+  <button data-tab="cal">カレンダー</button>
+  <button data-tab="money">請求と支払<span class="tabadge" id="moneyBadge" style="display:none;"></span></button>
+  <button data-tab="menu">メニュー</button>
+</nav>
 <div id="shade"></div>
 <aside id="sheet">
   <div class="sh-head">
@@ -560,7 +572,7 @@ function goTab(tab) {
   curTab = tab;
   /* 台帳と設定の画面は、左の入口では「メニュー」を光らせる */
   var hl = (tab === 'patients' || tab === 'contractors' || tab === 'billtos' || tab === 'settings') ? 'menu' : tab;
-  var btns = $('tabs').querySelectorAll('button');
+  var btns = $('tabs').querySelectorAll('button[data-tab]');
   for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('on', btns[i].getAttribute('data-tab') === hl);
   var views = document.querySelectorAll('.view');
   for (var j = 0; j < views.length; j++) views[j].classList.toggle('on', views[j].id === 'view-' + tab);
@@ -2606,11 +2618,18 @@ function renderMoney() {
 
 /* ---------- 始まり ---------- */
 $('hDate').textContent = CT.fmtDate(CT.today());
+/* 左の入口：普段は格納。「＞」で被さって出て、「＜」・行き先を選ぶ・外側を押す、で閉じる */
+function openMenu() { $('tabs').classList.add('open'); $('menuShade').classList.add('on'); }
+function closeMenu() { $('tabs').classList.remove('open'); $('menuShade').classList.remove('on'); }
+$('menuOpenBtn').addEventListener('click', openMenu);
+$('menuCloseBtn').addEventListener('click', closeMenu);
+$('menuShade').addEventListener('click', closeMenu);
 (function () {
-  var btns = $('tabs').querySelectorAll('button');
+  var btns = $('tabs').querySelectorAll('button[data-tab]');
   for (var i = 0; i < btns.length; i++) btns[i].addEventListener('click', function () {
     karteId = null;
     goTab(this.getAttribute('data-tab'));
+    closeMenu();
   });
 })();
 $('hRegBtn').addEventListener('click', function () { startRegistration(null); });
