@@ -474,9 +474,9 @@
 <div id="paperView"></div>
 <div id="imgView"></div>
 <div id="printArea"></div>
-<script src="dummy-data.js?v=20261130ae"></script>
-<script src="dummy-data-rich.js?v=20261130ae"></script>
-<script src="store.js?v=20261130ae"></script>
+<script src="dummy-data.js?v=20261130af"></script>
+<script src="dummy-data-rich.js?v=20261130af"></script>
+<script src="store.js?v=20261130af"></script>
 <script>
 'use strict';
 var S = CT.state;
@@ -825,7 +825,6 @@ function dayWeekHtml(date) {
     l.forEach(function (r) { if (r.stage === 'unrequested') un++; });
     h += '<div class="wkcard' + (ds === t ? ' today' : '') + (ds === date ? ' sel' : '') + '" data-wkday="' + ds + '">' +
       '<div class="wd">' + CT.fmtDateShort(ds) + '</div>' +
-      (ds === t ? '<div class="wt">今日</div>' : '') +
       '<div class="wc">' + l.length + '件' + (un ? '<br><span class="wu">まだ依頼していない ' + un + '件</span>' : '') + '</div></div>';
   }
   return h + '</div></div>';
