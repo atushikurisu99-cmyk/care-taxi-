@@ -138,9 +138,9 @@
     <section class="view" id="view-me"></section>
   </main>
 </div>
-<script src="dummy-data.js?v=20261130o"></script>
-<script src="dummy-data-rich.js?v=20261130o"></script>
-<script src="store.js?v=20261130o"></script>
+<script src="dummy-data.js?v=20261130r"></script>
+<script src="dummy-data-rich.js?v=20261130r"></script>
+<script src="store.js?v=20261130r"></script>
 <script>
 'use strict';
 var S = CT.state;
@@ -458,7 +458,7 @@ function jobCard(r, withButtons) {
     '<div class="top"><span class="time">' + CT.fmtDateShort(r.date) + ' ' + esc(r.time) + '</span>' +
     '<span class="name">' + esc(p ? p.name : '') + 'さん</span><span class="grow"></span>' + chip(r.stage) + '</div>' +
     '<div class="sub">' + esc(r.jobType) + '　' + esc(r.fromPlace) + ' → ' + esc(r.toPlace) + '</div>';
-  if (r.payPattern === 'collect') h += '<div class="sub" style="font-weight:800;color:#7a5410;">現地で ' + CT.fmtMoney(r.amount) + ' を集める仕事です</div>';
+  if (r.payPattern === 'collect') h += '<div class="sub" style="font-weight:800;color:#7a5410;">当日現金払いで ' + CT.fmtMoney(r.amount) + ' を受け取る仕事です</div>';
   if (r.instructions && r.instructions.length) h += '<div class="sub" style="font-weight:800;color:#123f7b;">指示が ' + r.instructions.length + ' 件あります</div>';
   if (withButtons) {
     h += '<div class="row" style="margin-top:10px;">' +
@@ -531,7 +531,7 @@ function renderDetail() {
   if (r.equipment && r.equipment.length) h += '<div class="kv"><div class="k">資機材</div><div class="v">' + esc(r.equipment.join('、')) + '</div></div>';
   if (r.attendant) h += '<div class="kv"><div class="k">付き添い</div><div class="v">' + esc(r.attendant) + '</div></div>';
   if (r.payPattern === 'collect') {
-    h += '<div class="collectbox"><div class="lab">現地で集める金額</div><div class="amt">' + CT.fmtMoney(r.amount) + '</div></div>';
+    h += '<div class="collectbox"><div class="lab">当日現金払いの金額</div><div class="amt">' + CT.fmtMoney(r.amount) + '</div></div>';
   } else {
     h += '<div class="kv"><div class="k">金額</div><div class="v">' + CT.fmtMoney(r.amount) + '</div></div>';
   }

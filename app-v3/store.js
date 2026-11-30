@@ -65,8 +65,8 @@
     cancelled: '取り消し'
   };
   var PAYPATTERN = {
-    collect: '現地で集める',
-    bill: '後で請求する',
+    collect: '当日現金払い',
+    bill: '請求書払い',
     insurance: '介護保険の介助分あり',
     welfare: '生活保護の移送費の手続きあり'
   };

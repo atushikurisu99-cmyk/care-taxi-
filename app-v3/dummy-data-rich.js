@@ -208,7 +208,7 @@ window.CT_RICH_SEED = function () {
     privatePlans: [],
     settings: {
       closeDay: '月末', payDay: '翌月10日',
-      invoiceFrom: { name: 'あおば介護タクシー', address: '広島市中区本川町2丁目1番1号', phone: '082-555-0134' }
+      invoiceFrom: { name: '介護タクシー くう', address: '広島県広島市佐伯区美鈴が丘西3-2-6', phone: '090-6439-1112' }
     }
   };
 };

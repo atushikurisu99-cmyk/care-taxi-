@@ -107,15 +107,16 @@
   .calbar .seg button { min-height: 46px; padding: 4px 14px; border-radius: 10px; border: 2px solid #b9ccc2; background: #fff; font-size: 16px; font-weight: 800; cursor: pointer; }
   .calbar .seg button.on { background: #2e7d4f; color: #fff; border-color: #2e7d4f; }
   .calbody { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
-  /* カレンダー（週表示）：今日の週から先の4週間を見る。下に選んだ日の仕事を出す */
+  /* カレンダー（月表示）：月ごとに進む・戻る。下に選んだ日の仕事を出す */
   .wgrid { flex: 1 1 auto; min-height: 0; min-width: 0; display: flex; flex-direction: column; padding: 8px 8px 0; }
   .whead { flex: 0 0 auto; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-bottom: 4px; }
   .whead span { text-align: center; font-size: 13.5px; font-weight: 800; color: #5c6f66; }
   .whead span.sat { color: #2f6fd0; }
   .whead span.sun { color: #a33b3b; }
-  .wbody { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 4px; }
-  .wcell { background: #fff; border: 1.5px solid #d7e2dc; border-radius: 10px; padding: 4px 5px; overflow: hidden; cursor: pointer; min-width: 0; }
+  .wbody { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .wcell { background: #fff; border: 1.5px solid #d7e2dc; border-radius: 10px; padding: 3px 5px; overflow: hidden; cursor: pointer; min-width: 0; }
   .wcell.past { opacity: .5; }
+  .wcell.out { background: #f4f8f5; opacity: .55; }
   .wcell.today { border-color: #2e7d4f; border-width: 2.5px; }
   .wcell.sel { background: #eef7f1; border-color: #2e7d4f; }
   .wcell .wtop { display: flex; align-items: baseline; }
@@ -265,6 +266,16 @@
   .bigdue.quiet { background: #f4f8f5; cursor: pointer; }
   .bigdue.quiet .t { color: #33503f; }
   .bigdue.quiet .n { font-size: 19px; color: #5c6f66; }
+  /* 請求・支払いの内訳：ホームの仕事カードと同じくらいの密度の行にする */
+  .bkrow { padding: 9px 12px; cursor: default; }
+  .bkrow .row { gap: 8px; }
+  .bkrow .btn { min-height: 46px; padding: 6px 14px; }
+  .bkrow .bn { font-size: 18px; font-weight: 900; white-space: nowrap; }
+  .bkrow .bp { font-size: 13.5px; font-weight: 700; color: #5c6f66; white-space: nowrap; }
+  .bkrow .ba { font-size: 16.5px; font-weight: 900; color: #a35b00; white-space: nowrap; }
+  .bkrow .ba.none { font-size: 15px; font-weight: 700; color: #5c6f66; }
+  .bkrow .ba.plain { color: #1c2b26; }
+  .bkrow .ivrow { display: flex; gap: 10px; align-items: center; margin-top: 7px; padding-top: 7px; border-top: 1px solid #e3ebe6; }
   .tabadge {
     display: inline-block; min-width: 23px; padding: 1px 7px; margin-left: 7px;
     border-radius: 999px; background: #c26a00; color: #fff;
@@ -365,9 +376,9 @@
 <div id="paperView"></div>
 <div id="imgView"></div>
 <div id="printArea"></div>
-<script src="dummy-data.js?v=20261130o"></script>
-<script src="dummy-data-rich.js?v=20261130o"></script>
-<script src="store.js?v=20261130o"></script>
+<script src="dummy-data.js?v=20261130r"></script>
+<script src="dummy-data-rich.js?v=20261130r"></script>
+<script src="store.js?v=20261130r"></script>
 <script>
 'use strict';
 var S = CT.state;
@@ -466,7 +477,7 @@ function renderHome() {
   dueBillTos().forEach(function (d) {
     h += '<div class="duebar"><div class="dt">今日は「' + esc(d.bt.name) + '」への請求の日です</div>' +
       '<div class="ds">' + CT.fmtMonth(d.label) + 'の分で、まだ請求していない仕事が ' + d.jobs.length + '件 ' + CT.fmtMoney(sumOf(d.jobs)) + ' あります。</div>' +
-      '<button class="btn main" data-duebill="' + esc(d.bt.id) + '">請求書を作る</button></div>';
+      '<button class="btn main" data-duebill="' + esc(d.bt.id) + '" data-cd="' + d.cd + '">請求書を作る</button></div>';
   });
   h += '<div class="sumrow">' +
     '<div class="sumbox"><div class="n">' + todays.length + '</div><div class="t">今日の仕事</div></div>' +
@@ -495,37 +506,33 @@ function renderHome() {
   var dueBtns = $('view-home').querySelectorAll('[data-duebill]');
   for (var di = 0; di < dueBtns.length; di++) dueBtns[di].addEventListener('click', function () {
     var bt = CT.billTo(this.getAttribute('data-duebill')); if (!bt) return;
-    var label = latestClosedLabel(billToClose(bt));
+    var cd = this.getAttribute('data-cd') || 'end';
+    var label = latestClosedLabel(cd);
     moneyMonth = label; moneyOpenBill = true;
-    pendingInvoice = { group: bt.name, month: label };
+    pendingInvoice = { group: bt.name, month: label, cd: cd };
     if (curTab === 'money') renderMoney(); else goTab('money');
   });
   $('seedRich').addEventListener('click', function () { CT.reseed('rich'); location.href = 'index.html?data=rich'; });
   $('seedLight').addEventListener('click', function () { CT.reseed('light'); location.href = 'index.html?data=light'; });
 }
 
-/* ---------- カレンダー（今日から先を見る） ---------- */
-var calMode = 'week'; /* 'week'（今日の週から4週間） | '2day' */
-var calCursor = CT.today(); /* 2日表示の先頭の日 */
-var calWeekStart = weekStart(CT.today()); /* 週表示の先頭（今日の週の月曜日） */
-var calSelDay = CT.today(); /* 週表示で選んでいる日（下に仕事を出す） */
-function calTitle() {
-  if (calMode === 'week') return CT.fmtDateShort(calWeekStart) + ' 〜 ' + CT.fmtDateShort(CT.addDays(calWeekStart, 27));
-  return CT.fmtDateShort(calCursor) + '・' + CT.fmtDateShort(CT.addDays(calCursor, 1));
-}
+/* ---------- カレンダー（月表示） ---------- */
+var calMonth = CT.monthOf(CT.today()); /* 表示している月（YYYY-MM）。今月から開く */
+var calSelDay = CT.today(); /* 選んでいる日（下に仕事を出す） */
+function calTitle() { return CT.fmtMonth(calMonth); }
 function weekStart(s) { var d = CT.parse(s); var n = (d.getDay() + 6) % 7; return CT.addDays(s, -n); }
+/* その月のマス（前後の月の端の週も含め、週の切れ目で揃えた日付の並び） */
+function monthCells(monthLabel) {
+  var cells = [];
+  var ds = weekStart(monthLabel + '-01');
+  do { cells.push(ds); ds = CT.addDays(ds, 1); }
+  while (CT.monthOf(ds) === monthLabel || cells.length % 7 !== 0);
+  return cells;
+}
 function calMove(dir) {
-  if (calMode === 'week') {
-    var min = weekStart(CT.today());
-    var ns = CT.addDays(calWeekStart, dir * 28);
-    if (ns < min) ns = min; /* 今日の週より前には戻らない（過去はカルテと請求と支払で見る） */
-    calWeekStart = ns;
-    var end = CT.addDays(ns, 27);
-    if (calSelDay < ns || calSelDay > end) calSelDay = (CT.today() >= ns && CT.today() <= end) ? CT.today() : ns;
-  } else {
-    var nc = CT.addDays(calCursor, dir * 2);
-    if (nc < CT.today()) nc = CT.today();
-    calCursor = nc;
+  calMonth = CT.addMonths(calMonth, dir);
+  if (CT.monthOf(calSelDay) !== calMonth) {
+    calSelDay = (calMonth === CT.monthOf(CT.today())) ? CT.today() : calMonth + '-01';
   }
   renderCal();
 }
@@ -547,60 +554,40 @@ function dayCol(date, withYear) {
   return h + '</div></div>';
 }
 function renderCal() {
-  var atStart = calMode === 'week' ? (calWeekStart <= weekStart(CT.today())) : (calCursor <= CT.today());
+  var t = CT.today();
   var h = '<div class="calbar">' +
-    '<button class="btn" id="calPrev" style="min-height:46px;"' + (atStart ? ' disabled' : '') + '>←</button>' +
+    '<button class="btn" id="calPrev" style="min-height:46px;">← 前の月</button>' +
     '<div class="ttl">' + calTitle() + '</div>' +
-    '<button class="btn" id="calNext" style="min-height:46px;">→</button>' +
+    '<button class="btn" id="calNext" style="min-height:46px;">次の月 →</button>' +
     '<button class="btn" id="calToday" style="min-height:46px;">今日</button>' +
-    '<span class="grow"></span>' +
-    '<div class="seg">' +
-    '<button data-m="week" class="' + (calMode === 'week' ? 'on' : '') + '">週</button>' +
-    '<button data-m="2day" class="' + (calMode === '2day' ? 'on' : '') + '">2日</button></div></div>';
+    '</div>';
   h += '<div class="calbody">';
-  if (calMode === 'week') {
-    var t = CT.today();
-    h += '<div class="wgrid"><div class="whead">' +
-      ['月', '火', '水', '木', '金', '土', '日'].map(function (w, i) {
-        return '<span class="' + (i === 5 ? 'sat' : (i === 6 ? 'sun' : '')) + '">' + w + '</span>';
-      }).join('') + '</div><div class="wbody">';
-    for (var i = 0; i < 28; i++) {
-      var ds = CT.addDays(calWeekStart, i);
-      var dd = CT.parse(ds);
-      var list = resByDate(ds);
-      var unreqN = 0;
-      list.forEach(function (r) { if (r.stage === 'unrequested') unreqN++; });
-      h += '<div class="wcell' + (ds === t ? ' today' : '') + (ds === calSelDay ? ' sel' : '') + (ds < t ? ' past' : '') + '" data-day="' + ds + '">' +
-        '<div class="wtop"><span class="dnum">' + (dd.getMonth() + 1) + '/' + dd.getDate() + '</span>' +
-        (list.length ? '<span class="cnt">' + list.length + '件' + (unreqN ? ' <span class="u">未依頼' + unreqN + '</span>' : '') + '</span>' : '') + '</div>' +
-        list.slice(0, 2).map(miniCard).join('') +
-        (list.length > 2 ? '<span class="wmore">他' + (list.length - 2) + '件</span>' : '') + '</div>';
-    }
-    h += '</div></div>';
-    h += '<div class="daypanel">' + dayCol(calSelDay) + '</div>';
-  } else {
-    h += '<div class="dcols">' + dayCol(calCursor) + dayCol(CT.addDays(calCursor, 1)) + '</div>';
-  }
+  var cells = monthCells(calMonth);
+  h += '<div class="wgrid"><div class="whead">' +
+    ['月', '火', '水', '木', '金', '土', '日'].map(function (w, i) {
+      return '<span class="' + (i === 5 ? 'sat' : (i === 6 ? 'sun' : '')) + '">' + w + '</span>';
+    }).join('') + '</div><div class="wbody" style="grid-template-rows: repeat(' + (cells.length / 7) + ', minmax(0, 1fr));">';
+  cells.forEach(function (ds) {
+    var dd = CT.parse(ds);
+    var inMonth = CT.monthOf(ds) === calMonth;
+    var list = resByDate(ds);
+    var unreqN = 0;
+    list.forEach(function (r) { if (r.stage === 'unrequested') unreqN++; });
+    h += '<div class="wcell' + (ds === t ? ' today' : '') + (ds === calSelDay ? ' sel' : '') +
+      (!inMonth ? ' out' : (ds < t ? ' past' : '')) + '" data-day="' + ds + '">' +
+      '<div class="wtop"><span class="dnum">' + (inMonth ? dd.getDate() : (dd.getMonth() + 1) + '/' + dd.getDate()) + '</span>' +
+      (list.length ? '<span class="cnt">' + list.length + '件' + (unreqN ? ' <span class="u">未依頼' + unreqN + '</span>' : '') + '</span>' : '') + '</div>' +
+      list.slice(0, 1).map(miniCard).join('') + '</div>';
+  });
+  h += '</div></div>';
+  h += '<div class="daypanel">' + dayCol(calSelDay) + '</div>';
   h += '</div>';
   $('view-cal').innerHTML = h;
   $('calPrev').addEventListener('click', function () { calMove(-1); });
   $('calNext').addEventListener('click', function () { calMove(1); });
   $('calToday').addEventListener('click', function () {
-    if (calMode === 'week') { calWeekStart = weekStart(CT.today()); calSelDay = CT.today(); }
-    else calCursor = CT.today();
+    calMonth = CT.monthOf(CT.today()); calSelDay = CT.today();
     renderCal();
-  });
-  var segs = $('view-cal').querySelectorAll('.seg button');
-  for (var k = 0; k < segs.length; k++) segs[k].addEventListener('click', function () {
-    var m = this.getAttribute('data-m');
-    if (m === '2day') {
-      calCursor = calSelDay < CT.today() ? CT.today() : calSelDay;
-    } else if (m === 'week') {
-      var ws = weekStart(calCursor); var min = weekStart(CT.today());
-      calWeekStart = ws < min ? min : ws;
-      calSelDay = calCursor < calWeekStart ? calWeekStart : calCursor;
-    }
-    calMode = m; renderCal();
   });
   bindResCards($('view-cal'));
   var cells = $('view-cal').querySelectorAll('[data-day]');
@@ -661,15 +648,14 @@ function openResDetail(id) {
   h += '<div class="kv"><div class="k">お金の別</div><div class="v">' + CT.PAYPATTERN[r.payPattern] +
     (r.payPattern === 'bill' ? '（請求先：' + esc(CT.billToName(r)) + '）' : '') + '</div></div>';
   if (r.payPattern !== 'collect') {
-    var btOf = r.billToId ? CT.billTo(r.billToId) : null;
     var hasOvr = r.closeDayOverride !== undefined && r.closeDayOverride !== null;
     h += '<div class="kv"><div class="k">請求の締め日</div><div class="v">' + closeText(closeDayOfRes(r)) + '締め' +
-      '<div class="note" style="font-size:14px;">' + (hasOvr ? 'この仕事だけ、請求先の決め方と変えています。' : '請求先の決め方（' + closeText(billToClose(btOf)) + '締め）と同じです。') + '</div></div></div>';
-    h += '<div class="optrow" id="cdOpts" style="margin:4px 0 6px;">' +
-      '<button class="opt' + (hasOvr ? '' : ' on') + '" data-cd="">請求先の決め方どおり</button>' +
+      '<div style="margin-top:6px;"><select class="mini" id="cdSel">' +
+      '<option value=""' + (hasOvr ? '' : ' selected') + '>カルテで決めた日（' + closeText(baseCloseDayOfRes(r)) + '締め）</option>' +
       CLOSE_OPTS.map(function (o) {
-        return '<button class="opt' + (hasOvr && String(r.closeDayOverride) === String(o.v) ? ' on' : '') + '" data-cd="' + o.v + '">' + o.t + '締め</button>';
-      }).join('') + '</div>';
+        return '<option value="' + o.v + '"' + (hasOvr && String(r.closeDayOverride) === String(o.v) ? ' selected' : '') + '>' + o.t + '締め</option>';
+      }).join('') + '</select></div>' +
+      (hasOvr ? '<div class="note" style="font-size:14px;">この仕事だけ変えています。</div>' : '') + '</div></div>';
     if (r.stage === 'done') {
       var biv = billedSet()[r.id];
       h += '<div class="kv"><div class="k">請求の状態</div><div class="v">' + (biv ? '請求済み（' + CT.fmtMonth(biv.month) + 'の請求書に入っています）' : 'まだ請求していません') + '</div></div>';
@@ -720,9 +706,9 @@ function openResDetail(id) {
   }
   openSheet('予約の内容', h);
   $('sheetBody').classList.add('detail');
-  var cdBtns = $('sheetBody').querySelectorAll('#cdOpts [data-cd]');
-  for (var ci = 0; ci < cdBtns.length; ci++) cdBtns[ci].addEventListener('click', function () {
-    var v = this.getAttribute('data-cd');
+  var cdSel = $('cdSel');
+  if (cdSel) cdSel.addEventListener('change', function () {
+    var v = this.value;
     if (v === '') { delete r.closeDayOverride; }
     else { r.closeDayOverride = (v === 'end') ? 'end' : +v; }
     CT.logHistory(r, '請求の締め日を ' + closeText(closeDayOfRes(r)) + '締め にしました');
@@ -796,7 +782,7 @@ function openResDetail(id) {
     if (!nd || !nt) return;
     r.date = nd; r.time = nt;
     CT.logHistory(r, '日時を ' + CT.fmtDate(nd) + ' ' + nt + ' に変えました');
-    CT.save(); calCursor = nd; closeSheet(); render();
+    CT.save(); calMonth = CT.monthOf(nd); calSelDay = nd; closeSheet(); render();
   });
 }
 function renderResAction(r) {
@@ -995,7 +981,7 @@ function renderReg() {
   h += '<div id="rgBillTo" style="' + (reg.payPattern === 'bill' ? '' : 'display:none;') + '">' +
     '<div class="row" style="align-items:flex-end;"><div class="grow"><label class="fl">請求先</label><div class="optrow" id="rgBill">' +
     S.billTos.map(function (b) { return '<button class="opt' + (reg.billToId === b.id ? ' on' : '') + '" data-v="' + b.id + '">' + esc(b.name) + '</button>'; }).join('') + '</div></div>' +
-    '<div style="flex:0 0 320px;"><div class="row"><input type="text" id="rgBillNew" placeholder="請求先を追加（例：○○病院）"><button class="btn" id="rgBillAdd" style="white-space:nowrap;flex:0 0 auto;">追加</button></div></div></div></div>';
+    '<div style="flex:0 0 320px;"><div class="row"><input type="text" id="rgBillNew" placeholder="請求先を登録（例：○○病院）"><button class="btn" id="rgBillAdd" style="white-space:nowrap;flex:0 0 auto;">登録</button></div></div></div></div>';
   h += '<div class="row" style="margin-top:12px;"><button class="btn" id="regBack3">← 時刻を選び直す</button>' +
     '<button class="btn main big grow" id="rgDone">この内容で登録する</button></div>';
   openSheet('予約を入れる', h, true);
@@ -1053,7 +1039,7 @@ function renderReg() {
       history: [{ at: CT.today() + ' ' + '登録', text: '予約を入れました' }]
     };
     S.reservations.push(r); CT.save();
-    calCursor = r.date; calMode = '2day'; calSelDay = r.date;
+    calMonth = CT.monthOf(r.date); calSelDay = r.date;
     closeSheet(); goTab('cal');
     openResDetail(r.id);
   });
@@ -1130,7 +1116,11 @@ function renderKarte() {
     '<div class="kv"><div class="k">いつもの仕事</div><div class="v">' + esc(p.usualJob || '―') + '</div></div>' +
     '<div class="kv"><div class="k">曜日</div><div class="v">' + esc(wd || '―') + '</div></div>' +
     '<div class="kv"><div class="k">時刻</div><div class="v">' + esc((p.usualTimes || []).join('、') || '―') + '</div></div>');
-  karteMoneySel = { payPattern: p.payPattern || 'collect', billToId: p.billToId || null };
+  var kbt0 = p.billToId ? CT.billTo(p.billToId) : null;
+  karteMoneySel = {
+    payPattern: p.payPattern || 'collect', billToId: p.billToId || null,
+    closeDay: effCloseDay(p, kbt0), billDay: effBillDay(p, kbt0)
+  };
   h += '<div class="acc"><button class="ah">お金の決め方<span>▽</span></button><div class="ab" id="kMoneyBody"></div></div>';
   var done = S.reservations.filter(function (r) { return r.patientId === p.id && r.stage === 'done'; });
   done.sort(function (a, b) { return a.date < b.date ? 1 : -1; });
@@ -1159,15 +1149,18 @@ function renderKarte() {
   });
 }
 
-function billDayText(bt) {
-  return (bt.billDay === undefined || bt.billDay === null || bt.billDay === '') ? '決めていません' : closeText(bt.billDay);
-}
-/* カルテの「お金の決め方」：この患者さんの請求先を選ぶ所。
-   締め日・請求日は請求先の決め方なので、ここでは表示だけにして、変える時は請求先の画面へ行く。 */
+/* カルテの「お金の決め方」：この患者さんの請求先・締め日・請求日を決める所。
+   請求は患者さんごとに行うので、決めはここが正。請求先の画面は名前の置き場だけ。 */
 function renderKarteMoney(p) {
   var box = $('kMoneyBody'); if (!box) return;
-  var sel = karteMoneySel || { payPattern: p.payPattern || 'collect', billToId: p.billToId || null };
-  karteMoneySel = sel;
+  var sel = karteMoneySel;
+  if (!sel) {
+    var bt0 = p.billToId ? CT.billTo(p.billToId) : null;
+    sel = karteMoneySel = {
+      payPattern: p.payPattern || 'collect', billToId: p.billToId || null,
+      closeDay: effCloseDay(p, bt0), billDay: effBillDay(p, bt0)
+    };
+  }
   var h = '<label class="fl" style="margin-top:0;">お金の別</label><div class="optrow" id="kPay">' +
     Object.keys(CT.PAYPATTERN).map(function (k) {
       return '<button class="opt' + (sel.payPattern === k ? ' on' : '') + '" data-v="' + k + '">' + CT.PAYPATTERN[k] + '</button>';
@@ -1177,12 +1170,10 @@ function renderKarteMoney(p) {
       S.billTos.map(function (b) {
         return '<button class="opt' + (sel.billToId === b.id ? ' on' : '') + '" data-v="' + b.id + '">' + esc(b.name) + '</button>';
       }).join('') + '</div>';
-    var bt = sel.billToId ? CT.billTo(sel.billToId) : null;
-    if (bt) {
-      h += '<div class="kv" style="margin-top:10px;"><div class="k">締め日</div><div class="v">' + closeText(billToClose(bt)) + '締め</div></div>' +
-        '<div class="kv"><div class="k">請求日</div><div class="v">' + billDayText(bt) + '</div></div>' +
-        '<div class="note">締め日と請求日は、請求先の決め方です。変える時は、請求先の画面で変えます。</div>' +
-        '<div style="margin-top:8px;"><button class="btn" id="kToBillTos">請求先の画面へ</button></div>';
+    if (sel.billToId) {
+      h += '<label class="fl">請求の締め日</label><div><select id="kCd">' + dayOptsHtml(sel.closeDay, false) + '</select></div>' +
+        '<label class="fl">請求日</label><div><select id="kBd">' + dayOptsHtml(sel.billDay, true) + '</select></div>' +
+        '<div class="note">締め日は、この患者さんの請求を区切る日です。請求日を決めておくと、その日に、まだ請求していない仕事が残っている時に知らせが出ます。</div>';
     }
   }
   h += '<div style="margin-top:12px;"><button class="btn main" id="kPayGo">この決め方にする</button></div>';
@@ -1193,15 +1184,28 @@ function renderKarteMoney(p) {
     for (var i = 0; i < bs.length; i++) bs[i].addEventListener('click', function () { fn(this.getAttribute('data-v')); });
   }
   single('kPay', function (v) { sel.payPattern = v; renderKarteMoney(p); });
-  single('kBill', function (v) { sel.billToId = v; renderKarteMoney(p); });
+  single('kBill', function (v) {
+    sel.billToId = v;
+    /* 患者さん自身の決めが無い間は、選んだ請求先の決め方を引き継ぐ */
+    if (p.billCloseDay === undefined || p.billCloseDay === null) sel.closeDay = billToClose(CT.billTo(v));
+    if (p.billBillDay === undefined || p.billBillDay === null) sel.billDay = effBillDay(p, CT.billTo(v));
+    renderKarteMoney(p);
+  });
+  var kcd = $('kCd');
+  if (kcd) kcd.addEventListener('change', function () { sel.closeDay = this.value; });
+  var kbd = $('kBd');
+  if (kbd) kbd.addEventListener('change', function () { sel.billDay = this.value; });
   var go = $('kPayGo');
   if (go) go.addEventListener('click', function () {
     p.payPattern = sel.payPattern;
     p.billToId = (sel.payPattern === 'bill') ? sel.billToId : null;
+    if (sel.payPattern === 'bill') {
+      p.billCloseDay = (sel.closeDay === 'end' || sel.closeDay === '' || sel.closeDay === undefined || sel.closeDay === null) ? 'end' : +sel.closeDay;
+      if (sel.billDay === '' || sel.billDay === undefined || sel.billDay === null) { delete p.billBillDay; }
+      else { p.billBillDay = (sel.billDay === 'end') ? 'end' : +sel.billDay; }
+    }
     CT.save(); renderKarte();
   });
-  var tb = $('kToBillTos');
-  if (tb) tb.addEventListener('click', function () { goTab('billtos'); });
 }
 
 /* ---------- 協力業者さん ---------- */
@@ -1336,7 +1340,7 @@ function renderMenu() {
   h += '<button class="pick" data-menu="contractors"><span class="n">協力業者さん</span>' +
     '<span class="s" style="display:block;">協力業者さんの登録と情報（' + S.contractors.length + '人）</span></button>';
   h += '<button class="pick" data-menu="billtos"><span class="n">請求先</span>' +
-    '<span class="s" style="display:block;">請求先の名前と、締め日・請求日の決め方（' + S.billTos.length + '件）</span></button>';
+    '<span class="s" style="display:block;">請求先の名前（' + S.billTos.length + '件）</span></button>';
   h += '<button class="pick" data-menu="settings"><span class="n">設定</span>' +
     '<span class="s" style="display:block;">元請けの名前・請求書のひな形・支払い日の決め方</span></button>';
   h += '</div>';
@@ -1364,10 +1368,7 @@ function renderBillTos() {
   h += S.billTos.map(function (bt) {
     return '<div class="card" style="cursor:default;">' +
       '<div style="font-size:20px;font-weight:900;">' + esc(bt.name) + '</div>' +
-      '<div class="kv"><div class="k">締め日</div><div class="v"><select class="mini" id="btCd-' + bt.id + '">' + dayOptsHtml(billToClose(bt), false) + '</select></div></div>' +
-      '<div class="kv"><div class="k">請求日</div><div class="v"><select class="mini" id="btBd-' + bt.id + '">' + dayOptsHtml((bt.billDay === undefined || bt.billDay === null) ? '' : bt.billDay, true) + '</select></div></div>' +
-      '<div class="note">締め日は、請求を区切る日です。決めない所は月末締めになります。請求日が来ると、まだ請求していない仕事が残っている時に、開いた時に知らせが出ます。</div>' +
-      '<div style="margin-top:10px;"><button class="btn main" data-btsave="' + bt.id + '">この決め方にする</button></div></div>';
+      '<div class="note">締め日と請求日は、カルテで患者さんごとに決めます。</div></div>';
   }).join('');
   h += '<div class="note">介護保険の介助分と生活保護の移送費は、決まった請求先として扱います（この一覧には出ません）。</div>';
   h += '</div>';
@@ -1380,15 +1381,6 @@ function renderBillTos() {
     S.billTos.push({ id: CT.newId('bt'), name: name });
     CT.save(); billToFormOpen = false; renderBillTos();
   });
-  var sv = $('view-billtos').querySelectorAll('[data-btsave]');
-  for (var i = 0; i < sv.length; i++) sv[i].addEventListener('click', function () {
-    var bt = CT.billTo(this.getAttribute('data-btsave')); if (!bt) return;
-    var cdv = $('btCd-' + bt.id).value;
-    bt.closeDay = (cdv === 'end') ? 'end' : +cdv;
-    var bdv = $('btBd-' + bt.id).value;
-    if (bdv === '') { delete bt.billDay; } else { bt.billDay = (bdv === 'end') ? 'end' : +bdv; }
-    CT.save(); renderBillTos();
-  });
 }
 
 /* ---------- 設定 ---------- */
@@ -1398,7 +1390,7 @@ function renderSettings() {
   h += '<h2 class="sec">元請けの名前</h2>' +
     '<div class="card" style="cursor:default;">' +
     '<div class="note" style="margin-bottom:6px;">協力業者さんの画面に、「○○さんからの仕事」と出ます。</div>' +
-    '<label class="fl">名前や屋号</label><input type="text" id="setPrimeName" value="' + esc(S.settings.primeName || '') + '" placeholder="例：あおば介護タクシー">' +
+    '<label class="fl">名前や屋号</label><input type="text" id="setPrimeName" value="' + esc(S.settings.primeName || '') + '" placeholder="例：介護タクシー ○○">' +
     '<div style="margin-top:12px;"><button class="btn main" id="setPrimeGo">この名前にする</button></div></div>';
   var ivf = invoiceFrom();
   h += '<h2 class="sec">請求書のひな形</h2>' +
@@ -1446,10 +1438,27 @@ var CLOSE_OPTS = [
   { v: 15, t: '15日' }, { v: 20, t: '20日' }, { v: 25, t: '25日' }
 ];
 function closeText(cd) { return (cd === 'end' || cd === undefined || cd === null) ? '月末' : cd + '日'; }
+function mdText(s) { var d = CT.parse(s); return (d.getMonth() + 1) + '月' + d.getDate() + '日'; }
 function billToClose(bt) { return (bt && bt.closeDay !== undefined && bt.closeDay !== null) ? bt.closeDay : 'end'; }
+/* 締め日・請求日は、カルテで患者さんごとに決めるのが正。
+   患者さんに決めが無い時は、請求先に残っている決め方を引き継ぐ（これまでのデータ用）。 */
+function effCloseDay(p, bt) {
+  if (p && p.billCloseDay !== undefined && p.billCloseDay !== null) return p.billCloseDay;
+  return billToClose(bt);
+}
+function effBillDay(p, bt) {
+  if (p && p.billBillDay !== undefined && p.billBillDay !== null) return p.billBillDay;
+  return (bt && bt.billDay !== undefined && bt.billDay !== null) ? bt.billDay : '';
+}
 function closeDayOfRes(r) {
   if (r.closeDayOverride !== undefined && r.closeDayOverride !== null) return r.closeDayOverride;
-  return billToClose(r.billToId ? CT.billTo(r.billToId) : null);
+  return baseCloseDayOfRes(r);
+}
+/* その仕事の土台の締め日（この仕事だけの変更を除いた、カルテの決め） */
+function baseCloseDayOfRes(r) {
+  var p = r.patientId ? CT.patient(r.patientId) : null;
+  var bt = r.billToId ? CT.billTo(r.billToId) : null;
+  return effCloseDay(p, bt);
 }
 function closeDateStr(monthLabel, cd) {
   var p = monthLabel.split('-'); var y = +p[0], m = +p[1];
@@ -1486,51 +1495,56 @@ function paidSet() {
   payList().forEach(function (po) { po.items.forEach(function (id) { s[id] = po; }); });
   return s;
 }
-function billGroups(monthLabel) {
-  var names = [];
+/* 請求の内訳の単位は、請求先と締め日の組。締め日は患者さんごとに違う事があるため、
+   同じ請求先でも締め日が違えば別の行・別の請求書になる。 */
+function billGroupKeys(monthLabel) {
+  var keys = []; var seen = {};
   S.reservations.forEach(function (r) {
     if (r.stage !== 'done' || r.payPattern === 'collect') return;
-    if (periodLabelFor(r.date, closeDayOfRes(r)) !== monthLabel) return;
-    var n = CT.billToName(r);
-    if (names.indexOf(n) < 0) names.push(n);
+    var cd = closeDayOfRes(r);
+    if (periodLabelFor(r.date, cd) !== monthLabel) return;
+    var n = CT.billToName(r); var k = n + '|' + cd;
+    if (!seen[k]) { seen[k] = 1; keys.push({ name: n, cd: cd }); }
   });
-  return names;
+  return keys;
 }
-function groupCloseCd(groupName) {
-  var i, bt = null;
-  for (i = 0; i < S.billTos.length; i++) if (S.billTos[i].name === groupName) bt = S.billTos[i];
-  if (bt) return billToClose(bt);
-  for (i = 0; i < S.reservations.length; i++) {
-    var r = S.reservations[i];
-    if (r.stage === 'done' && r.payPattern !== 'collect' && CT.billToName(r) === groupName) return closeDayOfRes(r);
-  }
-  return 'end';
-}
-function unbilledJobs(groupName, monthLabel, bs) {
+function unbilledJobsKey(groupName, cd, monthLabel, bs) {
   return sortedRes(S.reservations.filter(function (r) {
     return r.stage === 'done' && r.payPattern !== 'collect' && CT.billToName(r) === groupName &&
-      periodLabelFor(r.date, closeDayOfRes(r)) === monthLabel && !bs[r.id];
+      closeDayOfRes(r) === cd && periodLabelFor(r.date, cd) === monthLabel && !bs[r.id];
   }));
+}
+function ivCloseCd(iv) {
+  if (iv.closeDay !== undefined && iv.closeDay !== null) return iv.closeDay;
+  for (var i = 0; i < iv.items.length; i++) { var r = CT.reservation(iv.items[i]); if (r) return closeDayOfRes(r); }
+  return 'end';
 }
 function unpaidJobs(cid, monthLabel, ps) {
   return sortedRes(S.reservations.filter(function (r) {
     return r.stage === 'done' && r.contractorId === cid && CT.monthOf(r.date) === monthLabel && !ps[r.id];
   }));
 }
-/* 請求日が今日で、締め日を過ぎた分に、まだ請求していない仕事が残っている請求先 */
+/* 請求日が今日で、締め日を過ぎた分に、まだ請求していない仕事が残っている時。
+   請求日・締め日はカルテで患者さんごとに決めた物で見る（同じ請求先・同じ決めの患者さんは1つにまとめる）。 */
 function dueBillTos() {
-  var t = CT.today(); var out = []; var bs = billedSet();
-  S.billTos.forEach(function (bt) {
-    if (bt.billDay === undefined || bt.billDay === null || bt.billDay === '') return;
-    if (!isDayOf(t, bt.billDay)) return;
-    var label = latestClosedLabel(billToClose(bt));
-    var jobs = unbilledJobs(bt.name, label, bs);
-    if (jobs.length) out.push({ bt: bt, label: label, jobs: jobs });
+  var t = CT.today(); var out = []; var bs = billedSet(); var seen = {};
+  S.patients.forEach(function (p) {
+    if ((p.payPattern || 'collect') !== 'bill' || !p.billToId) return;
+    var bt = CT.billTo(p.billToId); if (!bt) return;
+    var bd = effBillDay(p, bt);
+    if (bd === '' || bd === undefined || bd === null) return;
+    if (!isDayOf(t, bd)) return;
+    var cd = effCloseDay(p, bt);
+    var key = bt.id + '|' + cd + '|' + bd;
+    if (seen[key]) return; seen[key] = 1;
+    var label = latestClosedLabel(cd);
+    var jobs = unbilledJobsKey(bt.name, cd, label, bs);
+    if (jobs.length) out.push({ bt: bt, cd: cd, label: label, jobs: jobs });
   });
   return out;
 }
 function invoiceFrom() {
-  var d = { name: 'あおば介護タクシー', address: '広島市中区本川町2丁目1番1号', phone: '082-555-0134' };
+  var d = { name: '介護タクシー くう', address: '広島県広島市佐伯区美鈴が丘西3-2-6', phone: '090-6439-1112' };
   var f = (S.settings && S.settings.invoiceFrom) || {};
   return { name: f.name || d.name, address: f.address || d.address, phone: f.phone || d.phone };
 }
@@ -1567,19 +1581,29 @@ function paperHtml(groupName, monthLabel, rg, jobs, total, finalized, iv) {
   h += '<div class="p-period">対象の期間：' + CT.fmtDate(rg.from) + '〜' + CT.fmtDate(rg.to) + '（' + CT.fmtMonth(monthLabel) + 'の分）</div>';
   h += '<table><tr><th>日付</th><th>患者さん</th><th>内容</th><th class="num">金額</th></tr>' + rows + '</table>';
   h += '<div class="p-total"><span class="cnt">件数 ' + jobs.length + '件</span><span>合計 ' + CT.fmtMoney(total) + '</span></div>';
-  h += '<div class="p-note">この請求書は、上の期間に終わった仕事の分です。仕事の場所で受け取った分は入っていません。</div>';
+  h += '<div class="p-note">この請求書は、上の期間に終わった仕事の分です。当日現金払いの分は入っていません。</div>';
   return h;
 }
-function openInvoicePreview(groupName, monthLabel, invoiceId) {
+function openInvoicePreview(groupName, monthLabel, invoiceId, cd) {
   var iv = null;
   invList().forEach(function (x) { if (x.id === invoiceId) iv = x; });
-  var jobs, total, rg;
+  var jobs, total, rg, ucd = null;
   if (iv) {
     jobs = sortedRes(iv.items.map(function (id) { return CT.reservation(id); }).filter(function (r) { return !!r; }));
     total = iv.total; rg = { from: iv.from, to: iv.to };
   } else {
-    rg = periodRange(monthLabel, groupCloseCd(groupName));
-    jobs = unbilledJobs(groupName, monthLabel, billedSet());
+    ucd = (cd !== undefined && cd !== null && cd !== '') ? cd : null;
+    if (ucd !== null && ucd !== 'end') ucd = +ucd; /* 属性から来た文字列を数に揃える */
+    if (ucd === null) {
+      /* 締め日が渡されなかった時は、その請求先の未請求の仕事から締め日を取る（通常は渡される） */
+      var rest = sortedRes(S.reservations.filter(function (r) {
+        return r.stage === 'done' && r.payPattern !== 'collect' && CT.billToName(r) === groupName &&
+          periodLabelFor(r.date, closeDayOfRes(r)) === monthLabel && !billedSet()[r.id];
+      }));
+      ucd = rest.length ? closeDayOfRes(rest[0]) : 'end';
+    }
+    jobs = unbilledJobsKey(groupName, ucd, monthLabel, billedSet());
+    rg = periodRange(monthLabel, ucd);
     total = sumOf(jobs);
   }
   var paper = paperHtml(groupName, monthLabel, rg, jobs, total, !!iv, iv);
@@ -1599,7 +1623,7 @@ function openInvoicePreview(groupName, monthLabel, invoiceId) {
     if (!jobs.length) { closeInvoicePreview(); return; }
     S.invoices = invList();
     S.invoices.push({
-      id: CT.newId('iv'), billToName: groupName, month: monthLabel,
+      id: CT.newId('iv'), billToName: groupName, month: monthLabel, closeDay: ucd,
       from: rg.from, to: rg.to,
       items: jobs.map(function (r) { return r.id; }),
       total: total, createdAt: CT.today()
@@ -1629,9 +1653,9 @@ function closeInvoicePreview() {
 function renderMoney() {
   var bs = billedSet(); var ps = paidSet();
   var monthJobs = S.reservations.filter(function (r) { return r.stage === 'done' && CT.monthOf(r.date) === moneyMonth; });
-  var groups = billGroups(moneyMonth);
+  var groups = billGroupKeys(moneyMonth);
   var unbAll = [];
-  groups.forEach(function (g) { unbAll = unbAll.concat(unbilledJobs(g, moneyMonth, bs)); });
+  groups.forEach(function (g) { unbAll = unbAll.concat(unbilledJobsKey(g.name, g.cd, moneyMonth, bs)); });
   var unpAll = [];
   S.contractors.forEach(function (c) { unpAll = unpAll.concat(unpaidJobs(c.id, moneyMonth, ps)); });
 
@@ -1639,7 +1663,7 @@ function renderMoney() {
   dueBillTos().forEach(function (d) {
     h += '<div class="duebar"><div class="dt">今日は「' + esc(d.bt.name) + '」への請求の日です</div>' +
       '<div class="ds">' + CT.fmtMonth(d.label) + 'の分で、まだ請求していない仕事が ' + d.jobs.length + '件 ' + CT.fmtMoney(sumOf(d.jobs)) + ' あります。</div>' +
-      '<button class="btn main" data-duebill="' + esc(d.bt.id) + '">請求書を作る</button></div>';
+      '<button class="btn main" data-duebill="' + esc(d.bt.id) + '" data-cd="' + d.cd + '">請求書を作る</button></div>';
   });
   h += '<div class="row" style="margin-bottom:14px;"><button class="btn" id="mmPrev">← 前の月</button>' +
     '<span class="grow" style="text-align:center;font-size:21px;font-weight:900;">' + CT.fmtMonth(moneyMonth) + '</span>' +
@@ -1653,30 +1677,35 @@ function renderMoney() {
     h += '<h2 class="sec">請求の内訳</h2>';
     var collect = monthJobs.filter(function (r) { return r.payPattern === 'collect'; });
     groups.forEach(function (g) {
-      var cd = groupCloseCd(g);
+      var cd = g.cd;
       var rg = periodRange(moneyMonth, cd);
-      var unb = unbilledJobs(g, moneyMonth, bs);
-      var ivs = invList().filter(function (iv) { return iv.billToName === g && iv.month === moneyMonth; });
-      h += '<div class="card" style="cursor:default;">' +
-        '<div style="font-size:20px;font-weight:900;">' + esc(g) + '</div>' +
-        '<div class="note" style="font-size:14.5px;margin:2px 0 8px;">対象：' + CT.fmtDate(rg.from) + '〜' + CT.fmtDate(rg.to) + '（' + closeText(cd) + '締め）</div>';
+      var unb = unbilledJobsKey(g.name, cd, moneyMonth, bs);
+      var ivs = invList().filter(function (iv) { return iv.billToName === g.name && iv.month === moneyMonth && ivCloseCd(iv) === cd; });
+      h += '<div class="card bkrow">' +
+        '<div class="row" style="flex-wrap:wrap;">' +
+        '<span class="bn">' + esc(g.name) + '</span>' +
+        '<span class="bp">' + mdText(rg.from) + '〜' + mdText(rg.to) + '（' + closeText(cd) + '締め）</span>' +
+        '<span class="grow"></span>';
       if (unb.length) {
-        h += '<div class="row"><div class="grow" style="font-size:18px;font-weight:900;color:#a35b00;">まだ請求していない　' + unb.length + '件　' + CT.fmtMoney(sumOf(unb)) + '</div>' +
-          '<button class="btn main" data-invoice="' + esc(g) + '">請求書を作る</button></div>';
+        h += '<span class="ba">まだ請求していない　' + unb.length + '件　' + CT.fmtMoney(sumOf(unb)) + '</span>' +
+          '<button class="btn main" data-invoice="' + esc(g.name) + '" data-cd="' + cd + '">請求書を作る</button>';
       } else {
-        h += '<div style="font-size:16.5px;font-weight:700;color:#5c6f66;">まだ請求していない仕事はありません。</div>';
+        h += '<span class="ba none">まだ請求していない仕事はありません</span>';
       }
+      h += '</div>';
       ivs.forEach(function (iv) {
-        h += '<div class="row" style="margin-top:8px;"><div class="grow" style="font-size:16.5px;font-weight:700;">請求済み　' + iv.items.length + '件　' + CT.fmtMoney(iv.total) + '</div>' +
+        h += '<div class="ivrow"><span class="grow" style="font-size:16px;font-weight:700;">請求済み　' + iv.items.length + '件　' + CT.fmtMoney(iv.total) + '</span>' +
           '<button class="btn" data-invview="' + iv.id + '">請求書を見る</button>' +
           '<button class="btn danger" data-invundo="' + iv.id + '">取り消す</button></div>';
       });
       h += '</div>';
     });
     if (collect.length) {
-      h += '<div class="card" style="cursor:default;"><div style="font-size:18px;font-weight:900;">現地で集めた分</div>' +
-        '<div style="font-size:16.5px;font-weight:700;margin-top:3px;">' + collect.length + '件　' + CT.fmtMoney(sumOf(collect)) + '</div>' +
-        '<div class="note" style="margin-top:3px;">仕事の場所で受け取った分です。請求書には入りません。</div></div>';
+      h += '<div class="card bkrow"><div class="row" style="flex-wrap:wrap;">' +
+        '<span class="bn">当日現金払いの分</span>' +
+        '<span class="bp">請求書には入りません</span>' +
+        '<span class="grow"></span>' +
+        '<span class="ba plain">' + collect.length + '件　' + CT.fmtMoney(sumOf(collect)) + '</span></div></div>';
     }
     if (!groups.length && !collect.length) h += '<div class="empty">この月に、終わった仕事はありません。</div>';
   }
@@ -1691,15 +1720,17 @@ function renderMoney() {
       anyPay = true;
       var unp = unpaidJobs(c.id, moneyMonth, ps);
       var pos = payList().filter(function (po) { return po.contractorId === c.id && po.month === moneyMonth; });
-      h += '<div class="card" style="cursor:default;"><div style="font-size:20px;font-weight:900;">' + esc(c.name) + '</div>';
+      h += '<div class="card bkrow"><div class="row" style="flex-wrap:wrap;">' +
+        '<span class="bn">' + esc(c.name) + '</span><span class="grow"></span>';
       if (unp.length) {
-        h += '<div class="row" style="margin-top:6px;"><div class="grow" style="font-size:18px;font-weight:900;color:#a35b00;">まだ払っていない　' + unp.length + '件　' + CT.fmtMoney(sumOf(unp)) + '</div>' +
-          '<button class="btn main" data-paydone="' + c.id + '">支払い済みにする</button></div>';
+        h += '<span class="ba">まだ払っていない　' + unp.length + '件　' + CT.fmtMoney(sumOf(unp)) + '</span>' +
+          '<button class="btn main" data-paydone="' + c.id + '">支払い済みにする</button>';
       } else {
-        h += '<div style="font-size:16.5px;font-weight:700;color:#5c6f66;margin-top:4px;">まだ払っていない仕事はありません。</div>';
+        h += '<span class="ba none">まだ払っていない仕事はありません</span>';
       }
+      h += '</div>';
       pos.forEach(function (po) {
-        h += '<div class="row" style="margin-top:8px;"><div class="grow" style="font-size:16.5px;font-weight:700;">支払い済み　' + po.items.length + '件　' + CT.fmtMoney(po.total) + '</div>' +
+        h += '<div class="ivrow"><span class="grow" style="font-size:16px;font-weight:700;">支払い済み　' + po.items.length + '件　' + CT.fmtMoney(po.total) + '</span>' +
           '<button class="btn danger" data-payundo="' + po.id + '">取り消す</button></div>';
       });
       h += '</div>';
@@ -1707,8 +1738,9 @@ function renderMoney() {
     var selfRows = monthJobs.filter(function (r) { return r.contractorId === 'self'; });
     if (selfRows.length) {
       anyPay = true;
-      h += '<div class="card" style="cursor:default;"><div style="font-size:18px;font-weight:900;">自社で行った仕事</div>' +
-        '<div style="font-size:16.5px;font-weight:700;margin-top:3px;">' + selfRows.length + '件　' + CT.fmtMoney(sumOf(selfRows)) + '</div></div>';
+      h += '<div class="card bkrow"><div class="row">' +
+        '<span class="bn">自社で行った仕事</span><span class="grow"></span>' +
+        '<span class="ba plain">' + selfRows.length + '件　' + CT.fmtMoney(sumOf(selfRows)) + '</span></div></div>';
     }
     if (!anyPay) h += '<div class="empty">この月に、支払いの対象になる仕事はありません。</div>';
   }
@@ -1722,14 +1754,15 @@ function renderMoney() {
   var dueBtns = $('view-money').querySelectorAll('[data-duebill]');
   for (var di = 0; di < dueBtns.length; di++) dueBtns[di].addEventListener('click', function () {
     var bt = CT.billTo(this.getAttribute('data-duebill')); if (!bt) return;
-    var label = latestClosedLabel(billToClose(bt));
+    var cd = this.getAttribute('data-cd') || 'end';
+    var label = latestClosedLabel(cd);
     moneyMonth = label; moneyOpenBill = true;
     renderMoney();
-    openInvoicePreview(bt.name, label, null);
+    openInvoicePreview(bt.name, label, null, cd);
   });
   var invBtns = $('view-money').querySelectorAll('[data-invoice]');
   for (var ii = 0; ii < invBtns.length; ii++) invBtns[ii].addEventListener('click', function () {
-    openInvoicePreview(this.getAttribute('data-invoice'), moneyMonth, null);
+    openInvoicePreview(this.getAttribute('data-invoice'), moneyMonth, null, this.getAttribute('data-cd'));
   });
   var viewBtns = $('view-money').querySelectorAll('[data-invview]');
   for (var vi = 0; vi < viewBtns.length; vi++) viewBtns[vi].addEventListener('click', function () {
@@ -1768,7 +1801,7 @@ function renderMoney() {
   });
   if (pendingInvoice) {
     var pin = pendingInvoice; pendingInvoice = null;
-    openInvoicePreview(pin.group, pin.month, null);
+    openInvoicePreview(pin.group, pin.month, null, pin.cd);
   }
 }
 
