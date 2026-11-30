@@ -161,7 +161,8 @@
   .dcard .n { font-size: 16px; font-weight: 800; }
   .dcard .s { font-size: 13.5px; color: #5c6f66; line-height: 1.4; }
   /* カレンダー（当日表示：タイムライン＝配車ボード）。左右2列で、左がボード、
-     右が下請けさんの状態と請求書等の予定。今週の予約状況は2列の下に全幅で置く。
+     右が下請けさんの状態と請求書等の予定。今週の予約状況は2列の下に置き、
+     左端はボードの左端・右端は右列の右端に合わせる（縦ナビの下へは回り込まない）。
      狭い画面では右列を左列の下に置く。
      時間の幅は、ボードの見える幅で8時間半が見えるよう計算する。1日分を無理に収めず、
      ボードの中だけ横スクロールさせる。行の名前は左に貼り付けて残す */
@@ -169,22 +170,31 @@
   .tlwrap .calinit { padding: 8px 8px 0; }
   .tlcols { flex: 1 1 auto; min-height: 0; display: flex; padding: 8px; }
   .tlmain { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-  .tlside { flex: 0 0 280px; margin-left: 8px; min-height: 0; display: flex; flex-direction: column; }
+  .tlside { flex: 0 0 176px; margin-left: 8px; min-height: 0; display: flex; flex-direction: column; }
+  .tlside.wide { flex-basis: 280px; }
   .tlside > * + * { margin-top: 8px; }
   .tlpanel { background: #fff; border: 1.5px solid #d7e2dc; border-radius: 12px; padding: 10px 12px; overflow-y: auto; }
   .tlpanel h3 { font-size: 15.5px; font-weight: 900; margin-bottom: 6px; }
-  /* 右列の四角は中身に合わせた高さにする（列いっぱいに伸ばさない）。余った場所はボード側へ譲るため、
-     横幅も320px固定をやめて中身に足りる幅に絞る。中身が列より長い時だけ、枠の中でスクロールする。
-     普段は見出しと要点だけの小さい形にし、見出しの段を押すと中身が全部出る（開閉は tlPanelOpen） */
+  /* 右列の四角は、閉じている時は題名だけのボタン1つにする（.tlonly）。
+     ボタンを押すと中身が全部出る（開閉は tlPanelOpen）。両方とも閉じている時は
+     右列をボタンが収まる幅（176px）まで狭くしてボードを広くし、どちらか開いたら
+     中身が読める幅（280px、.tlside.wide）まで広げる。
+     開いた四角は中身に合わせた高さにし（列いっぱいに伸ばさない）、
+     中身が列より長い時だけ、枠の中でスクロールする */
   #tlStatusPanel { flex: 0 1 auto; min-height: 0; }
   #tlBillPanel { flex: 0 1 auto; min-height: 0; }
+  #tlStatusPanel.tlonly, #tlBillPanel.tlonly { min-height: 48px; flex: 0 0 auto; }
+  .tlonly {
+    width: 100%; min-height: 48px; padding: 8px 6px; background: #fff; cursor: pointer;
+    border: 1.5px solid #d7e2dc; border-radius: 12px;
+    font-family: inherit; font-size: 15.5px; font-weight: 900; color: #1c2b26;
+    white-space: nowrap; overflow: hidden;
+  }
   .tlphead { display: flex; align-items: center; cursor: pointer; }
   .tlphead h3 { flex: 1 1 auto; margin-bottom: 0; }
   .tlpbtn { flex: 0 0 auto; margin-left: 8px; font-size: 13px; font-weight: 900; color: #2e7d4f; border: 1.5px solid #2e7d4f; border-radius: 999px; padding: 2px 12px; line-height: 1.5; }
-  .tlgist { margin-top: 5px; }
   .tlpanel .tlbody { display: none; margin-top: 6px; }
   .tlpanel.open .tlbody { display: block; }
-  .tlpanel.open .tlgist { display: none; }
   .tlperson { padding: 7px 0; }
   .tlperson + .tlperson { border-top: 1px solid #e7eee9; }
   .tlperson .tpn { font-size: 14.5px; font-weight: 900; }
@@ -223,16 +233,17 @@
   .tlchip.unrequested { background: #ffe3b3; } .tlchip.waiting { background: #fff3a6; }
   .tlchip.fixed { background: #cdeeda; } .tlchip.doing { background: #c3dcff; }
   .tlchip.done { background: #e8e8e8; color: #666; }
-  /* 当日表示の左列の下「今週の予約状況」 */
-  .tlweek { flex: 0 0 auto; padding: 6px 8px 8px; }
-  .tlweek h2.sec { margin: 0 0 4px; }
+  /* 当日表示の下「今週の予約状況」。帯の箱自体をボード＋右列の幅にし、
+     左端はボードの左端・右端は右列の右端に合わせる（.tlcols の左右の余白と揃える）。
+     カードは短く詰めるが、日付（.wd）の大きさと1行の形は崩さない */
+  .tlweek { flex: 0 0 auto; margin: 0 8px 8px; padding-top: 2px; }
+  .tlweek h2.sec { margin: 0 0 2px; font-size: 16.5px; }
   .wkrow { display: flex; }
   .wkrow > * + * { margin-left: 8px; }
-  /* カードは短く詰めるが、日付（.wd）の大きさと1行の形は崩さない */
-  .wkcard { flex: 1 1 0; min-width: 0; background: #fff; border: 2px solid #d7e2dc; border-radius: 12px; padding: 5px 6px; text-align: center; cursor: pointer; }
-  .wkcard .wd { font-size: 15px; font-weight: 900; white-space: nowrap; }
+  .wkcard { flex: 1 1 0; min-width: 0; background: #fff; border: 2px solid #d7e2dc; border-radius: 12px; padding: 3px 6px; text-align: center; cursor: pointer; }
+  .wkcard .wd { font-size: 15px; font-weight: 900; white-space: nowrap; line-height: 1.25; }
   .wkcard .wt { font-size: 11px; font-weight: 900; color: #2e7d4f; }
-  .wkcard .wc { font-size: 12px; font-weight: 700; color: #5c6f66; margin-top: 1px; line-height: 1.3; }
+  .wkcard .wc { font-size: 12px; font-weight: 700; color: #5c6f66; margin-top: 0; line-height: 1.25; }
   .wkcard .wc .wu { color: #c26a00; font-weight: 800; }
   .wkcard.today { border-color: #2e7d4f; }
   .wkcard.sel { background: #eef7f1; border-color: #2e7d4f; border-width: 2.5px; }
@@ -819,7 +830,7 @@ var tlSpacer = 700; /* 右端の余り（赤線を定位置へ寄せるため）
 var tlRenderedDay = null; /* 直前に描いた当日表示の日。同じ日の描き直しでは横スクロール位置を保つため */
 var tlCenterPending = true; /* 次に当日表示を描く時、窓の位置を決め直すかどうか */
 var tlFollowMin = -1; /* 赤線への合わせ直しを最後にした時刻（分） */
-var tlPanelOpen = { status: false, bill: false }; /* 右列の四角の開閉。普段は要点だけの小さい形 */
+var tlPanelOpen = { status: false, bill: false }; /* 右列の四角の開閉。普段は題名だけのボタン */
 var tlRefitting = false; /* 幅の合わせ直しで描き直している最中かどうか */
 function tlHourW() { return tlViewW > TL_LABELW ? (tlViewW - TL_LABELW) / TL_WINH : 78; }
 function tlTrackW() { return TL_MITEIW + (TL_END - TL_START) / 60 * TL_HOURW + tlSpacer; }
@@ -977,10 +988,9 @@ function dayStatusHtml() {
     var jobs = sortedRes(S.reservations.filter(function (r) {
       return r.date === t && r.stage !== 'cancelled' && r.contractorId === pp.cid;
     }));
-    var detail, short;
+    var detail;
     if (!jobs.length) {
       detail = '今日の仕事はありません';
-      short = '仕事なし';
     } else {
       var cur = null, next = null;
       jobs.forEach(function (r) {
@@ -993,25 +1003,22 @@ function dayStatusHtml() {
       if (cur) {
         var p1 = CT.patient(cur.patientId);
         detail = esc(CT.fmtTime(cur)) + ' ' + esc(p1 ? p1.name : '') + 'さん ' + esc(cur.fromPlace) + ' → ' + esc(cur.toPlace);
-        short = '対応中';
       } else if (next) {
         var p2 = CT.patient(next.patientId);
         detail = '次は ' + esc(CT.fmtTime(next)) + ' ' + esc(p2 ? p2.name : '') + 'さん';
-        short = '次は ' + esc(CT.fmtTime(next));
       } else {
         detail = '今日の仕事は終わりました';
-        short = '終わりました';
       }
     }
-    return {
-      html: '<div class="tlperson"><div class="tpn">' + esc(pp.label) + '</div><div class="tpd">' + detail + '</div></div>',
-      gist: esc(pp.label) + '：' + short
-    };
+    return '<div class="tlperson"><div class="tpn">' + esc(pp.label) + '</div><div class="tpd">' + detail + '</div></div>';
   });
-  return '<div class="tlpanel' + (tlPanelOpen.status ? ' open' : '') + '" id="tlStatusPanel">' +
-    '<div class="tlphead" data-tltoggle="status"><h3>下請けさんの状態</h3><span class="tlpbtn">' + (tlPanelOpen.status ? '閉じる' : '開く') + '</span></div>' +
-    '<div class="tpd tlgist">' + rows.map(function (r) { return r.gist; }).join('　') + '</div>' +
-    '<div class="tlbody">' + rows.map(function (r) { return r.html; }).join('') + '</div></div>';
+  /* 閉じている時は題名だけのボタン。押すと中身が全部出る */
+  if (!tlPanelOpen.status) {
+    return '<button type="button" class="tlonly" id="tlStatusPanel" data-tltoggle="status">下請けさんの状態</button>';
+  }
+  return '<div class="tlpanel open" id="tlStatusPanel">' +
+    '<div class="tlphead" data-tltoggle="status"><h3>下請けさんの状態</h3><span class="tlpbtn">閉じる</span></div>' +
+    '<div class="tlbody">' + rows.join('') + '</div></div>';
 }
 /* 右列の下の枠「請求書等の予定」。請求日が決まっている宛て先ごとに、
    次の請求日と、まだ請求していない仕事の件数・金額を、請求日が近い順に出す */
@@ -1046,21 +1053,24 @@ function dayBillHtml() {
     rowsH += '<div class="tlperson"><div class="tpn">' + esc(g.name) + ((g.kind === 'self' || g.kind === 'family') ? 'さん' : '') + '</div>' +
       '<div class="tpd">' + mdText(g.next) + '　' + g.jobs.length + '件　' + CT.fmtMoney(sumOf(g.jobs)) + '</div></div>';
   });
-  var h = '<div class="tlpanel' + (tlPanelOpen.bill ? ' open' : '') + '" id="tlBillPanel">' +
-    '<div class="tlphead" data-tltoggle="bill"><h3>請求書等の予定</h3>' +
-    (list.length ? '<span class="tlpbtn">' + (tlPanelOpen.bill ? '閉じる' : '開く') + '</span>' : '') + '</div>';
+  /* 閉じている時は題名だけのボタン。押すと中身が全部出る */
+  if (!tlPanelOpen.bill) {
+    return '<button type="button" class="tlonly" id="tlBillPanel" data-tltoggle="bill">請求書等の予定</button>';
+  }
+  var h = '<div class="tlpanel open" id="tlBillPanel">' +
+    '<div class="tlphead" data-tltoggle="bill"><h3>請求書等の予定</h3><span class="tlpbtn">閉じる</span></div>';
   if (!list.length) return h + '<div class="tpd" style="margin-top:5px;">請求の予定はありません</div></div>';
-  var g0 = list[0];
-  var gist = '次は ' + mdText(g0.next) + '　' + esc(g0.name) + ((g0.kind === 'self' || g0.kind === 'family') ? 'さん' : '') +
-    (list.length > 1 ? '　ほか ' + (list.length - 1) + '件' : '');
-  return h + '<div class="tpd tlgist">' + gist + '</div><div class="tlbody">' + rowsH + '</div></div>';
+  return h + '<div class="tlbody">' + rowsH + '</div></div>';
 }
 function dayViewHtml() {
-  /* 今週の予約状況は、ボードと右列の下に全幅で置く（左列の中だけでは7日カードが狭く、
-     日付の文字がカードからはみ出すため。2026-12-01） */
+  /* 今週の予約状況は、ボードと右列の下に置く。左端はボードの左端、右端は右列の右端に
+     合わせる（帯の箱は .tlweek の左右の余白で .tlcols と揃える。2026-12-01）
+     右列は、両方の四角が閉じている時はボタンが収まる幅に狭くし、
+     どちらか開いたら中身が読める幅（.tlside.wide）にする */
+  var wide = tlPanelOpen.status || tlPanelOpen.bill;
   return '<div class="tlwrap">' +
     '<div class="tlcols"><div class="tlmain">' + dayTimelineHtml(calDaySel) + '</div>' +
-    '<div class="tlside">' + dayStatusHtml() + dayBillHtml() + '</div></div>' +
+    '<div class="tlside' + (wide ? ' wide' : '') + '">' + dayStatusHtml() + dayBillHtml() + '</div></div>' +
     dayWeekHtml(calDaySel) + '</div>';
 }
 /* マス表示（1ヶ月・2週間で共に使う）。マスには件数と、収まる範囲で仕事（時刻と名前）を出す */
