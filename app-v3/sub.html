@@ -155,6 +155,10 @@
     border: 2px solid #b9ccc2; border-radius: 10px; background: #fff; color: #1c2b26;
   }
   textarea { min-height: 84px; line-height: 1.5; }
+  /* iPhone/iPad の Safari では、日付と時刻の欄だけ大きさの決め方が他の欄と違い、
+     幅100％の外側に余白（11px×2）と枠線（2px×2）が上乗せされ、26pxはみ出す（実機で確認）。
+     見た目を通常の入力欄と同じ作りにして、幅がそのまま効くようにする。値は真ん中に寄せて今の見え方に合わせる */
+  input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: none; text-align: center; }
   .optrow { display: flex; flex-wrap: wrap; margin-bottom: -7px; }
   .optrow > * { margin: 0 7px 7px 0; }
   .opt {
