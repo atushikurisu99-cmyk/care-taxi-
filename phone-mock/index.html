@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>ライマネ（スマホ画面のイメージ）</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #20302a; }
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    color: #1c2b26; -webkit-text-size-adjust: 100%;
+  }
+  .phone {
+    max-width: 390px; margin: 0 auto; background: #f4f8f5;
+    height: 100vh; height: 100dvh; display: flex; flex-direction: column;
+  }
+  /* 画面の頭 */
+  .apphead {
+    background: #2e7d4f; color: #ffffff; padding: 14px 16px 12px;
+  }
+  .apphead .appname { font-size: 13px; font-weight: 700; opacity: 0.9; }
+  .apphead .pagetitle { font-size: 21px; font-weight: 800; margin-top: 2px; }
+  .apphead .pagesub { font-size: 13px; margin-top: 2px; opacity: 0.95; }
+  /* 画面本体 */
+  .screen { display: none; flex: 1; overflow-y: auto; padding: 14px 14px 18px; }
+  .screen.active { display: block; }
+  /* 下タブ */
+  .tabbar {
+    display: flex; background: #ffffff; border-top: 1px solid #b9ccc2;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .tabbar button {
+    flex: 1; background: none; border: none; padding: 9px 0 10px;
+    font-size: 13px; font-weight: 700; color: #5c6f66; cursor: pointer;
+    font-family: inherit;
+  }
+  .tabbar button .tic { display: block; font-size: 20px; line-height: 1.2; font-weight: 400; }
+  .tabbar button.on { color: #2e7d4f; }
+  /* 共通 */
+  .card {
+    background: #ffffff; border: 1px solid #d7e2dc; border-radius: 12px;
+    padding: 13px 14px; margin-bottom: 12px;
+  }
+  .secttl { font-size: 14px; font-weight: 800; color: #33503f; margin: 4px 0 10px; }
+  .time-big { font-size: 20px; font-weight: 800; color: #1c2b26; }
+  .pname { font-size: 17px; font-weight: 800; }
+  .jobkind { font-size: 14px; font-weight: 700; color: #33503f; margin-top: 1px; }
+  .route { font-size: 14px; color: #44564d; margin-top: 6px; line-height: 1.55; }
+  .meta { font-size: 13px; color: #5c6f66; margin-top: 6px; line-height: 1.55; }
+  .chip {
+    display: inline-block; font-size: 12px; font-weight: 700; border-radius: 999px;
+    padding: 2px 9px; vertical-align: 2px;
+  }
+  .chip-own { background: #cdeeda; color: #1e5c38; }
+  .chip-recv { background: #dbe7f3; color: #2c4a68; }
+  .chip-done { background: #e3ebe6; color: #5c6f66; }
+  .chip-next { background: #ffe3b3; color: #7a5410; }
+  .yen { font-size: 19px; font-weight: 800; color: #1c2b26; }
+  .yen small { font-size: 12px; font-weight: 700; color: #5c6f66; }
+  /* ホーム：届いた依頼 */
+  .req-card { border: 2px solid #2e7d4f; }
+  .req-from { font-size: 14px; font-weight: 800; color: #2e7d4f; }
+  .btn-accept {
+    display: block; width: 100%; height: 60px; margin-top: 12px;
+    background: #2e7d4f; color: #ffffff; border: none; border-radius: 12px;
+    font-size: 20px; font-weight: 800; cursor: pointer; font-family: inherit;
+  }
+  .btn-decline {
+    display: block; width: 100%; height: 46px; margin-top: 8px;
+    background: #ffffff; color: #5c6f66; border: 1px solid #b9ccc2; border-radius: 12px;
+    font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  /* ホーム：今日の仕事 */
+  .jobrow { display: flex; }
+  .jobtime {
+    width: 56px; flex: none; font-size: 17px; font-weight: 800; color: #1c2b26;
+    padding-top: 1px;
+  }
+  .jobbody { flex: 1; border-left: 3px solid #b9ccc2; padding-left: 12px; }
+  .jobcard { margin-bottom: 14px; }
+  .jobcard:last-child { margin-bottom: 0; }
+  /* 依頼する */
+  .seljob { border: 2px solid #2e7d4f; }
+  .cand-head { display: flex; align-items: baseline; }
+  .cand-name { font-size: 17px; font-weight: 800; flex: 1; }
+  .cand-ok { font-size: 13px; color: #33503f; line-height: 1.6; margin-top: 6px; }
+  .cand-ng { font-size: 13px; color: #a33b3b; line-height: 1.6; margin-top: 6px; font-weight: 700; }
+  .btn-req {
+    display: block; width: 100%; height: 52px; margin-top: 10px;
+    background: #2e7d4f; color: #ffffff; border: none; border-radius: 12px;
+    font-size: 17px; font-weight: 800; cursor: pointer; font-family: inherit;
+  }
+  .btn-req:disabled { background: #e3ebe6; color: #7a8a82; cursor: default; }
+  .card-off { background: #f7faf8; }
+  /* カレンダー */
+  .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 14px; }
+  .day {
+    background: #ffffff; border: 1px solid #d7e2dc; border-radius: 10px;
+    padding: 7px 0 8px; text-align: center; cursor: pointer; font-family: inherit;
+  }
+  .day .dw { display: block; font-size: 11px; font-weight: 700; color: #5c6f66; }
+  .day .dn { display: block; font-size: 17px; font-weight: 800; margin-top: 1px; }
+  .day .dots { display: block; margin-top: 4px; height: 8px; }
+  .day .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 0 1px; }
+  .dot-own { background: #2e7d4f; }
+  .dot-recv { background: #5b82a6; }
+  .day.sel { border: 2px solid #2e7d4f; background: #eef7f1; padding: 6px 0 7px; }
+  .day.today .dn { color: #2e7d4f; }
+  .caljob { display: flex; align-items: baseline; padding: 9px 0; border-bottom: 1px solid #e3ebe6; }
+  .caljob:last-child { border-bottom: none; padding-bottom: 2px; }
+  .caljob .ct { width: 52px; flex: none; font-size: 15px; font-weight: 800; }
+  .caljob .cb { flex: 1; }
+  .caljob .cn { font-size: 15px; font-weight: 700; }
+  .caljob .cr { font-size: 12px; color: #5c6f66; margin-top: 1px; }
+  .legend { font-size: 12px; color: #5c6f66; margin-bottom: 10px; }
+  .legend .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 0 3px 0 10px; }
+  .legend .dot:first-child { margin-left: 0; }
+  /* メニュー */
+  .menurow {
+    display: flex; align-items: center; width: 100%; text-align: left;
+    background: #ffffff; border: 1px solid #d7e2dc; border-radius: 12px;
+    padding: 16px 14px; margin-bottom: 12px; cursor: pointer; font-family: inherit;
+  }
+  .menurow .mic { font-size: 24px; flex: none; width: 40px; text-align: center; }
+  .menurow .mtx { flex: 1; }
+  .menurow .mt { display: block; font-size: 17px; font-weight: 800; color: #1c2b26; }
+  .menurow .ms { display: block; font-size: 13px; color: #5c6f66; margin-top: 2px; }
+  .menurow .arr { font-size: 18px; color: #7a8a82; flex: none; }
+  .note { font-size: 12px; color: #7a8a82; line-height: 1.6; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="phone">
+
+  <div class="apphead">
+    <div class="appname">ライマネ</div>
+    <div class="pagetitle" id="pagetitle">ホーム</div>
+    <div class="pagesub" id="pagesub">12月2日（水）</div>
+  </div>
+
+  <!-- 1. ホーム -->
+  <div class="screen active" id="scr-home">
+    <div class="secttl">新しく届いた依頼</div>
+    <div class="card req-card">
+      <div class="req-from">高木さんからの依頼です</div>
+      <div style="margin-top:8px;">
+        <span class="time-big">明日 8:30</span>
+        <span class="pname" style="margin-left:8px;">田中健一さん</span>
+      </div>
+      <div class="jobkind">透析の送迎（行き）</div>
+      <div class="route">自宅（広島市中区吉島西）<br>→ 広島市民病院</div>
+      <div class="meta">要る資機材：リクライニング車椅子、スロープ板<br>帰りの13:00もあわせてお願いしたい、との事です</div>
+      <div style="margin-top:10px;"><span class="yen"><small>自分の料金での目安　</small>6,800円</span></div>
+      <button class="btn-accept" type="button">受ける</button>
+      <button class="btn-decline" type="button">受けられない</button>
+    </div>
+
+    <div class="secttl" style="margin-top:18px;">今日の自分の仕事</div>
+    <div class="card">
+      <div class="jobrow jobcard">
+        <div class="jobtime">8:30</div>
+        <div class="jobbody">
+          <span class="pname">田中健一さん</span> <span class="chip chip-own">自分の仕事</span> <span class="chip chip-done">終わりました</span>
+          <div class="jobkind">透析の送迎（行き）</div>
+          <div class="route">自宅 → 広島市民病院</div>
+        </div>
+      </div>
+      <div class="jobrow jobcard">
+        <div class="jobtime">10:30</div>
+        <div class="jobbody">
+          <span class="pname">高橋美代さん</span> <span class="chip chip-recv">受けた仕事</span> <span class="chip chip-next">次はこれ</span>
+          <div class="jobkind">受診の送迎（行き）</div>
+          <div class="route">自宅 → 広島市民病院</div>
+          <div class="meta">佐藤さんから受けた仕事です</div>
+        </div>
+      </div>
+      <div class="jobrow jobcard">
+        <div class="jobtime">13:00</div>
+        <div class="jobbody">
+          <span class="pname">田中健一さん</span> <span class="chip chip-own">自分の仕事</span>
+          <div class="jobkind">透析の送迎（帰り）</div>
+          <div class="route">広島市民病院 → 自宅</div>
+        </div>
+      </div>
+      <div class="jobrow">
+        <div class="jobtime">14:30</div>
+        <div class="jobbody">
+          <span class="pname">佐藤花子さん</span> <span class="chip chip-own">自分の仕事</span>
+          <div class="jobkind">受診の送迎（帰り）</div>
+          <div class="route">県立広島病院 → 自宅</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 依頼する -->
+  <div class="screen" id="scr-request">
+    <div class="secttl">依頼したい予約</div>
+    <div class="card seljob">
+      <span class="time-big">12月3日（木）9:00</span>
+      <span class="pname" style="margin-left:8px;">佐藤花子さん</span>
+      <div class="jobkind">受診の送迎（行き）</div>
+      <div class="route">自宅（広島市西区己斐本町）<br>→ 県立広島病院</div>
+      <div class="meta">要る資機材：車いす対応車</div>
+    </div>
+
+    <div class="secttl" style="margin-top:18px;">指名する相手</div>
+
+    <div class="card">
+      <div class="cand-head"><div class="cand-name">高木さん</div></div>
+      <div class="cand-ok">車いす対応車　あります<br>その時間は空いています</div>
+      <button class="btn-req" type="button">高木さんに依頼する</button>
+    </div>
+
+    <div class="card card-off">
+      <div class="cand-head"><div class="cand-name">上田さん</div></div>
+      <div class="cand-ok">車いす対応車　あります</div>
+      <div class="cand-ng">その時間は、別の仕事が入っています</div>
+      <button class="btn-req" type="button" disabled>上田さんに依頼する</button>
+    </div>
+
+    <div class="card card-off">
+      <div class="cand-head"><div class="cand-name">山本さん</div></div>
+      <div class="cand-ng">車いす対応車がありません</div>
+      <button class="btn-req" type="button" disabled>山本さんに依頼する</button>
+    </div>
+
+    <div class="note">依頼した相手には、この予約の内容が届きます。受けるかどうかは相手が決めます。</div>
+  </div>
+
+  <!-- 3. カレンダー -->
+  <div class="screen" id="scr-calendar">
+    <div class="secttl">11月30日（月）〜12月6日（日）</div>
+    <div class="legend"><span class="dot dot-own"></span>自分の仕事<span class="dot dot-recv"></span>受けた仕事</div>
+    <div class="week" id="week"></div>
+    <div class="secttl" id="calday-title">12月2日（水）の仕事</div>
+    <div class="card" id="calday-list"></div>
+  </div>
+
+  <!-- 4. メニュー -->
+  <div class="screen" id="scr-menu">
+    <button class="menurow" type="button">
+      <span class="mic">📖</span>
+      <span class="mtx"><span class="mt">カルテ</span><span class="ms">患者さんの一覧と、これまでの記録</span></span>
+      <span class="arr">›</span>
+    </button>
+    <button class="menurow" type="button">
+      <span class="mic">🧾</span>
+      <span class="mtx"><span class="mt">請求と支払</span><span class="ms">請求書を作る、支払いの確認</span></span>
+      <span class="arr">›</span>
+    </button>
+    <button class="menurow" type="button">
+      <span class="mic">💴</span>
+      <span class="mtx"><span class="mt">自分の料金の設定</span><span class="ms">自社の料金を項目ごとに入力します</span></span>
+      <span class="arr">›</span>
+    </button>
+    <button class="menurow" type="button">
+      <span class="mic">🤝</span>
+      <span class="mtx"><span class="mt">協力業者さん</span><span class="ms">仕事を依頼し合う相手の一覧</span></span>
+      <span class="arr">›</span>
+    </button>
+    <div class="note">料金は自分の画面の中だけの物です。他の業者さんに金額が見える事はありません。</div>
+  </div>
+
+  <!-- 下タブ -->
+  <div class="tabbar">
+    <button type="button" class="on" data-scr="home"><span class="tic">🏠</span>ホーム</button>
+    <button type="button" data-scr="request"><span class="tic">📩</span>依頼する</button>
+    <button type="button" data-scr="calendar"><span class="tic">📅</span>カレンダー</button>
+    <button type="button" data-scr="menu"><span class="tic">☰</span>メニュー</button>
+  </div>
+
+</div>
+<script>
+  var TITLES = {
+    home: ['ホーム', '12月2日（水）'],
+    request: ['依頼する', '自分の予約から、相手を指名します'],
+    calendar: ['カレンダー', '1週間の仕事'],
+    menu: ['メニュー', '']
+  };
+  function showScr(name) {
+    var screens = document.querySelectorAll('.screen');
+    for (var i = 0; i < screens.length; i++) screens[i].classList.remove('active');
+    document.getElementById('scr-' + name).classList.add('active');
+    var tabs = document.querySelectorAll('.tabbar button');
+    for (var j = 0; j < tabs.length; j++) {
+      tabs[j].classList.toggle('on', tabs[j].getAttribute('data-scr') === name);
+    }
+    document.getElementById('pagetitle').textContent = TITLES[name][0];
+    document.getElementById('pagesub').textContent = TITLES[name][1];
+    document.getElementById('scr-' + name).scrollTop = 0;
+  }
+  var tabBtns = document.querySelectorAll('.tabbar button');
+  for (var t = 0; t < tabBtns.length; t++) {
+    tabBtns[t].addEventListener('click', function () { showScr(this.getAttribute('data-scr')); });
+  }
+
+  /* カレンダー：週と日の仕事 */
+  var WEEK = [
+    { dw: '月', dn: 30, label: '11月30日（月）', jobs: [
+      { time: '9:00', name: '佐藤花子さん', kind: '受診の送迎（行き）', route: '自宅 → 県立広島病院', own: true },
+      { time: '14:30', name: '佐藤花子さん', kind: '受診の送迎（帰り）', route: '県立広島病院 → 自宅', own: true }
+    ]},
+    { dw: '火', dn: 1, label: '12月1日（火）', jobs: [
+      { time: '10:00', name: '鈴木一郎さん', kind: '転院の送迎', route: '介護施設ひだまり → 広島大学病院', own: false },
+      { time: '13:00', name: '田中健一さん', kind: '透析の送迎（帰り）', route: '広島市民病院 → 自宅', own: true }
+    ]},
+    { dw: '水', dn: 2, label: '12月2日（水）', today: true, jobs: [
+      { time: '8:30', name: '田中健一さん', kind: '透析の送迎（行き）', route: '自宅 → 広島市民病院', own: true },
+      { time: '10:30', name: '高橋美代さん', kind: '受診の送迎（行き）', route: '自宅 → 広島市民病院', own: false },
+      { time: '13:00', name: '田中健一さん', kind: '透析の送迎（帰り）', route: '広島市民病院 → 自宅', own: true },
+      { time: '14:30', name: '佐藤花子さん', kind: '受診の送迎（帰り）', route: '県立広島病院 → 自宅', own: true }
+    ]},
+    { dw: '木', dn: 3, label: '12月3日（木）', jobs: [
+      { time: '9:00', name: '佐藤花子さん', kind: '受診の送迎（行き）', route: '自宅 → 県立広島病院', own: true },
+      { time: '10:30', name: '高橋美代さん', kind: '受診の送迎（行き）', route: '自宅 → 広島市民病院', own: true }
+    ]},
+    { dw: '金', dn: 4, label: '12月4日（金）', jobs: [
+      { time: '8:30', name: '田中健一さん', kind: '透析の送迎（行き）', route: '自宅 → 広島市民病院', own: true },
+      { time: '11:00', name: '伊藤誠さん', kind: '買い物の付き添い', route: '自宅 → イオンモール広島府中', own: false },
+      { time: '13:00', name: '田中健一さん', kind: '透析の送迎（帰り）', route: '広島市民病院 → 自宅', own: true }
+    ]},
+    { dw: '土', dn: 5, label: '12月5日（土）', jobs: [
+      { time: '11:00', name: '伊藤誠さん', kind: '買い物の付き添い', route: '自宅 → イオンモール広島府中', own: true }
+    ]},
+    { dw: '日', dn: 6, label: '12月6日（日）', jobs: [] }
+  ];
+  var weekEl = document.getElementById('week');
+  WEEK.forEach(function (d, idx) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'day' + (d.today ? ' today' : '') + (idx === 2 ? ' sel' : '');
+    var dots = '';
+    d.jobs.forEach(function (j) { dots += '<span class="dot ' + (j.own ? 'dot-own' : 'dot-recv') + '"></span>'; });
+    b.innerHTML = '<span class="dw">' + d.dw + '</span><span class="dn">' + d.dn + '</span><span class="dots">' + dots + '</span>';
+    b.addEventListener('click', function () { selectDay(idx); });
+    weekEl.appendChild(b);
+  });
+  function selectDay(idx) {
+    var days = weekEl.querySelectorAll('.day');
+    for (var i = 0; i < days.length; i++) days[i].classList.toggle('sel', i === idx);
+    var d = WEEK[idx];
+    document.getElementById('calday-title').textContent = d.label + 'の仕事';
+    var list = document.getElementById('calday-list');
+    if (!d.jobs.length) {
+      list.innerHTML = '<div class="meta" style="margin-top:0;">この日の仕事は入っていません。</div>';
+      return;
+    }
+    var html = '';
+    d.jobs.forEach(function (j) {
+      html += '<div class="caljob"><div class="ct">' + j.time + '</div><div class="cb">' +
+        '<span class="cn">' + j.name + '</span> <span class="chip ' + (j.own ? 'chip-own' : 'chip-recv') + '">' +
+        (j.own ? '自分の仕事' : '受けた仕事') + '</span>' +
+        '<div class="cr">' + j.kind + '／' + j.route + '</div></div></div>';
+    });
+    list.innerHTML = html;
+  }
+  selectDay(2);
+
+  /* スクリーンショット用：#request 等で初期画面を切り替え */
+  var h = (location.hash || '').replace('#', '');
+  if (TITLES[h]) showScr(h);
+</script>
+</body>
+</html>
