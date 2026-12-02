@@ -12,15 +12,17 @@
     color: #1c2b26; -webkit-text-size-adjust: 100%;
   }
   .phone {
-    max-width: 390px; margin: 0 auto; background: #f4f8f5;
+    max-width: 390px; margin: 0 auto; background: #f0f7f6;
     height: 100vh; height: 100dvh; display: flex; flex-direction: column;
   }
   /* 画面の頭：全画面で同じ高さ。左に日付と時間、右上に画面の名前 */
   .apphead {
-    background: #2e7d4f; color: #ffffff; height: 76px; flex: none;
+    background: linear-gradient(120deg, #0d5a63 0%, #12808a 60%, #17a398 100%);
+    color: #ffffff; height: 76px; flex: none;
     display: flex; align-items: center; padding: 8px 16px;
+    box-shadow: 0 2px 8px rgba(10, 70, 80, 0.30);
   }
-  .apphead .band-app { font-size: 11px; font-weight: 700; opacity: 0.85; }
+  .apphead .band-app { font-size: 11px; font-weight: 700; opacity: 0.85; letter-spacing: 3px; }
   .apphead .band-date { font-size: 20px; font-weight: 800; margin-top: 1px; white-space: nowrap; }
   .apphead .band-screen { margin-left: auto; font-size: 20px; font-weight: 900; white-space: nowrap; }
   /* 画面本体 */
@@ -37,13 +39,14 @@
     font-family: inherit;
   }
   .tabbar button .tic { display: block; font-size: 20px; line-height: 1.2; font-weight: 400; }
-  .tabbar button.on { color: #2e7d4f; }
+  .tabbar button.on { color: #0d6e78; }
   /* 共通 */
   .card {
-    background: #ffffff; border: 1px solid #d7e2dc; border-radius: 12px;
+    background: #ffffff; border: 1px solid #d5e6e4; border-radius: 16px;
+    box-shadow: 0 2px 9px rgba(10, 70, 80, 0.06);
     padding: 13px 14px; margin-bottom: 12px;
   }
-  .secttl { font-size: 14px; font-weight: 800; color: #33503f; margin: 4px 0 10px; }
+  .secttl { font-size: 14px; font-weight: 800; color: #14424a; margin: 4px 0 10px; }
   .time-big { font-size: 20px; font-weight: 800; color: #1c2b26; }
   .pname { font-size: 17px; font-weight: 800; }
   .jobkind { font-size: 14px; font-weight: 700; color: #33503f; margin-top: 1px; }
@@ -53,8 +56,8 @@
     display: inline-block; font-size: 12px; font-weight: 700; border-radius: 999px;
     padding: 2px 9px; vertical-align: 2px;
   }
-  .chip-own { background: #cdeeda; color: #1e5c38; }
-  .chip-recv { background: #dbe7f3; color: #2c4a68; }
+  .chip-own { background: #cdeee9; color: #0d5a52; }
+  .chip-recv { background: #d7ebf5; color: #1d5670; }
   .chip-done { background: #e3ebe6; color: #5c6f66; }
   .chip-next { background: #ffe3b3; color: #7a5410; }
   .chip-plan { background: #eceeed; color: #44564d; }
@@ -63,16 +66,16 @@
   /* ホーム：予約を受ける大きなボタン */
   .btn-book {
     display: block; width: 100%; height: 68px; margin-bottom: 16px;
-    background: #2e7d4f; color: #ffffff; border: none; border-radius: 12px;
-    font-size: 22px; font-weight: 900; cursor: pointer; font-family: inherit;
+    background: linear-gradient(180deg, #159487, #0d6e78); color: #ffffff; border: none; border-radius: 16px;
+    box-shadow: 0 4px 12px rgba(10, 90, 100, 0.25); font-size: 22px; font-weight: 900; cursor: pointer; font-family: inherit;
   }
   /* ホーム：届いた依頼 */
-  .req-card { border: 2px solid #2e7d4f; }
-  .req-from { font-size: 14px; font-weight: 800; color: #2e7d4f; }
+  .req-card { border: 2px solid #12808a; }
+  .req-from { font-size: 14px; font-weight: 800; color: #0d6e78; }
   .btn-accept {
     display: block; width: 100%; height: 60px; margin-top: 12px;
-    background: #2e7d4f; color: #ffffff; border: none; border-radius: 12px;
-    font-size: 20px; font-weight: 800; cursor: pointer; font-family: inherit;
+    background: linear-gradient(180deg, #159487, #0d6e78); color: #ffffff; border: none; border-radius: 16px;
+    box-shadow: 0 4px 12px rgba(10, 90, 100, 0.25); font-size: 20px; font-weight: 800; cursor: pointer; font-family: inherit;
   }
   .btn-decline {
     display: block; width: 100%; height: 46px; margin-top: 8px;
@@ -85,7 +88,7 @@
     width: 56px; flex: none; font-size: 17px; font-weight: 800; color: #1c2b26;
     padding-top: 1px;
   }
-  .jobbody { flex: 1; border-left: 3px solid #b9ccc2; padding-left: 12px; }
+  .jobbody { flex: 1; border-left: 3px solid #a8cfcb; padding-left: 12px; }
   .jobbody.plan { border-left: 3px dashed #b9ccc2; }
   .jobcard { margin-bottom: 14px; }
   .jobcard:last-child { margin-bottom: 0; }
@@ -105,34 +108,34 @@
   }
   .cand-btn .cn { font-size: 20px; font-weight: 900; }
   .cand-btn .cs { display: block; font-size: 13px; font-weight: 700; color: #5c6f66; margin-top: 3px; }
-  .cand-btn.first { border-color: #2e7d4f; background: #eef7f1; }
+  .cand-btn.first { border-color: #12808a; background: #e8f5f4; }
   .cand-btn.plain { border-style: dashed; }
   .btn-bookgo {
     display: block; width: 100%; height: 64px; margin-top: 14px;
-    background: #2e7d4f; color: #ffffff; border: none; border-radius: 12px;
-    font-size: 20px; font-weight: 900; cursor: pointer; font-family: inherit;
+    background: linear-gradient(180deg, #159487, #0d6e78); color: #ffffff; border: none; border-radius: 16px;
+    box-shadow: 0 4px 12px rgba(10, 90, 100, 0.25); font-size: 20px; font-weight: 900; cursor: pointer; font-family: inherit;
   }
   .btn-booksub {
     display: block; width: 100%; height: 54px; margin-top: 10px;
-    background: #ffffff; color: #2e7d4f; border: 2px solid #2e7d4f; border-radius: 12px;
+    background: #ffffff; color: #0d6e78; border: 2px solid #0d6e78; border-radius: 12px;
     font-size: 17px; font-weight: 800; cursor: pointer; font-family: inherit;
   }
   /* 依頼する */
-  .seljob { border: 2px solid #2e7d4f; }
+  .seljob { border: 2px solid #12808a; }
   .cand-head { display: flex; align-items: baseline; }
   .cand-name { font-size: 17px; font-weight: 800; flex: 1; }
   .cand-ok { font-size: 13px; color: #33503f; line-height: 1.6; margin-top: 6px; }
   .cand-ng { font-size: 13px; color: #a33b3b; line-height: 1.6; margin-top: 6px; font-weight: 700; }
   .btn-req {
     display: block; width: 100%; height: 52px; margin-top: 10px;
-    background: #2e7d4f; color: #ffffff; border: none; border-radius: 12px;
-    font-size: 17px; font-weight: 800; cursor: pointer; font-family: inherit;
+    background: linear-gradient(180deg, #159487, #0d6e78); color: #ffffff; border: none; border-radius: 16px;
+    box-shadow: 0 4px 12px rgba(10, 90, 100, 0.25); font-size: 17px; font-weight: 800; cursor: pointer; font-family: inherit;
   }
   .btn-req:disabled { background: #e3ebe6; color: #7a8a82; cursor: default; }
   .card-off { background: #f7faf8; }
   /* グループで依頼 */
   .grp-band {
-    background: #2e7d4f; color: #ffffff; border-radius: 12px;
+    background: linear-gradient(120deg, #0d5a63, #17a398); color: #ffffff; border-radius: 12px;
     padding: 12px 14px; margin-bottom: 12px;
   }
   .grp-label { font-size: 12px; font-weight: 700; opacity: 0.9; }
@@ -150,10 +153,10 @@
   .day .dn { display: block; font-size: 17px; font-weight: 800; margin-top: 1px; }
   .day .dots { display: block; margin-top: 4px; height: 8px; }
   .day .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 0 1px; }
-  .dot-own { background: #2e7d4f; }
+  .dot-own { background: #12808a; }
   .dot-recv { background: #5b82a6; }
-  .day.sel { border: 2px solid #2e7d4f; background: #eef7f1; padding: 6px 0 7px; }
-  .day.today .dn { color: #2e7d4f; }
+  .day.sel { border: 2px solid #12808a; background: #e8f5f4; padding: 6px 0 7px; }
+  .day.today .dn { color: #0d6e78; }
   .caljob { display: flex; align-items: baseline; padding: 9px 0; border-bottom: 1px solid #e3ebe6; }
   .caljob:last-child { border-bottom: none; padding-bottom: 2px; }
   .caljob .ct { width: 52px; flex: none; font-size: 15px; font-weight: 800; }
