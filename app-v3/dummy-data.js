@@ -31,7 +31,7 @@ window.CT_LIGHT_SEED = function () {
     privatePlans: [],
     settings: {
       closeDay: '月末', payDay: '翌月10日',
-      invoiceFrom: { name: 'あおぞら介護タクシー', address: '広島県広島市中区○○町1-2-3', phone: '090-0000-0000' }
+      invoiceFrom: { name: '介護タクシー ○○', address: '広島県広島市中区○○町1-2-3', phone: '090-0000-0000' }
     }
   };
 };
