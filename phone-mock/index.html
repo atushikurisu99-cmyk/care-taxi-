@@ -15,13 +15,14 @@
     max-width: 390px; margin: 0 auto; background: #f4f8f5;
     height: 100vh; height: 100dvh; display: flex; flex-direction: column;
   }
-  /* 画面の頭 */
+  /* 画面の頭：全画面で同じ高さ。左に日付と時間、右上に画面の名前 */
   .apphead {
-    background: #2e7d4f; color: #ffffff; padding: 14px 16px 12px;
+    background: #2e7d4f; color: #ffffff; height: 76px; flex: none;
+    display: flex; align-items: center; padding: 8px 16px;
   }
-  .apphead .appname { font-size: 13px; font-weight: 700; opacity: 0.9; }
-  .apphead .pagetitle { font-size: 21px; font-weight: 800; margin-top: 2px; }
-  .apphead .pagesub { font-size: 13px; margin-top: 2px; opacity: 0.95; }
+  .apphead .band-app { font-size: 11px; font-weight: 700; opacity: 0.85; }
+  .apphead .band-date { font-size: 20px; font-weight: 800; margin-top: 1px; white-space: nowrap; }
+  .apphead .band-screen { margin-left: auto; font-size: 20px; font-weight: 900; white-space: nowrap; }
   /* 画面本体 */
   .screen { display: none; flex: 1; overflow-y: auto; padding: 14px 14px 18px; }
   .screen.active { display: block; }
@@ -56,8 +57,15 @@
   .chip-recv { background: #dbe7f3; color: #2c4a68; }
   .chip-done { background: #e3ebe6; color: #5c6f66; }
   .chip-next { background: #ffe3b3; color: #7a5410; }
+  .chip-plan { background: #eceeed; color: #44564d; }
   .yen { font-size: 19px; font-weight: 800; color: #1c2b26; }
   .yen small { font-size: 12px; font-weight: 700; color: #5c6f66; }
+  /* ホーム：予約を受ける大きなボタン */
+  .btn-book {
+    display: block; width: 100%; height: 68px; margin-bottom: 16px;
+    background: #2e7d4f; color: #ffffff; border: none; border-radius: 12px;
+    font-size: 22px; font-weight: 900; cursor: pointer; font-family: inherit;
+  }
   /* ホーム：届いた依頼 */
   .req-card { border: 2px solid #2e7d4f; }
   .req-from { font-size: 14px; font-weight: 800; color: #2e7d4f; }
@@ -71,15 +79,44 @@
     background: #ffffff; color: #5c6f66; border: 1px solid #b9ccc2; border-radius: 12px;
     font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit;
   }
-  /* ホーム：今日の仕事 */
+  /* ホーム：今日の仕事（自分の予定も同じ軸に） */
   .jobrow { display: flex; }
   .jobtime {
     width: 56px; flex: none; font-size: 17px; font-weight: 800; color: #1c2b26;
     padding-top: 1px;
   }
   .jobbody { flex: 1; border-left: 3px solid #b9ccc2; padding-left: 12px; }
+  .jobbody.plan { border-left: 3px dashed #b9ccc2; }
   .jobcard { margin-bottom: 14px; }
   .jobcard:last-child { margin-bottom: 0; }
+  .planname { font-size: 16px; font-weight: 800; color: #44564d; }
+  /* 予約を受ける：候補ボタン */
+  .stephead { display: flex; align-items: center; margin-bottom: 12px; }
+  .stephead .st { font-size: 19px; font-weight: 900; flex: 1; }
+  .btn-back {
+    background: #ffffff; border: 1px solid #b9ccc2; border-radius: 10px;
+    height: 44px; padding: 0 16px; font-size: 15px; font-weight: 700; color: #33503f;
+    cursor: pointer; font-family: inherit;
+  }
+  .cand-btn {
+    display: block; width: 100%; text-align: left; background: #ffffff;
+    border: 2px solid #b9ccc2; border-radius: 12px; padding: 14px 16px;
+    margin-bottom: 12px; cursor: pointer; font-family: inherit; color: #1c2b26;
+  }
+  .cand-btn .cn { font-size: 20px; font-weight: 900; }
+  .cand-btn .cs { display: block; font-size: 13px; font-weight: 700; color: #5c6f66; margin-top: 3px; }
+  .cand-btn.first { border-color: #2e7d4f; background: #eef7f1; }
+  .cand-btn.plain { border-style: dashed; }
+  .btn-bookgo {
+    display: block; width: 100%; height: 64px; margin-top: 14px;
+    background: #2e7d4f; color: #ffffff; border: none; border-radius: 12px;
+    font-size: 20px; font-weight: 900; cursor: pointer; font-family: inherit;
+  }
+  .btn-booksub {
+    display: block; width: 100%; height: 54px; margin-top: 10px;
+    background: #ffffff; color: #2e7d4f; border: 2px solid #2e7d4f; border-radius: 12px;
+    font-size: 17px; font-weight: 800; cursor: pointer; font-family: inherit;
+  }
   /* 依頼する */
   .seljob { border: 2px solid #2e7d4f; }
   .cand-head { display: flex; align-items: baseline; }
@@ -143,14 +180,19 @@
 <body>
 <div class="phone">
 
+  <!-- 共通の帯：左に日付と時間、右上に画面の名前 -->
   <div class="apphead">
-    <div class="appname">ライマネ</div>
-    <div class="pagetitle" id="pagetitle">ホーム</div>
-    <div class="pagesub" id="pagesub">12月2日（水）</div>
+    <div>
+      <div class="band-app">ライマネ</div>
+      <div class="band-date">12月3日（木）10:20</div>
+    </div>
+    <div class="band-screen" id="bandscreen">ホーム</div>
   </div>
 
   <!-- 1. ホーム -->
   <div class="screen active" id="scr-home">
+    <button class="btn-book" type="button" id="bookStart">＋ 予約を受ける</button>
+
     <div class="secttl">新しく届いた依頼</div>
     <div class="card req-card">
       <div class="req-from">高木さんからの依頼です</div>
@@ -169,32 +211,30 @@
     <div class="secttl" style="margin-top:18px;">今日の自分の仕事</div>
     <div class="card">
       <div class="jobrow jobcard">
-        <div class="jobtime">8:30</div>
+        <div class="jobtime">9:00</div>
         <div class="jobbody">
-          <span class="pname">田中健一さん</span> <span class="chip chip-own">自分の仕事</span> <span class="chip chip-done">終わりました</span>
-          <div class="jobkind">透析の送迎（行き）</div>
-          <div class="route">自宅 → 広島市民病院</div>
+          <span class="pname">佐藤花子さん</span> <span class="chip chip-own">自分の仕事</span> <span class="chip chip-done">終わりました</span>
+          <div class="jobkind">受診の送迎（行き）</div>
+          <div class="route">自宅 → 県立広島病院</div>
         </div>
       </div>
       <div class="jobrow jobcard">
         <div class="jobtime">10:30</div>
         <div class="jobbody">
-          <span class="pname">高橋美代さん</span> <span class="chip chip-recv">受けた仕事</span> <span class="chip chip-next">次はこれ</span>
+          <span class="pname">高橋美代さん</span> <span class="chip chip-own">自分の仕事</span> <span class="chip chip-next">次はこれ</span>
           <div class="jobkind">受診の送迎（行き）</div>
           <div class="route">自宅 → 広島市民病院</div>
-          <div class="meta">佐藤さんから受けた仕事です</div>
         </div>
       </div>
       <div class="jobrow jobcard">
-        <div class="jobtime">13:00</div>
-        <div class="jobbody">
-          <span class="pname">田中健一さん</span> <span class="chip chip-own">自分の仕事</span>
-          <div class="jobkind">透析の送迎（帰り）</div>
-          <div class="route">広島市民病院 → 自宅</div>
+        <div class="jobtime">12:00</div>
+        <div class="jobbody plan">
+          <span class="planname">自分の予定</span> <span class="chip chip-plan">車の点検</span>
+          <div class="route">13:00まで</div>
         </div>
       </div>
       <div class="jobrow">
-        <div class="jobtime">14:30</div>
+        <div class="jobtime">14:00</div>
         <div class="jobbody">
           <span class="pname">佐藤花子さん</span> <span class="chip chip-own">自分の仕事</span>
           <div class="jobkind">受診の送迎（帰り）</div>
@@ -202,6 +242,95 @@
         </div>
       </div>
     </div>
+  </div>
+
+  <!-- 予約を受ける 1：誰の予約か -->
+  <div class="screen" id="scr-book1">
+    <div class="stephead">
+      <div class="st">誰の予約ですか</div>
+      <button class="btn-back" type="button" data-goto="home">もどる</button>
+    </div>
+    <button class="cand-btn first" type="button" data-goto="book2">
+      <span class="cn">田中健一さん</span>
+      <span class="cs">透析の送迎・月曜／水曜／金曜</span>
+    </button>
+    <button class="cand-btn" type="button" data-goto="book2">
+      <span class="cn">佐藤花子さん</span>
+      <span class="cs">受診の送迎・県立広島病院</span>
+    </button>
+    <button class="cand-btn" type="button" data-goto="book2">
+      <span class="cn">高橋美代さん</span>
+      <span class="cs">受診の送迎・広島市民病院</span>
+    </button>
+    <button class="cand-btn plain" type="button" data-goto="book2">
+      <span class="cn">新しい方</span>
+      <span class="cs">初めての予約です</span>
+    </button>
+  </div>
+
+  <!-- 予約を受ける 2：いつの予約か -->
+  <div class="screen" id="scr-book2">
+    <div class="stephead">
+      <div class="st">いつの予約ですか</div>
+      <button class="btn-back" type="button" data-goto="book1">もどる</button>
+    </div>
+    <div class="meta" style="margin:0 0 12px;">田中健一さん・透析の送迎</div>
+    <button class="cand-btn first" type="button" data-goto="book3">
+      <span class="cn">明日 12月4日（金）</span>
+      <span class="cs">いつもの金曜日です</span>
+    </button>
+    <button class="cand-btn" type="button" data-goto="book3">
+      <span class="cn">12月7日（月）</span>
+      <span class="cs">次の月曜日です</span>
+    </button>
+    <button class="cand-btn" type="button" data-goto="book3">
+      <span class="cn">12月9日（水）</span>
+      <span class="cs">次の水曜日です</span>
+    </button>
+    <button class="cand-btn plain" type="button" data-goto="book3">
+      <span class="cn">ほかの日</span>
+      <span class="cs">カレンダーから選びます</span>
+    </button>
+  </div>
+
+  <!-- 予約を受ける 3：何時の予約か -->
+  <div class="screen" id="scr-book3">
+    <div class="stephead">
+      <div class="st">何時の予約ですか</div>
+      <button class="btn-back" type="button" data-goto="book2">もどる</button>
+    </div>
+    <div class="meta" style="margin:0 0 12px;">田中健一さん・12月4日（金）・透析の送迎</div>
+    <button class="cand-btn first" type="button" data-goto="book4">
+      <span class="cn">8:30</span>
+      <span class="cs">いつもの時刻です</span>
+    </button>
+    <button class="cand-btn" type="button" data-goto="book4">
+      <span class="cn">8:00</span>
+    </button>
+    <button class="cand-btn" type="button" data-goto="book4">
+      <span class="cn">9:00</span>
+    </button>
+    <button class="cand-btn plain" type="button" data-goto="book4">
+      <span class="cn">ほかの時刻</span>
+    </button>
+  </div>
+
+  <!-- 予約を受ける 4：確認 -->
+  <div class="screen" id="scr-book4">
+    <div class="stephead">
+      <div class="st">この内容で入れます</div>
+      <button class="btn-back" type="button" data-goto="book3">もどる</button>
+    </div>
+    <div class="card seljob">
+      <span class="time-big">12月4日（金）8:30</span>
+      <span class="pname" style="margin-left:8px;">田中健一さん</span>
+      <div class="jobkind">透析の送迎（行き）</div>
+      <div class="route">自宅（広島市中区吉島西）<br>→ 広島市民病院</div>
+      <div class="meta">帰りの13:00も、いつも通りで一緒に入ります</div>
+    </div>
+    <button class="btn-bookgo" type="button">予約を入れる</button>
+    <button class="btn-booksub" type="button">予約を入れて、依頼する</button>
+    <div class="note">細かい内容は、あとから直せます。</div>
   </div>
 
   <!-- 2. 依頼する -->
@@ -291,7 +420,7 @@
     <div class="secttl">11月30日（月）〜12月6日（日）</div>
     <div class="legend"><span class="dot dot-own"></span>自分の仕事<span class="dot dot-recv"></span>受けた仕事</div>
     <div class="week" id="week"></div>
-    <div class="secttl" id="calday-title">12月2日（水）の仕事</div>
+    <div class="secttl" id="calday-title">12月3日（木）の仕事</div>
     <div class="card" id="calday-list"></div>
   </div>
 
@@ -332,27 +461,34 @@
 </div>
 <script>
   var TITLES = {
-    home: ['ホーム', '12月2日（水）'],
-    request: ['依頼する', '自分の予約から、相手を指名します'],
-    group: ['グループ', 'あおぞら送迎グループの中での依頼'],
-    calendar: ['カレンダー', '1週間の仕事'],
-    menu: ['メニュー', '']
+    home: 'ホーム',
+    book1: '予約を受ける', book2: '予約を受ける', book3: '予約を受ける', book4: '予約を受ける',
+    request: '依頼する',
+    group: 'グループ',
+    calendar: 'カレンダー',
+    menu: 'メニュー'
   };
+  var TABOF = { home: 'home', book1: 'home', book2: 'home', book3: 'home', book4: 'home',
+    request: 'request', group: 'group', calendar: 'calendar', menu: 'menu' };
   function showScr(name) {
     var screens = document.querySelectorAll('.screen');
     for (var i = 0; i < screens.length; i++) screens[i].classList.remove('active');
     document.getElementById('scr-' + name).classList.add('active');
     var tabs = document.querySelectorAll('.tabbar button');
     for (var j = 0; j < tabs.length; j++) {
-      tabs[j].classList.toggle('on', tabs[j].getAttribute('data-scr') === name);
+      tabs[j].classList.toggle('on', tabs[j].getAttribute('data-scr') === TABOF[name]);
     }
-    document.getElementById('pagetitle').textContent = TITLES[name][0];
-    document.getElementById('pagesub').textContent = TITLES[name][1];
+    document.getElementById('bandscreen').textContent = TITLES[name];
     document.getElementById('scr-' + name).scrollTop = 0;
   }
   var tabBtns = document.querySelectorAll('.tabbar button');
   for (var t = 0; t < tabBtns.length; t++) {
     tabBtns[t].addEventListener('click', function () { showScr(this.getAttribute('data-scr')); });
+  }
+  document.getElementById('bookStart').addEventListener('click', function () { showScr('book1'); });
+  var gotoBtns = document.querySelectorAll('[data-goto]');
+  for (var g = 0; g < gotoBtns.length; g++) {
+    gotoBtns[g].addEventListener('click', function () { showScr(this.getAttribute('data-goto')); });
   }
 
   /* カレンダー：週と日の仕事 */
@@ -365,15 +501,16 @@
       { time: '10:00', name: '鈴木一郎さん', kind: '転院の送迎', route: '介護施設ひだまり → 広島大学病院', own: false },
       { time: '13:00', name: '田中健一さん', kind: '透析の送迎（帰り）', route: '広島市民病院 → 自宅', own: true }
     ]},
-    { dw: '水', dn: 2, label: '12月2日（水）', today: true, jobs: [
+    { dw: '水', dn: 2, label: '12月2日（水）', jobs: [
       { time: '8:30', name: '田中健一さん', kind: '透析の送迎（行き）', route: '自宅 → 広島市民病院', own: true },
       { time: '10:30', name: '高橋美代さん', kind: '受診の送迎（行き）', route: '自宅 → 広島市民病院', own: false },
       { time: '13:00', name: '田中健一さん', kind: '透析の送迎（帰り）', route: '広島市民病院 → 自宅', own: true },
       { time: '14:30', name: '佐藤花子さん', kind: '受診の送迎（帰り）', route: '県立広島病院 → 自宅', own: true }
     ]},
-    { dw: '木', dn: 3, label: '12月3日（木）', jobs: [
+    { dw: '木', dn: 3, label: '12月3日（木）', today: true, jobs: [
       { time: '9:00', name: '佐藤花子さん', kind: '受診の送迎（行き）', route: '自宅 → 県立広島病院', own: true },
-      { time: '10:30', name: '高橋美代さん', kind: '受診の送迎（行き）', route: '自宅 → 広島市民病院', own: true }
+      { time: '10:30', name: '高橋美代さん', kind: '受診の送迎（行き）', route: '自宅 → 広島市民病院', own: true },
+      { time: '14:00', name: '佐藤花子さん', kind: '受診の送迎（帰り）', route: '県立広島病院 → 自宅', own: true }
     ]},
     { dw: '金', dn: 4, label: '12月4日（金）', jobs: [
       { time: '8:30', name: '田中健一さん', kind: '透析の送迎（行き）', route: '自宅 → 広島市民病院', own: true },
@@ -389,7 +526,7 @@
   WEEK.forEach(function (d, idx) {
     var b = document.createElement('button');
     b.type = 'button';
-    b.className = 'day' + (d.today ? ' today' : '') + (idx === 2 ? ' sel' : '');
+    b.className = 'day' + (d.today ? ' today' : '') + (idx === 3 ? ' sel' : '');
     var dots = '';
     d.jobs.forEach(function (j) { dots += '<span class="dot ' + (j.own ? 'dot-own' : 'dot-recv') + '"></span>'; });
     b.innerHTML = '<span class="dw">' + d.dw + '</span><span class="dn">' + d.dn + '</span><span class="dots">' + dots + '</span>';
@@ -415,7 +552,7 @@
     });
     list.innerHTML = html;
   }
-  selectDay(2);
+  selectDay(3);
 
   /* スクリーンショット用：#request 等で初期画面を切り替え */
   var h = (location.hash || '').replace('#', '');
