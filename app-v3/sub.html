@@ -13,7 +13,7 @@
   body {
     position: fixed; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden;
     font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
-    font-size: 17px; color: #1c2b26; background: #eef3f0;
+    font-size: 17px; color: #1c2b26; background: #e6f0ef;
     touch-action: manipulation;
   }
   /* 高さは 100% だけにする（元請け側と同じ土台）。100dvh は iPhone Safari で
@@ -22,25 +22,25 @@
   #app { display: flex; flex-direction: column; height: 100%; }
   header {
     flex: 0 0 auto; display: flex; flex-direction: column;
-    padding: 8px 14px; background: #ffffff; border-bottom: 2px solid #d7e2dc;
+    padding: 8px 14px; background: #ffffff; border-bottom: 2px solid #d3e4e2;
   }
   header .hrow { display: flex; align-items: center; }
   header .hrow > * + * { margin-left: 12px; }
   header .date { font-size: 20px; font-weight: 800; line-height: 1.25; }
-  header .from { font-size: 14.5px; font-weight: 800; color: #33503f; margin-top: 1px; line-height: 1.3; }
-  header .screen { font-size: 13px; font-weight: 700; color: #5c6f66; margin-top: 1px; line-height: 1.3; }
+  header .from { font-size: 14.5px; font-weight: 800; color: #14424a; margin-top: 1px; line-height: 1.3; }
+  header .screen { font-size: 13px; font-weight: 700; color: #5f7477; margin-top: 1px; line-height: 1.3; }
   header .spacer { flex: 1; }
   header .myname { font-size: 16px; font-weight: 900; white-space: nowrap; }
   nav.tabs {
     flex: 0 0 auto; display: flex; padding: 6px 10px;
-    background: #f4f8f5; border-bottom: 2px solid #d7e2dc;
+    background: #f0f7f6; border-bottom: 2px solid #d3e4e2;
   }
   nav.tabs > * + * { margin-left: 7px; }
   nav.tabs button {
-    flex: 1; min-height: 46px; border: 2px solid #b9ccc2; background: #ffffff;
-    border-radius: 11px; font-size: 16px; font-weight: 800; color: #33503f; cursor: pointer;
+    flex: 1; min-height: 46px; border: 2px solid #a8cfcb; background: #ffffff;
+    border-radius: 11px; font-size: 16px; font-weight: 800; color: #14424a; cursor: pointer;
   }
-  nav.tabs button.on { background: #2e7d4f; border-color: #2e7d4f; color: #ffffff; }
+  nav.tabs button.on { background: #12808a; border-color: #12808a; color: #ffffff; }
   .tbadge {
     display: inline-block; min-width: 21px; text-align: center; margin-left: 5px;
     background: #c26a00; color: #fff; border-radius: 999px; padding: 0 5px;
@@ -52,10 +52,10 @@
   .scroll { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; padding: 10px 12px 18px; }
   .btn {
     display: inline-flex; align-items: center; justify-content: center;
-    min-height: 48px; padding: 6px 16px; border-radius: 11px; border: 2px solid #b9ccc2;
-    background: #ffffff; font-size: 16.5px; font-weight: 800; color: #33503f; cursor: pointer;
+    min-height: 48px; padding: 6px 16px; border-radius: 11px; border: 2px solid #a8cfcb;
+    background: #ffffff; font-size: 16.5px; font-weight: 800; color: #14424a; cursor: pointer;
   }
-  .btn.main { background: #2e7d4f; border-color: #2e7d4f; color: #fff; }
+  .btn.main { background: #12808a; border-color: #12808a; color: #fff; }
   .btn.warn { background: #fff4e0; border-color: #e0a83c; color: #7a5410; }
   .btn.danger { background: #ffffff; border-color: #d98a8a; color: #a33b3b; }
   .btn.big { min-height: 58px; font-size: 19px; width: 100%; }
@@ -71,15 +71,15 @@
   h2.sec { font-size: 17px; font-weight: 900; margin: 14px 0 7px; }
   h2.sec:first-child { margin-top: 0; }
   .card {
-    background: #fff; border: 2px solid #d7e2dc; border-radius: 13px;
+    background: #fff; border: 2px solid #d3e4e2; border-radius: 13px;
     padding: 10px 12px; margin-bottom: 8px; cursor: pointer;
   }
   .card .top { display: flex; align-items: baseline; }
   .card .top > * + * { margin-left: 9px; }
   .card .time { font-size: 18.5px; font-weight: 900; }
   .card .name { font-size: 17px; font-weight: 800; white-space: nowrap; }
-  .card .sub { font-size: 14px; color: #5c6f66; margin-top: 2px; line-height: 1.4; }
-  .card .cdate { font-size: 13.5px; font-weight: 800; color: #5c6f66; white-space: nowrap; }
+  .card .sub { font-size: 14px; color: #5f7477; margin-top: 2px; line-height: 1.4; }
+  .card .cdate { font-size: 13.5px; font-weight: 800; color: #5f7477; white-space: nowrap; }
   .card .jname { font-size: 17px; font-weight: 800; white-space: nowrap; margin-top: 1px; }
   .card .sub.strong { font-weight: 800; }
   /* 仕事のカードは、状態で左の帯と地の色を変える（元請け側の仕事カードと同じ考え方） */
@@ -93,19 +93,19 @@
   .card.done .sub { font-size: 13px; margin-top: 1px; }
   /* 今の仕事（無ければ今日の次の仕事）は、入口の一番上に大きく出す */
   .hero {
-    background: #fff; border: 2px solid #2e7d4f; border-left-width: 8px; border-radius: 14px;
+    background: #fff; border: 2px solid #12808a; border-left-width: 8px; border-radius: 14px;
     padding: 12px 14px; margin-bottom: 10px; cursor: pointer;
   }
   .hero.doing { border-color: #2f6fd0; }
-  .hero .hlab { font-size: 13px; font-weight: 900; color: #2e7d4f; }
+  .hero .hlab { font-size: 13px; font-weight: 900; color: #12808a; }
   .hero.doing .hlab { color: #2f6fd0; }
   .hero .htop { display: flex; align-items: baseline; }
   .hero .htop > * + * { margin-left: 9px; }
   .hero .htime { font-size: 27px; font-weight: 900; line-height: 1.2; }
-  .hero .hdate { font-size: 15px; font-weight: 800; color: #5c6f66; }
+  .hero .hdate { font-size: 15px; font-weight: 800; color: #5f7477; }
   .hero .hname { font-size: 20px; font-weight: 800; margin-top: 3px; }
   .hero .hroute { font-size: 16.5px; font-weight: 700; margin-top: 2px; line-height: 1.45; }
-  .hero .hsub { font-size: 14px; color: #5c6f66; margin-top: 2px; line-height: 1.4; }
+  .hero .hsub { font-size: 14px; color: #5f7477; margin-top: 2px; line-height: 1.4; }
   .hero .sub { font-size: 14px; margin-top: 3px; line-height: 1.4; }
   .hero .hcaution {
     background: #fff1f1; border-radius: 9px; padding: 7px 9px; margin-top: 8px;
@@ -117,19 +117,19 @@
     font-size: 12px; font-weight: 800; white-space: nowrap;
   }
   .st-waiting { background: #fff3a6; color: #6d5c00; }
-  .st-fixed { background: #cdeeda; color: #14532d; }
+  .st-fixed { background: #cdeee9; color: #14532d; }
   .st-doing { background: #c3dcff; color: #123f7b; }
   .st-done { background: #e2e2e2; color: #555; }
   .empty { color: #7a8a82; font-size: 15px; padding: 8px 2px; }
   .pick {
-    display: block; width: 100%; text-align: left; background: #fff; border: 2px solid #d7e2dc;
+    display: block; width: 100%; text-align: left; background: #fff; border: 2px solid #d3e4e2;
     border-radius: 12px; padding: 11px 13px; margin-bottom: 8px; cursor: pointer;
   }
   .pick .n { font-size: 18px; font-weight: 800; }
-  .pick .s { font-size: 13.5px; color: #5c6f66; margin-top: 1px; }
-  .kv { display: flex; padding: 5px 0; border-bottom: 1px solid #e3ebe6; }
+  .pick .s { font-size: 13.5px; color: #5f7477; margin-top: 1px; }
+  .kv { display: flex; padding: 5px 0; border-bottom: 1px solid #dfecea; }
   .kv > * + * { margin-left: 9px; }
-  .kv .k { flex: 0 0 82px; font-size: 13.5px; font-weight: 800; color: #5c6f66; padding-top: 2px; }
+  .kv .k { flex: 0 0 82px; font-size: 13.5px; font-weight: 800; color: #5f7477; padding-top: 2px; }
   .kv .v { flex: 1; font-size: 16px; font-weight: 700; line-height: 1.45; }
   .caution {
     background: #fff1f1; border: 2px solid #d98a8a; border-radius: 12px;
@@ -141,7 +141,7 @@
     padding: 9px 11px; margin-bottom: 10px; font-size: 15.5px; font-weight: 700; line-height: 1.5;
   }
   .instbox .ct { font-size: 12.5px; font-weight: 900; color: #123f7b; display: block; margin-bottom: 1px; }
-  .instbox .iat { font-size: 12.5px; font-weight: 700; color: #5c6f66; }
+  .instbox .iat { font-size: 12.5px; font-weight: 700; color: #5f7477; }
   .instbox .irow { padding: 3px 0; }
   .collectbox {
     background: #fff8e1; border: 2px solid #e0a83c; border-radius: 13px;
@@ -149,10 +149,10 @@
   }
   .collectbox .lab { font-size: 14px; font-weight: 900; color: #7a5410; }
   .collectbox .amt { font-size: 32px; font-weight: 900; color: #7a5410; line-height: 1.25; }
-  label.fl { display: block; font-size: 13.5px; font-weight: 800; color: #5c6f66; margin: 10px 0 4px; }
+  label.fl { display: block; font-size: 13.5px; font-weight: 800; color: #5f7477; margin: 10px 0 4px; }
   input[type="text"], input[type="password"], input[type="tel"], input[type="date"], input[type="time"], textarea {
     width: 100%; min-height: 48px; padding: 7px 11px; font-size: 16.5px; font-weight: 700;
-    border: 2px solid #b9ccc2; border-radius: 10px; background: #fff; color: #1c2b26;
+    border: 2px solid #a8cfcb; border-radius: 10px; background: #fff; color: #1c2b26;
   }
   textarea { min-height: 84px; line-height: 1.5; }
   /* iPhone/iPad の Safari では、日付と時刻の欄だけ大きさの決め方が他の欄と違い、
@@ -162,10 +162,10 @@
   .optrow { display: flex; flex-wrap: wrap; margin-bottom: -7px; }
   .optrow > * { margin: 0 7px 7px 0; }
   .opt {
-    min-height: 44px; padding: 6px 13px; border-radius: 999px; border: 2px solid #b9ccc2;
+    min-height: 44px; padding: 6px 13px; border-radius: 999px; border: 2px solid #a8cfcb;
     background: #fff; font-size: 15.5px; font-weight: 800; cursor: pointer;
   }
-  .opt.on { background: #2e7d4f; border-color: #2e7d4f; color: #fff; }
+  .opt.on { background: #12808a; border-color: #12808a; color: #fff; }
   .note { font-size: 13.5px; color: #7a8a82; line-height: 1.55; }
   .notice {
     background: #fff3a6; border: 3px solid #d8c400; border-radius: 13px;
@@ -174,11 +174,11 @@
   }
   .notice .sub2 { display: block; font-size: 14px; font-weight: 800; margin-top: 1px; }
   .planrow {
-    display: flex; align-items: center; background: #fff; border: 2px solid #d7e2dc;
+    display: flex; align-items: center; background: #fff; border: 2px solid #d3e4e2;
     border-radius: 12px; padding: 9px 12px; margin-bottom: 7px; font-size: 15.5px;
   }
   .planrow > * + * { margin-left: 9px; }
-  .docimg { display: block; max-width: 200px; max-height: 140px; border: 2px solid #b9ccc2; border-radius: 10px; margin-top: 5px; }
+  .docimg { display: block; max-width: 200px; max-height: 140px; border: 2px solid #a8cfcb; border-radius: 10px; margin-top: 5px; }
   .missing { font-size: 13.5px; font-weight: 800; color: #a35b00; margin-top: 3px; }
   input[type="file"].hiddenfile { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 </style>
@@ -282,7 +282,7 @@ function placeKv(r, which, label) {
   var addr = CT.placeAddress(r, which);
   var h = '<div class="kv"><div class="k">' + label + '</div><div class="v">' + esc(name);
   if (addr) {
-    h += '<div style="font-size:13.5px;color:#5c6f66;font-weight:700;">' + esc(addr) + '</div>' +
+    h += '<div style="font-size:13.5px;color:#5f7477;font-weight:700;">' + esc(addr) + '</div>' +
       '<div style="margin-top:5px;"><button class="btn small" data-map="' + which + '">地図で開く</button></div>';
   }
   return h + '</div></div>';
@@ -546,7 +546,7 @@ function renderMe() {
     docBlock('insp', '車検の期限', '車検証の写真', meDocs.inspDate, meDocs.inspImg, 'meInspDate', 'meInspFile', 'meInspDel') +
     docBlock('ins', '保険の期限', '保険の証券の写真', meDocs.insDate, meDocs.insImg, 'meInsDate', 'meInsFile', 'meInsDel') +
     (meErr ? '<div style="color:#a33b3b;font-weight:800;margin-top:10px;">' + esc(meErr) + '</div>' : '') +
-    (meMsg ? '<div style="color:#2e7d4f;font-weight:800;margin-top:10px;">' + esc(meMsg) + '</div>' : '') +
+    (meMsg ? '<div style="color:#12808a;font-weight:800;margin-top:10px;">' + esc(meMsg) + '</div>' : '') +
     '<div style="margin-top:12px;"><button class="btn main big" id="meSave">この内容にする</button></div>' +
     '</div>';
   $('view-me').innerHTML = h;

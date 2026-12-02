@@ -13,18 +13,18 @@
   body {
     position: fixed; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden;
     font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
-    font-size: 17px; color: #1c2b26; background: #eef3f0;
+    font-size: 17px; color: #1c2b26; background: #e6f0ef;
     touch-action: manipulation;
   }
   #app { display: flex; flex-direction: row; height: 100%; }
   #rightCol { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
   header {
     flex: 0 0 auto; display: flex; align-items: center;
-    padding: 10px 16px; background: #ffffff; border-bottom: 2px solid #d7e2dc;
+    padding: 10px 16px; background: #ffffff; border-bottom: 2px solid #d3e4e2;
   }
   header > * + * { margin-left: 14px; }
   header .date { font-size: 24px; font-weight: 800; }
-  header .who { font-size: 14px; color: #5c6f66; font-weight: 700; }
+  header .who { font-size: 14px; color: #5f7477; font-weight: 700; }
   header .spacer { flex: 1; }
   /* 左の入口は普段は格納されていて画面に出ない。見出しの左端の「＞」を押すと、
      今の画面の上に被さって出てくる（後ろの画面は縮まない・ずれない）。 */
@@ -33,17 +33,17 @@
   nav.side {
     position: fixed; top: 0; left: 0; bottom: 0; width: 216px; z-index: 46;
     display: flex; flex-direction: column; padding: 14px 10px;
-    background: #f4f8f5; border-right: 2px solid #d7e2dc;
+    background: #f0f7f6; border-right: 2px solid #d3e4e2;
     transform: translateX(-106%); visibility: hidden;
     transition: transform .18s ease-out, visibility 0s linear .18s;
   }
   nav.side.open { transform: translateX(0); visibility: visible; transition: transform .18s ease-out; }
   nav.side > * + * { margin-top: 10px; }
   nav.side button {
-    min-height: 60px; border: 2px solid #b9ccc2; background: #ffffff; white-space: nowrap;
-    border-radius: 12px; font-size: 17px; font-weight: 800; color: #33503f; cursor: pointer;
+    min-height: 60px; border: 2px solid #a8cfcb; background: #ffffff; white-space: nowrap;
+    border-radius: 12px; font-size: 17px; font-weight: 800; color: #14424a; cursor: pointer;
   }
-  nav.side button.on { background: #2e7d4f; border-color: #2e7d4f; color: #ffffff; }
+  nav.side button.on { background: #12808a; border-color: #12808a; color: #ffffff; }
   nav.side #menuCloseBtn { min-height: 48px; font-size: 20px; }
   @media (max-width: 700px) {
     nav.side { width: 168px; padding: 10px 6px; }
@@ -55,10 +55,10 @@
   .scroll { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; padding: 12px 14px 20px; }
   .btn {
     display: inline-flex; align-items: center; justify-content: center;
-    min-height: 54px; padding: 8px 18px; border-radius: 12px; border: 2px solid #b9ccc2;
-    background: #ffffff; font-size: 18px; font-weight: 800; color: #33503f; cursor: pointer;
+    min-height: 54px; padding: 8px 18px; border-radius: 12px; border: 2px solid #a8cfcb;
+    background: #ffffff; font-size: 18px; font-weight: 800; color: #14424a; cursor: pointer;
   }
-  .btn.main { background: #2e7d4f; border-color: #2e7d4f; color: #fff; }
+  .btn.main { background: #12808a; border-color: #12808a; color: #fff; }
   .btn.warn { background: #fff4e0; border-color: #e0a83c; color: #7a5410; }
   .btn.danger { background: #ffffff; border-color: #d98a8a; color: #a33b3b; }
   .btn:disabled { opacity: .45; }
@@ -73,16 +73,16 @@
   .sumrow { display: flex; margin-bottom: 12px; }
   .sumrow > * + * { margin-left: 10px; }
   .sumbox {
-    flex: 1; background: #fff; border: 2px solid #d7e2dc; border-radius: 14px;
+    flex: 1; background: #fff; border: 2px solid #d3e4e2; border-radius: 14px;
     padding: 10px 12px; text-align: center;
   }
-  .sumbox .n { font-size: 30px; font-weight: 900; color: #2e7d4f; }
-  .sumbox .t { font-size: 14px; font-weight: 700; color: #5c6f66; }
+  .sumbox .n { font-size: 30px; font-weight: 900; color: #12808a; }
+  .sumbox .t { font-size: 14px; font-weight: 700; color: #5f7477; }
   .sumbox.alert .n { color: #c26a00; }
   h2.sec { font-size: 19px; font-weight: 900; margin: 16px 0 8px; }
   h2.sec:first-child { margin-top: 0; }
   .card {
-    background: #fff; border: 2px solid #d7e2dc; border-radius: 14px;
+    background: #fff; border: 2px solid #d3e4e2; border-radius: 14px;
     padding: 12px 14px; margin-bottom: 10px; cursor: pointer;
   }
   .card .top { display: flex; align-items: baseline; }
@@ -90,7 +90,7 @@
   .card .time { font-size: 21px; font-weight: 900; }
   .card .name { font-size: 19px; font-weight: 800; white-space: nowrap; }
   .regok { font-size: 13px; font-weight: 800; color: #2f7a4d; white-space: nowrap; }
-  .card .sub { font-size: 15px; color: #5c6f66; margin-top: 3px; line-height: 1.45; }
+  .card .sub { font-size: 15px; color: #5f7477; margin-top: 3px; line-height: 1.45; }
   /* 仕事のカード：小さくまとめ、広い画面では横に並べる。状態で色の強弱を付ける */
   .jobgrid { display: grid; grid-template-columns: 1fr; gap: 9px; }
   @media (min-width: 700px) { .jobgrid { grid-template-columns: 1fr 1fr; } }
@@ -99,7 +99,7 @@
   .card.job { padding: 10px 12px; }
   .card.job .time { font-size: 19px; }
   .card.job .name { font-size: 18px; }
-  .card.job .sub { font-size: 14.5px; color: #44564d; margin-top: 2px; line-height: 1.4; }
+  .card.job .sub { font-size: 14.5px; color: #3d5a60; margin-top: 2px; line-height: 1.4; }
   .card.job.unrequested { background: #fff6de; border-color: #e0a83c; border-left-width: 10px; }
   .card.job.waiting { background: #fffbe8; border-color: #d8c400; border-left-width: 10px; }
   .card.job.done, .card.job.cancelled { background: #e9ebe9; border-color: #c9cec9; }
@@ -111,64 +111,64 @@
   }
   .st-unrequested { background: #ffe3b3; color: #7a4d00; }
   .st-waiting { background: #fff3a6; color: #6d5c00; }
-  .st-fixed { background: #cdeeda; color: #14532d; }
+  .st-fixed { background: #cdeee9; color: #14532d; }
   .st-doing { background: #c3dcff; color: #123f7b; }
   .st-done { background: #e2e2e2; color: #555; }
   .st-cancelled { background: #f3c8c8; color: #7b1d1d; }
   .empty { color: #7a8a82; font-size: 16px; padding: 10px 2px; }
   /* カレンダー */
-  .calbar { flex: 0 0 auto; display: flex; flex-direction: column; padding: 10px 12px; background: #fff; border-bottom: 2px solid #d7e2dc; }
+  .calbar { flex: 0 0 auto; display: flex; flex-direction: column; padding: 10px 12px; background: #fff; border-bottom: 2px solid #d3e4e2; }
   .calrow { display: flex; align-items: center; flex-wrap: nowrap; }
   .calrow > * + * { margin-left: 8px; }
   .calbar .ttl { flex: 1 1 auto; text-align: center; font-size: 18px; font-weight: 900; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .calbar .calnav { flex: 0 0 auto; min-height: 46px; padding: 4px 12px; font-size: 15.5px; }
   .calbar .seg { flex: 0 0 auto; }
   .calinit { flex: 0 0 auto; display: flex; padding: 2px 0 6px; }
-  .calinit label { margin-left: auto; display: flex; align-items: center; font-size: 14.5px; font-weight: 700; color: #5c6f66; cursor: pointer; }
+  .calinit label { margin-left: auto; display: flex; align-items: center; font-size: 14.5px; font-weight: 700; color: #5f7477; cursor: pointer; }
   .calinit input { width: 22px; height: 22px; margin: 0 8px 0 0; }
   .dwrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .dwrap .calinit { padding: 8px 8px 0; }
   .calbar .seg { display: flex; }
   .calbar .seg > * + * { margin-left: 6px; }
-  .calbar .seg button { min-height: 46px; padding: 4px 10px; border-radius: 10px; border: 2px solid #b9ccc2; background: #fff; font-size: 15px; font-weight: 800; cursor: pointer; white-space: nowrap; }
-  .calbar .seg button.on { background: #2e7d4f; color: #fff; border-color: #2e7d4f; }
+  .calbar .seg button { min-height: 46px; padding: 4px 10px; border-radius: 10px; border: 2px solid #a8cfcb; background: #fff; font-size: 15px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+  .calbar .seg button.on { background: #12808a; color: #fff; border-color: #12808a; }
   .calbody { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
   /* カレンダー（マス表示）：1ヶ月と2週間で共に使う。日を押すと、その日の仕事がシートで開く */
   .wgrid { flex: 1 1 auto; min-height: 0; min-width: 0; display: flex; flex-direction: column; padding: 8px 8px 0; }
   .whead { flex: 0 0 auto; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-bottom: 4px; }
-  .whead span { text-align: center; font-size: 13.5px; font-weight: 800; color: #5c6f66; }
+  .whead span { text-align: center; font-size: 13.5px; font-weight: 800; color: #5f7477; }
   .whead span.sat { color: #2f6fd0; }
   .whead span.sun { color: #a33b3b; }
   .wbody { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-  .wcell { background: #fff; border: 1.5px solid #d7e2dc; border-radius: 10px; padding: 3px 5px; overflow: hidden; cursor: pointer; min-width: 0; }
+  .wcell { background: #fff; border: 1.5px solid #d3e4e2; border-radius: 10px; padding: 3px 5px; overflow: hidden; cursor: pointer; min-width: 0; }
   .wcell.past { opacity: .5; }
-  .wcell.out { background: #f4f8f5; opacity: .55; }
-  .wcell.today { border-color: #2e7d4f; border-width: 2.5px; }
-  .wcell.sel { background: #eef7f1; border-color: #2e7d4f; }
+  .wcell.out { background: #f0f7f6; opacity: .55; }
+  .wcell.today { border-color: #12808a; border-width: 2.5px; }
+  .wcell.sel { background: #e8f5f4; border-color: #12808a; }
   .wcell .wtop { display: flex; align-items: baseline; }
   .wcell .dnum { font-size: 15px; font-weight: 900; white-space: nowrap; }
-  .wcell .cnt { margin-left: auto; font-size: 12.5px; font-weight: 800; color: #5c6f66; white-space: nowrap; }
+  .wcell .cnt { margin-left: auto; font-size: 12.5px; font-weight: 800; color: #5f7477; white-space: nowrap; }
   .wcell .cnt .ub { display: inline-block; min-width: 19px; text-align: center; background: #c26a00; color: #fff; border-radius: 999px; padding: 0 5px; font-size: 11.5px; line-height: 17px; margin-left: 4px; }
-  .wcell .wmore { display: block; font-size: 11.5px; color: #5c6f66; font-weight: 700; margin-top: 2px; }
+  .wcell .wmore { display: block; font-size: 11.5px; color: #5f7477; font-weight: 700; margin-top: 2px; }
   .mini {
     display: block; margin-top: 3px; padding: 2px 5px; border-radius: 6px;
     font-size: 12px; font-weight: 700; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .mini.unrequested { background: #ffe3b3; } .mini.waiting { background: #fff3a6; }
-  .mini.fixed { background: #cdeeda; } .mini.doing { background: #c3dcff; }
+  .mini.fixed { background: #cdeee9; } .mini.doing { background: #c3dcff; }
   .mini.done { background: #e8e8e8; color: #666; } .mini.cancelled { display: none; }
   .dcols { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px; overflow: hidden; }
-  .dcol { display: flex; flex-direction: column; background: #fff; border: 1.5px solid #d7e2dc; border-radius: 12px; overflow: hidden; }
-  .dcol.today { border-color: #2e7d4f; border-width: 2.5px; }
-  .dcol .dh { padding: 8px 10px; font-size: 16px; font-weight: 900; background: #f4f8f5; border-bottom: 1px solid #d7e2dc; display: flex; justify-content: space-between; align-items: center; }
+  .dcol { display: flex; flex-direction: column; background: #fff; border: 1.5px solid #d3e4e2; border-radius: 12px; overflow: hidden; }
+  .dcol.today { border-color: #12808a; border-width: 2.5px; }
+  .dcol .dh { padding: 8px 10px; font-size: 16px; font-weight: 900; background: #f0f7f6; border-bottom: 1px solid #d3e4e2; display: flex; justify-content: space-between; align-items: center; }
   .dcol .db { flex: 1; overflow-y: auto; padding: 8px; }
-  .dcard { border: 2px solid #d7e2dc; border-left-width: 8px; border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; cursor: pointer; background: #fff; }
+  .dcard { border: 2px solid #d3e4e2; border-left-width: 8px; border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; cursor: pointer; background: #fff; }
   .dcard.unrequested { border-left-color: #e0a83c; } .dcard.waiting { border-left-color: #d8c400; }
-  .dcard.fixed { border-left-color: #2e7d4f; } .dcard.doing { border-left-color: #2f6fd0; }
+  .dcard.fixed { border-left-color: #12808a; } .dcard.doing { border-left-color: #2f6fd0; }
   .dcard.done { border-left-color: #aaa; opacity: .75; }
   .dcard .t { font-size: 18px; font-weight: 900; }
   .dcard .n { font-size: 16px; font-weight: 800; }
-  .dcard .s { font-size: 13.5px; color: #5c6f66; line-height: 1.4; }
+  .dcard .s { font-size: 13.5px; color: #5f7477; line-height: 1.4; }
   /* カレンダー（当日表示：タイムライン＝配車ボード）。本体は中央（ボード＋今週の帯）と、
      開いた時だけ出る右列の横並び。閉じている時は右列が無く、ボードも帯も画面の右端まで
      全幅になる。開くと右列がボードの上端から帯の下端まで通した1本の列として出て、
@@ -183,7 +183,7 @@
   .tlmain { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
   .tlside { flex: 0 0 280px; margin-left: 8px; min-height: 0; display: flex; flex-direction: column; }
   .tlside > * + * { margin-top: 8px; }
-  .tlpanel { background: #fff; border: 1.5px solid #d7e2dc; border-radius: 12px; padding: 10px 12px; overflow-y: auto; }
+  .tlpanel { background: #fff; border: 1.5px solid #d3e4e2; border-radius: 12px; padding: 10px 12px; overflow-y: auto; }
   .tlpanel h3 { font-size: 15.5px; font-weight: 900; margin-bottom: 6px; }
   /* 右列の四角の開閉は tlPanelOpen。閉じている時の入口は、日の移動バーの右端の
      「状態と予定」ボタン1つ（.tlbarbtn、両方とも閉じている時だけバーに出し、押すと両方とも開く）。
@@ -196,20 +196,20 @@
   .calbar .tlbarbtn { font-size: 14.5px; padding: 4px 10px; white-space: nowrap; }
   .tlonly {
     width: 100%; min-height: 48px; padding: 8px 6px; background: #fff; cursor: pointer;
-    border: 1.5px solid #d7e2dc; border-radius: 12px;
+    border: 1.5px solid #d3e4e2; border-radius: 12px;
     font-family: inherit; font-size: 15.5px; font-weight: 900; color: #1c2b26;
     white-space: nowrap; overflow: hidden;
   }
   .tlphead { display: flex; align-items: center; cursor: pointer; }
   .tlphead h3 { flex: 1 1 auto; margin-bottom: 0; }
-  .tlpbtn { flex: 0 0 auto; margin-left: 8px; font-size: 13px; font-weight: 900; color: #2e7d4f; border: 1.5px solid #2e7d4f; border-radius: 999px; padding: 2px 12px; line-height: 1.5; }
+  .tlpbtn { flex: 0 0 auto; margin-left: 8px; font-size: 13px; font-weight: 900; color: #12808a; border: 1.5px solid #12808a; border-radius: 999px; padding: 2px 12px; line-height: 1.5; }
   .tlpanel .tlbody { display: none; margin-top: 6px; }
   .tlpanel.open .tlbody { display: block; }
   .tlperson { padding: 7px 0; }
   .tlperson + .tlperson { border-top: 1px solid #e7eee9; }
   .tlperson .tpn { font-size: 14.5px; font-weight: 900; }
-  .tlperson .tpd { font-size: 13.5px; font-weight: 700; color: #44564d; line-height: 1.45; margin-top: 1px; }
-  .tlscroll { flex: 1 1 auto; min-height: 0; overflow: auto; background: #fff; border: 1.5px solid #d7e2dc; border-radius: 12px; }
+  .tlperson .tpd { font-size: 13.5px; font-weight: 700; color: #3d5a60; line-height: 1.45; margin-top: 1px; }
+  .tlscroll { flex: 1 1 auto; min-height: 0; overflow: auto; background: #fff; border: 1.5px solid #d3e4e2; border-radius: 12px; }
   @media (max-width: 900px) {
     .tlbody { flex-direction: column; overflow-y: auto; }
     .tlcenter { flex: 0 0 auto; }
@@ -219,30 +219,30 @@
     .calbar .tlbarbtn { font-size: 12.5px; padding: 4px 7px; }
   }
   .tlboard { position: relative; }
-  .tlhead { display: flex; position: sticky; top: 0; z-index: 7; background: #f4f8f5; border-bottom: 2px solid #d7e2dc; height: 32px; }
-  .tlcorner { flex: 0 0 104px; position: sticky; left: 0; z-index: 8; background: #f4f8f5; font-size: 13px; font-weight: 800; color: #5c6f66; display: flex; align-items: center; padding: 0 8px; border-right: 1.5px solid #d7e2dc; }
+  .tlhead { display: flex; position: sticky; top: 0; z-index: 7; background: #f0f7f6; border-bottom: 2px solid #d3e4e2; height: 32px; }
+  .tlcorner { flex: 0 0 104px; position: sticky; left: 0; z-index: 8; background: #f0f7f6; font-size: 13px; font-weight: 800; color: #5f7477; display: flex; align-items: center; padding: 0 8px; border-right: 1.5px solid #d3e4e2; }
   .tlhtrack { flex: 0 0 auto; position: relative; }
-  .tlhtrack span { position: absolute; top: 0; line-height: 32px; font-size: 13px; font-weight: 800; color: #5c6f66; white-space: nowrap; padding-left: 4px; }
-  .tlrow { display: flex; border-bottom: 1px solid #d7e2dc; }
-  .tllabel { flex: 0 0 104px; position: sticky; left: 0; z-index: 6; background: #fbfdfb; font-size: 14.5px; font-weight: 900; padding: 8px; border-right: 1.5px solid #d7e2dc; }
+  .tlhtrack span { position: absolute; top: 0; line-height: 32px; font-size: 13px; font-weight: 800; color: #5f7477; white-space: nowrap; padding-left: 4px; }
+  .tlrow { display: flex; border-bottom: 1px solid #d3e4e2; }
+  .tllabel { flex: 0 0 104px; position: sticky; left: 0; z-index: 6; background: #fbfdfb; font-size: 14.5px; font-weight: 900; padding: 8px; border-right: 1.5px solid #d3e4e2; }
   .tltrack { flex: 0 0 auto; position: relative; }
   .tlgrid { position: absolute; bottom: 0; z-index: 1; pointer-events: none; }
   .tlgrid i { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px solid #e7eee9; }
   .tlgrid i.hr { border-left-color: #c3d2c9; }
   .tlnow { position: absolute; top: 0; bottom: 0; width: 2px; background: #d43a3a; z-index: 3; pointer-events: none; }
-  .tlblk { position: absolute; z-index: 2; border: 1px solid #b9ccc2; border-radius: 8px; padding: 3px 6px; overflow: hidden; cursor: pointer; }
-  .tlblk .tt { font-size: 11px; font-weight: 800; color: #44564d; line-height: 1.3; }
+  .tlblk { position: absolute; z-index: 2; border: 1px solid #a8cfcb; border-radius: 8px; padding: 3px 6px; overflow: hidden; cursor: pointer; }
+  .tlblk .tt { font-size: 11px; font-weight: 800; color: #3d5a60; line-height: 1.3; }
   .tlblk .tn { font-size: 13.5px; font-weight: 900; line-height: 1.3; }
-  .tlblk .ts { font-size: 11px; font-weight: 700; color: #44564d; line-height: 1.3; }
+  .tlblk .ts { font-size: 11px; font-weight: 700; color: #3d5a60; line-height: 1.3; }
   .tlblk.unrequested { background: #ffe3b3; } .tlblk.waiting { background: #fff3a6; }
-  .tlblk.fixed { background: #cdeeda; } .tlblk.doing { background: #c3dcff; }
+  .tlblk.fixed { background: #cdeee9; } .tlblk.doing { background: #c3dcff; }
   .tlblk.done { background: #e8e8e8; color: #666; }
-  .tlplan { position: absolute; z-index: 2; background: #dfe5e1; color: #5c6f66; border: 1px solid #c9d2cc; border-radius: 8px; font-size: 12.5px; font-weight: 800; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-  .tlchip { position: absolute; z-index: 2; left: 4px; border: 1px solid #b9ccc2; border-radius: 7px; padding: 2px 5px; overflow: hidden; cursor: pointer; }
+  .tlplan { position: absolute; z-index: 2; background: #dfe5e1; color: #5f7477; border: 1px solid #c9d2cc; border-radius: 8px; font-size: 12.5px; font-weight: 800; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .tlchip { position: absolute; z-index: 2; left: 4px; border: 1px solid #a8cfcb; border-radius: 7px; padding: 2px 5px; overflow: hidden; cursor: pointer; }
   .tlchip .tn { font-size: 12px; font-weight: 900; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tlchip .ts { font-size: 10px; font-weight: 700; color: #44564d; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tlchip .ts { font-size: 10px; font-weight: 700; color: #3d5a60; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tlchip.unrequested { background: #ffe3b3; } .tlchip.waiting { background: #fff3a6; }
-  .tlchip.fixed { background: #cdeeda; } .tlchip.doing { background: #c3dcff; }
+  .tlchip.fixed { background: #cdeee9; } .tlchip.doing { background: #c3dcff; }
   .tlchip.done { background: #e8e8e8; color: #666; }
   /* 当日表示の下「今週の予約状況」。帯は中央の列（ボードの下）に置き、左端はボードの
      左端に合わせる。閉じている時はボードと同じ全幅で、カードは帯の幅いっぱいに均等に
@@ -252,13 +252,13 @@
   .tlweek h2.sec { margin: 0 0 2px; font-size: 16.5px; }
   .wkrow { display: flex; }
   .wkrow > * + * { margin-left: 8px; }
-  .wkcard { flex: 1 1 0; min-width: 0; background: #fff; border: 2px solid #d7e2dc; border-radius: 12px; padding: 3px 6px; text-align: center; cursor: pointer; }
+  .wkcard { flex: 1 1 0; min-width: 0; background: #fff; border: 2px solid #d3e4e2; border-radius: 12px; padding: 3px 6px; text-align: center; cursor: pointer; }
   .wkcard .wd { font-size: 15px; font-weight: 900; white-space: nowrap; line-height: 1.25; }
-  .wkcard .wt { font-size: 11px; font-weight: 900; color: #2e7d4f; }
-  .wkcard .wc { font-size: 12px; font-weight: 700; color: #5c6f66; margin-top: 0; line-height: 1.25; }
+  .wkcard .wt { font-size: 11px; font-weight: 900; color: #12808a; }
+  .wkcard .wc { font-size: 12px; font-weight: 700; color: #5f7477; margin-top: 0; line-height: 1.25; }
   .wkcard .wc .wu { color: #c26a00; font-weight: 800; }
-  .wkcard.today { border-color: #2e7d4f; }
-  .wkcard.sel { background: #eef7f1; border-color: #2e7d4f; border-width: 2.5px; }
+  .wkcard.today { border-color: #12808a; }
+  .wkcard.sel { background: #e8f5f4; border-color: #12808a; border-width: 2.5px; }
   /* 日付は「日付」と「曜日（.wdw）」に分けて出す。帯が狭くて1行に入らない時は、
      曜日だけを下の段に落として、日付がはみ出したり途中で割れたりしないようにする。
      落とすのは、右列が開いていて幅が足りない画面と、もともと狭い画面だけ。
@@ -275,42 +275,42 @@
   #sheet {
     position: fixed; top: 0; right: 0; bottom: 0; width: 50%; min-width: 430px; max-width: 680px;
     background: #f7faf8; z-index: 41; display: none; flex-direction: column;
-    border-left: 3px solid #b9ccc2; box-shadow: -6px 0 18px rgba(0,0,0,.18);
+    border-left: 3px solid #a8cfcb; box-shadow: -6px 0 18px rgba(0,0,0,.18);
   }
   #sheet.on { display: flex; }
   @media (max-width: 760px) { #sheet { width: 100%; min-width: 0; } }
-  #sheet .sh-head { flex: 0 0 auto; display: flex; align-items: center; padding: 12px 14px; background: #fff; border-bottom: 2px solid #d7e2dc; }
+  #sheet .sh-head { flex: 0 0 auto; display: flex; align-items: center; padding: 12px 14px; background: #fff; border-bottom: 2px solid #d3e4e2; }
   #sheet .sh-head > * + * { margin-left: 10px; }
   #sheet .sh-head .ttl { font-size: 20px; font-weight: 900; flex: 1; }
   #sheet .sh-body { flex: 1 1 auto; overflow-y: auto; padding: 14px; }
-  .kv { display: flex; padding: 7px 0; border-bottom: 1px solid #e3ebe6; }
+  .kv { display: flex; padding: 7px 0; border-bottom: 1px solid #dfecea; }
   .kv > * + * { margin-left: 10px; }
-  .kv .k { flex: 0 0 108px; font-size: 14.5px; font-weight: 800; color: #5c6f66; padding-top: 2px; }
+  .kv .k { flex: 0 0 108px; font-size: 14.5px; font-weight: 800; color: #5f7477; padding-top: 2px; }
   .kv .v { flex: 1; font-size: 17px; font-weight: 700; line-height: 1.5; }
   .caution {
     background: #fff1f1; border: 2px solid #d98a8a; border-radius: 12px;
     padding: 10px 12px; margin-bottom: 12px; font-size: 16.5px; font-weight: 700; line-height: 1.55;
   }
   .caution .ct { font-size: 13px; font-weight: 900; color: #a33b3b; display: block; margin-bottom: 2px; }
-  label.fl { display: block; font-size: 14.5px; font-weight: 800; color: #5c6f66; margin: 12px 0 5px; }
+  label.fl { display: block; font-size: 14.5px; font-weight: 800; color: #5f7477; margin: 12px 0 5px; }
   input[type="text"], input[type="tel"], input[type="number"], input[type="date"], input[type="time"], select, textarea {
     width: 100%; max-width: 100%; min-height: 52px; padding: 8px 12px; font-size: 18px; font-weight: 700;
-    border: 2px solid #b9ccc2; border-radius: 10px; background: #fff; color: #1c2b26;
+    border: 2px solid #a8cfcb; border-radius: 10px; background: #fff; color: #1c2b26;
   }
   textarea { min-height: 84px; line-height: 1.5; }
   .optrow { display: flex; flex-wrap: wrap; margin-bottom: -8px; }
   .optrow > * { margin: 0 8px 8px 0; }
   .opt {
-    min-height: 50px; padding: 8px 14px; border-radius: 999px; border: 2px solid #b9ccc2;
+    min-height: 50px; padding: 8px 14px; border-radius: 999px; border: 2px solid #a8cfcb;
     background: #fff; font-size: 16.5px; font-weight: 800; cursor: pointer;
   }
-  .opt.on { background: #2e7d4f; border-color: #2e7d4f; color: #fff; }
+  .opt.on { background: #12808a; border-color: #12808a; color: #fff; }
   .pick {
-    display: block; width: 100%; text-align: left; background: #fff; border: 2px solid #b9ccc2;
+    display: block; width: 100%; text-align: left; background: #fff; border: 2px solid #a8cfcb;
     border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; cursor: pointer;
   }
   .pick .n { font-size: 21px; font-weight: 800; }
-  .pick .s { font-size: 14.5px; color: #5c6f66; margin-top: 2px; line-height: 1.45; }
+  .pick .s { font-size: 14.5px; color: #5f7477; margin-top: 2px; line-height: 1.45; }
   .pick .cdrow { display: block; margin-top: 9px; }
   .pick .cd {
     display: inline-block; background: #eef5f0; border: 1.5px solid #9db8a8; color: #1c2b26;
@@ -319,13 +319,13 @@
   .pick .cd.miss { background: #fdf0f0; border-color: #d98a8a; color: #a33b3b; }
   .pick .missline { display: block; font-size: 16px; font-weight: 800; color: #a33b3b; margin-top: 9px; }
   .pick .tight { display: block; font-size: 16px; font-weight: 800; color: #a35b00; margin-top: 7px; }
-  .pick .veh { display: block; font-size: 16px; font-weight: 700; color: #33503f; margin-top: 7px; }
+  .pick .veh { display: block; font-size: 16px; font-weight: 700; color: #14424a; margin-top: 7px; }
   .pick .busy { display: block; font-size: 16px; font-weight: 800; color: #a33b3b; margin-top: 7px; }
   .pick:disabled { opacity: .55; }
   .steps { display: flex; margin-bottom: 12px; }
   .steps > * + * { margin-left: 6px; }
-  .steps span { flex: 1; text-align: center; font-size: 13.5px; font-weight: 800; padding: 7px 2px; border-radius: 8px; background: #e6eee9; color: #5c6f66; }
-  .steps span.on { background: #2e7d4f; color: #fff; }
+  .steps span { flex: 1; text-align: center; font-size: 13.5px; font-weight: 800; padding: 7px 2px; border-radius: 8px; background: #e6eee9; color: #5f7477; }
+  .steps span.on { background: #12808a; color: #fff; }
   /* 予約登録は画面いっぱいに開き、スクロールなしで収まる組み方にする */
   #sheet.wide { width: 100%; min-width: 0; max-width: none; }
   #sheetBody.reg { padding: 8px 16px 8px; }
@@ -346,68 +346,68 @@
     .regcols { flex-direction: column; }
     .regcols > * + * { margin-left: 0; }
   }
-  .hist { font-size: 14px; color: #5c6f66; line-height: 1.6; }
-  .hist div { padding: 3px 0; border-bottom: 1px dotted #d7e2dc; }
+  .hist { font-size: 14px; color: #5f7477; line-height: 1.6; }
+  .hist div { padding: 3px 0; border-bottom: 1px dotted #d3e4e2; }
   /* 患者さん */
   .prow {
     display: flex; align-items: center; width: 100%; text-align: left;
-    background: #fff; border: 2px solid #d7e2dc; border-radius: 12px;
+    background: #fff; border: 2px solid #d3e4e2; border-radius: 12px;
     padding: 13px 14px; margin-bottom: 8px; cursor: pointer;
   }
   .prow > * + * { margin-left: 10px; }
   .prow .n { font-size: 20px; font-weight: 800; white-space: nowrap; }
   .prow .f { font-size: 13.5px; color: #7a8a82; }
-  .acc { background: #fff; border: 2px solid #d7e2dc; border-radius: 12px; margin-bottom: 9px; overflow: hidden; }
-  .acc .ah { width: 100%; text-align: left; background: #f4f8f5; border: none; padding: 13px 14px; font-size: 17.5px; font-weight: 900; cursor: pointer; display: flex; justify-content: space-between; }
+  .acc { background: #fff; border: 2px solid #d3e4e2; border-radius: 12px; margin-bottom: 9px; overflow: hidden; }
+  .acc .ah { width: 100%; text-align: left; background: #f0f7f6; border: none; padding: 13px 14px; font-size: 17.5px; font-weight: 900; cursor: pointer; display: flex; justify-content: space-between; }
   .acc .ab { display: none; padding: 12px 14px; }
   .acc.open .ab { display: block; }
-  .mgroup { font-size: 15px; font-weight: 900; color: #33503f; margin: 12px 0 6px; }
-  .hrow { display: flex; font-size: 15px; padding: 6px 0; border-bottom: 1px solid #eef3f0; }
+  .mgroup { font-size: 15px; font-weight: 900; color: #14424a; margin: 12px 0 6px; }
+  .hrow { display: flex; font-size: 15px; padding: 6px 0; border-bottom: 1px solid #e6f0ef; }
   .hrow > * + * { margin-left: 8px; }
   .hrow .grow { font-weight: 700; }
   /* 請求と支払 */
-  table.money { width: 100%; border-collapse: collapse; background: #fff; border: 2px solid #d7e2dc; border-radius: 12px; overflow: hidden; }
-  table.money th, table.money td { padding: 10px 12px; font-size: 16.5px; text-align: left; border-bottom: 1px solid #e3ebe6; }
-  table.money th { background: #f4f8f5; font-size: 14px; color: #5c6f66; }
+  table.money { width: 100%; border-collapse: collapse; background: #fff; border: 2px solid #d3e4e2; border-radius: 12px; overflow: hidden; }
+  table.money th, table.money td { padding: 10px 12px; font-size: 16.5px; text-align: left; border-bottom: 1px solid #dfecea; }
+  table.money th { background: #f0f7f6; font-size: 14px; color: #5f7477; }
   table.money td.num, table.money th.num { text-align: right; font-weight: 800; }
   .issued {
     background: #123f2a; color: #fff; border-radius: 14px; padding: 18px; text-align: center; margin-bottom: 12px;
   }
   .issued .lab { font-size: 14px; font-weight: 800; opacity: .85; }
   .issued .big { font-size: 34px; font-weight: 900; letter-spacing: 1px; margin: 2px 0 10px; }
-  .foot { margin-top: 22px; margin-bottom: -8px; padding-top: 12px; border-top: 1px solid #d7e2dc; display: flex; flex-wrap: wrap; }
+  .foot { margin-top: 22px; margin-bottom: -8px; padding-top: 12px; border-top: 1px solid #d3e4e2; display: flex; flex-wrap: wrap; }
   .foot > * { margin: 0 8px 8px 0; }
   .foot button { min-height: 44px; font-size: 14px; padding: 4px 12px; }
   .note { font-size: 14px; color: #7a8a82; line-height: 1.6; }
   /* 予約の内容シートは、文字を濃く・大きくして読みやすくする */
-  #sheetBody.detail .note { font-size: 15.5px; color: #44564d; }
-  #sheetBody.detail .kv .k { font-size: 15.5px; color: #44564d; }
-  #sheetBody.detail .hist { font-size: 15px; color: #44564d; }
-  #sheetBody.detail .empty { color: #5c6f66; }
+  #sheetBody.detail .note { font-size: 15.5px; color: #3d5a60; }
+  #sheetBody.detail .kv .k { font-size: 15.5px; color: #3d5a60; }
+  #sheetBody.detail .hist { font-size: 15px; color: #3d5a60; }
+  #sheetBody.detail .empty { color: #5f7477; }
   /* 請求と支払：最初に出す大きい数字と、請求の知らせ */
   .bigdue {
     display: block; width: 100%; text-align: left; border-radius: 14px;
     padding: 15px 18px; margin-bottom: 12px; cursor: pointer;
-    border: 2px solid #d7e2dc; background: #fff; color: #1c2b26;
+    border: 2px solid #d3e4e2; background: #fff; color: #1c2b26;
   }
   .bigdue .t { font-size: 18px; font-weight: 900; }
   .bigdue .n { font-size: 33px; font-weight: 900; margin-top: 2px; }
   .bigdue.alert { background: #fff6de; border-color: #e0a83c; }
   .bigdue.alert .n { color: #a35b00; }
   .bigdue .hint { font-size: 14px; font-weight: 700; color: #7a5410; margin-top: 2px; }
-  .bigdue.quiet { background: #f4f8f5; cursor: pointer; }
-  .bigdue.quiet .t { color: #33503f; }
-  .bigdue.quiet .n { font-size: 19px; color: #5c6f66; }
+  .bigdue.quiet { background: #f0f7f6; cursor: pointer; }
+  .bigdue.quiet .t { color: #14424a; }
+  .bigdue.quiet .n { font-size: 19px; color: #5f7477; }
   /* 請求・支払いの内訳：ホームの仕事カードと同じくらいの密度の行にする */
   .bkrow { padding: 9px 12px; cursor: default; }
   .bkrow .row > * + * { margin-left: 8px; }
   .bkrow .btn { min-height: 46px; padding: 6px 14px; }
   .bkrow .bn { font-size: 18px; font-weight: 900; white-space: nowrap; }
-  .bkrow .bp { font-size: 13.5px; font-weight: 700; color: #5c6f66; white-space: nowrap; }
+  .bkrow .bp { font-size: 13.5px; font-weight: 700; color: #5f7477; white-space: nowrap; }
   .bkrow .ba { font-size: 16.5px; font-weight: 900; color: #a35b00; white-space: nowrap; }
-  .bkrow .ba.none { font-size: 15px; font-weight: 700; color: #5c6f66; }
+  .bkrow .ba.none { font-size: 15px; font-weight: 700; color: #5f7477; }
   .bkrow .ba.plain { color: #1c2b26; }
-  .bkrow .ivrow { display: flex; align-items: center; margin-top: 7px; padding-top: 7px; border-top: 1px solid #e3ebe6; }
+  .bkrow .ivrow { display: flex; align-items: center; margin-top: 7px; padding-top: 7px; border-top: 1px solid #dfecea; }
   .bkrow .ivrow > * + * { margin-left: 10px; }
   .tabadge {
     display: inline-block; min-width: 23px; padding: 1px 7px; margin-left: 7px;
@@ -419,7 +419,7 @@
   .duebar .ds { font-size: 15.5px; font-weight: 700; color: #7a5410; margin: 3px 0 10px; }
   select.mini { width: auto; min-height: 48px; padding: 6px 10px; font-size: 17px; }
   /* 車検証・証券の写真（協力業者さんの画面） */
-  .docimg { display: block; max-width: 190px; max-height: 130px; border: 2px solid #b9ccc2; border-radius: 8px; cursor: pointer; }
+  .docimg { display: block; max-width: 190px; max-height: 130px; border: 2px solid #a8cfcb; border-radius: 8px; cursor: pointer; }
   .docimg-s { display: inline-block; max-width: 76px; max-height: 54px; vertical-align: middle; }
   #imgView {
     position: fixed; top: 0; right: 0; bottom: 0; left: 0;
@@ -461,12 +461,12 @@
   }
   .paper .p-total > * + * { margin-left: 30px; }
   .paper .p-total .cnt { font-size: 16px; }
-  .paper .p-note { margin-top: 20px; font-size: 13.5px; color: #44564d; line-height: 1.65; }
-  .paper .p-hint { margin-top: 14px; font-size: 14.5px; font-weight: 700; color: #33503f; }
+  .paper .p-note { margin-top: 20px; font-size: 13.5px; color: #3d5a60; line-height: 1.65; }
+  .paper .p-hint { margin-top: 14px; font-size: 14.5px; font-weight: 700; color: #14424a; }
   .paper tr.pvrow { cursor: pointer; }
   .paper tr.pvrow:hover td { background: #f2f7f3; }
   .paper tr.pvedit td { background: #f2f7f3; }
-  .paper .pvform label { display: block; font-size: 13.5px; font-weight: 700; color: #44564d; margin: 8px 0 3px; }
+  .paper .pvform label { display: block; font-size: 13.5px; font-weight: 700; color: #3d5a60; margin: 8px 0 3px; }
   .paper .pvform input { width: 100%; }
   .paper .pvform .row { margin-top: 12px; }
   .paper .p-stamp {
@@ -1329,7 +1329,7 @@ function openResDetail(id) {
   var insts = r.instructions || [];
   h += '<h2 class="sec">指示</h2>' +
     (insts.length ? insts.map(function (x) {
-      return '<div style="padding:7px 0;border-bottom:1px solid #e3ebe6;"><div style="font-size:17px;font-weight:700;">' + esc(x.text) + '</div>' +
+      return '<div style="padding:7px 0;border-bottom:1px solid #dfecea;"><div style="font-size:17px;font-weight:700;">' + esc(x.text) + '</div>' +
         '<div class="note">' + esc(x.at) + '</div></div>';
     }).join('') : '<div class="empty">指示はまだありません。</div>') +
     '<div class="row" style="margin-top:10px;"><input type="text" id="instText" placeholder="例：帰りは診察が終わり次第です" style="flex:1;">' +
@@ -1478,9 +1478,9 @@ function renderResAction(r) {
     h += '<button class="btn warn" id="reqStop">依頼をやめる</button>';
   } else if (r.stage === 'fixed') {
     var c2 = CT.contractor(r.contractorId);
-    h += '<div class="note" style="font-size:16px;color:#33503f;font-weight:700;">行く人：' + esc(c2 ? c2.name : '') + ((c2 && !c2.self) ? 'さん' : '') + ' で決まっています。</div>';
+    h += '<div class="note" style="font-size:16px;color:#14424a;font-weight:700;">行く人：' + esc(c2 ? c2.name : '') + ((c2 && !c2.self) ? 'さん' : '') + ' で決まっています。</div>';
   } else if (r.stage === 'done') {
-    h += '<div class="note" style="font-size:16px;color:#33503f;font-weight:700;">この仕事は終わっています。</div>';
+    h += '<div class="note" style="font-size:16px;color:#14424a;font-weight:700;">この仕事は終わっています。</div>';
   } else if (r.stage === 'cancelled') {
     h += '<div class="note" style="font-size:16px;">この予約は取り消し済みです。</div>';
   }
@@ -1807,7 +1807,7 @@ function renderKarte() {
         return '<div class="hrow"><span>' + CT.fmtDateShort(r.date) + ' ' + esc(CT.fmtTime(r)) + '</span>' +
           '<span class="grow">' + esc(r.jobType) + '　' + esc(r.fromPlace) + ' → ' + esc(r.toPlace) + '</span>' +
           '<span>' + CT.fmtMoney(r.amount) + '</span></div>' +
-          (r.breakdown ? '<div style="font-size:13.5px;color:#5c6f66;padding:0 0 6px 4px;">内訳：' + esc(r.breakdown) + '</div>' : '');
+          (r.breakdown ? '<div style="font-size:13.5px;color:#5f7477;padding:0 0 6px 4px;">内訳：' + esc(r.breakdown) + '</div>' : '');
       }).join('');
   }).join('') : '<div class="empty">終わった仕事はまだありません。</div>';
   h += acc('搬送の履歴', histHtml);
@@ -1972,7 +1972,7 @@ function renderContractors() {
     }
     return '<div class="card" style="cursor:default;">' +
       '<div class="top"><span class="name">' + esc(ct.name) + 'さん</span>' +
-      (ct.kana && ct.kana !== ct.name ? '<span style="font-size:14px;color:#5c6f66;font-weight:700;">' + esc(ct.kana) + '</span>' : '') +
+      (ct.kana && ct.kana !== ct.name ? '<span style="font-size:14px;color:#5f7477;font-weight:700;">' + esc(ct.kana) + '</span>' : '') +
       (ct.registered ? '<span class="regok">登録済</span>' : '') +
       '</div>' +
       (ct.person && ct.person !== ct.kana && ct.person !== ct.name ? '<div class="kv"><div class="k">使う人</div><div class="v">' + esc(ct.person) + 'さん</div></div>' : '') +
@@ -2137,8 +2137,8 @@ function renderSettings() {
     '<div class="foot" style="margin-top:12px;">' +
     '<button class="btn" id="seedRich">例の多いデータに切り替える</button>' +
     '<button class="btn" id="seedLight">最初の状態に戻す</button></div>' +
-    '<div style="margin-top:14px;padding-top:14px;border-top:1px solid #d7e2dc;">' +
-    '<a href="../interview/" style="color:#33503f;font-weight:800;font-size:16.5px;text-decoration:underline;">ご意見をお聞かせください</a>' +
+    '<div style="margin-top:14px;padding-top:14px;border-top:1px solid #d3e4e2;">' +
+    '<a href="../interview/" style="color:#14424a;font-weight:800;font-size:16.5px;text-decoration:underline;">ご意見をお聞かせください</a>' +
     '<div class="note" style="margin-top:3px;">使い方や、足りない所を教えてください</div></div></div>';
   h += '</div>';
   $('view-settings').innerHTML = h;
@@ -2481,7 +2481,7 @@ function renderMoney() {
     '<button class="btn" id="mmNext">次の月 →</button></div>';
   h += dueBoxHtml('bill', '請求前', unbAll);
   h += dueBoxHtml('pay', '支払い前', unpAll);
-  h += '<div style="font-size:16.5px;font-weight:800;color:#33503f;margin:2px 0 6px;">当月売上　全' + monthJobs.length + '件　' + CT.fmtMoney(sumOf(monthJobs)) + '</div>';
+  h += '<div style="font-size:16.5px;font-weight:800;color:#14424a;margin:2px 0 6px;">当月売上　全' + monthJobs.length + '件　' + CT.fmtMoney(sumOf(monthJobs)) + '</div>';
 
   /* 請求の内訳 */
   if (moneyOpenBill) {
