@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>ライマネ PC画面モック（タブレット画面の広幅版）</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", sans-serif;
+    font-size: 16px; color: #1c2b26; background: #e6f0ef;
+    width: 1600px; height: 1000px; overflow: hidden;
+  }
+  #app { display: flex; flex-direction: column; height: 1000px; }
+
+  /* ===== 上の帯（タブレットと同じ） ===== */
+  header {
+    flex: 0 0 auto; display: flex; align-items: center;
+    padding: 10px 18px; background: #ffffff; border-bottom: 2px solid #d3e4e2;
+  }
+  header > * + * { margin-left: 16px; }
+  header .date { font-size: 27px; font-weight: 900; }
+  header .clock { font-size: 20px; font-weight: 800; color: #12808a; }
+  header .who { font-size: 14px; color: #5f7477; font-weight: 700; }
+  header .spacer { flex: 1; }
+  header .screenname { font-size: 17px; font-weight: 900; color: #14424a; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 52px; padding: 8px 18px; border-radius: 12px; border: 2px solid #a8cfcb;
+    background: #ffffff; font-size: 17px; font-weight: 800; color: #14424a;
+  }
+  .btn.main { background: #12808a; border-color: #12808a; color: #fff; min-height: 58px; font-size: 19px; padding: 8px 26px; }
+
+  /* ===== 本体：左メニュー＋ボード＋右列を同時表示 ===== */
+  #body { flex: 1 1 auto; display: flex; min-height: 0; }
+
+  /* 左メニュー：PCでは開いたまま */
+  nav.side {
+    flex: 0 0 204px; display: flex; flex-direction: column;
+    padding: 14px 10px; background: #f0f7f6; border-right: 2px solid #d3e4e2;
+  }
+  nav.side > * + * { margin-top: 10px; }
+  nav.side button {
+    min-height: 62px; border: 2px solid #a8cfcb; background: #ffffff;
+    border-radius: 12px; font-size: 17px; font-weight: 800; color: #14424a; text-align: left; padding: 0 16px;
+  }
+  nav.side button.on { background: #12808a; border-color: #12808a; color: #ffffff; }
+  nav.side .sidefoot { margin-top: auto; background: #fff; border: 2px solid #d3e4e2; border-radius: 12px; padding: 10px 12px; }
+  nav.side .sidefoot .t { font-size: 13px; font-weight: 800; color: #5f7477; }
+  nav.side .sidefoot .rowline { display: flex; align-items: center; margin-top: 6px; font-size: 15px; font-weight: 800; }
+  .ok { color: #12808a; font-weight: 900; margin-right: 6px; }
+
+  /* 中央：ボード＋週の帯 */
+  #center { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; padding: 12px 14px 12px; }
+  .daynav { display: flex; align-items: center; margin-bottom: 10px; }
+  .daynav > * + * { margin-left: 10px; }
+  .daynav .d { font-size: 21px; font-weight: 900; }
+  .daynav .spacer { flex: 1; }
+  .sumchip { background: #fff; border: 2px solid #d3e4e2; border-radius: 999px; padding: 6px 14px; font-size: 14px; font-weight: 800; color: #3d5a60; }
+  .sumchip b { color: #c26a00; font-size: 16px; }
+
+  /* 配車ボード：PCでは 6:30〜19:00 の1日分が全部見える */
+  .board { background: #fff; border: 2px solid #d3e4e2; border-radius: 14px; overflow: hidden; }
+  .boardhead, .brow { display: flex; }
+  .corner { flex: 0 0 148px; border-right: 2px solid #d3e4e2; background: #f0f7f6; }
+  .hours { flex: 1; position: relative; height: 34px; }
+  .hours span { position: absolute; top: 7px; font-size: 13px; font-weight: 800; color: #5f7477; transform: translateX(2px); }
+  .brow { border-top: 1px solid #dfecea; }
+  .brow .who {
+    flex: 0 0 148px; border-right: 2px solid #d3e4e2; background: #f9fbfa;
+    display: flex; flex-direction: column; justify-content: center; padding: 6px 10px;
+  }
+  .brow .who .n { font-size: 16px; font-weight: 900; white-space: nowrap; }
+  .brow .who .s { font-size: 12px; font-weight: 700; color: #5f7477; margin-top: 2px; }
+  .lane { flex: 1; position: relative; height: 128px;
+    background-image: repeating-linear-gradient(to right, transparent 0, transparent calc(100%/12.5 - 1px), #e6f0ef calc(100%/12.5 - 1px), #e6f0ef calc(100%/12.5));
+  }
+  .job {
+    position: absolute; top: 14px; height: 100px; border-radius: 10px; padding: 10px 12px;
+    border: 2px solid; overflow: hidden; min-width: 142px;
+  }
+  .job .t { font-size: 17px; font-weight: 900; white-space: nowrap; }
+  .job .nm { font-size: 15px; font-weight: 800; white-space: nowrap; margin-top: 3px; }
+  .job .pl { font-size: 13px; font-weight: 700; white-space: nowrap; opacity: .85; margin-top: 3px; }
+  .job.fixed { background: #e5f4ea; border-color: #12808a; color: #14532d; }
+  .job.self { background: #e8f1fb; border-color: #3a6db5; color: #123f7b; }
+  .job.unreq { background: #fff3d6; border-color: #e0a83c; color: #7a4d00; }
+  .job.wait { background: #fffbe8; border-color: #d8c400; color: #6d5c00; }
+  .job.done { background: #eceeed; border-color: #c9cec9; color: #5f6f66; }
+  .nowline { position: absolute; top: 0; bottom: 0; width: 3px; background: #d43a2f; z-index: 3; }
+  .nowtag { position: absolute; top: 2px; z-index: 4; background: #d43a2f; color: #fff; font-size: 11px; font-weight: 900; border-radius: 6px; padding: 2px 6px; transform: translateX(-50%); white-space: nowrap; }
+
+  /* 週の帯 */
+  .week { display: flex; margin-top: 12px; }
+  .week > * + * { margin-left: 10px; }
+  .day {
+    flex: 1; background: #fff; border: 2px solid #d3e4e2; border-radius: 12px; padding: 16px 6px; text-align: center;
+  }
+  .day .dn { font-size: 30px; font-weight: 900; line-height: 1.1; }
+  .day .wd { font-size: 13px; font-weight: 800; color: #5f7477; }
+  .day .ct { font-size: 13px; font-weight: 800; color: #12808a; margin-top: 3px; }
+  .day.today { border-color: #12808a; background: #e8f5f4; }
+  .day.sun .dn, .day.sun .wd { color: #b03a30; }
+
+  /* 右列：状態と予定（PCでは常時表示） */
+  #right {
+    flex: 0 0 302px; border-left: 2px solid #d3e4e2; background: #f9fbfa;
+    padding: 12px 12px; display: flex; flex-direction: column; overflow: hidden;
+  }
+  #right > * + * { margin-top: 12px; }
+  .panel { background: #fff; border: 2px solid #d3e4e2; border-radius: 14px; padding: 12px 14px; }
+  .panel h3 { font-size: 16px; font-weight: 900; margin-bottom: 8px; color: #14424a; }
+  .panel .line { display: flex; align-items: baseline; padding: 5px 0; border-top: 1px solid #e6f0ef; }
+  .panel .line:first-of-type { border-top: none; }
+  .panel .line .tm { font-size: 17px; font-weight: 900; margin-right: 10px; white-space: nowrap; }
+  .panel .line .tx { font-size: 15px; font-weight: 700; line-height: 1.4; }
+  .panel .line .tx small { display: block; font-size: 13px; color: #5f7477; font-weight: 700; }
+  .tag { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; margin-left: 8px; }
+  .tag.wait { background: #fff3a6; color: #6d5c00; }
+  .tag.unreq { background: #ffe3b3; color: #7a4d00; }
+  .notice { font-size: 14px; font-weight: 700; line-height: 1.5; padding: 5px 0; border-top: 1px solid #e6f0ef; }
+  .notice:first-of-type { border-top: none; }
+  .notice b { color: #c26a00; }
+  .moneyrow { display: flex; justify-content: space-between; align-items: baseline; padding: 5px 0; border-top: 1px solid #e6f0ef; font-size: 15px; font-weight: 700; }
+  .moneyrow:first-of-type { border-top: none; }
+  .moneyrow b { font-size: 19px; font-weight: 900; color: #12808a; }
+  .moneyrow b.warn { color: #c26a00; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header>
+    <div class="date">12月3日（木）</div>
+    <div class="clock">10:20</div>
+    <div class="who">介護タクシー くう</div>
+    <div class="spacer"></div>
+    <div class="screenname">ホーム</div>
+    <button class="btn main">＋ 予約を受ける</button>
+  </header>
+
+  <div id="body">
+
+    <nav class="side">
+      <button class="on">ホーム</button>
+      <button>カレンダー</button>
+      <button>請求と支払</button>
+      <button>メニュー</button>
+      <div class="sidefoot">
+        <div class="t">朝の確認</div>
+        <div class="rowline"><span class="ok">✓</span>点呼</div>
+        <div class="rowline"><span class="ok">✓</span>車両の点検</div>
+      </div>
+    </nav>
+
+    <div id="center">
+      <div class="daynav">
+        <button class="btn">← 前の日</button>
+        <div class="d">今日 12月3日（木）</div>
+        <button class="btn">次の日 →</button>
+        <div class="spacer"></div>
+        <div class="sumchip">まだ依頼していない <b>1件</b></div>
+        <div class="sumchip">返事待ち <b>1件</b></div>
+        <div class="sumchip">今日の予約 7件</div>
+      </div>
+
+      <div class="board">
+        <div class="boardhead">
+          <div class="corner"></div>
+          <div class="hours" id="hours"></div>
+        </div>
+        <div id="rows"></div>
+      </div>
+
+      <div class="week" id="week"></div>
+    </div>
+
+    <div id="right">
+      <div class="panel">
+        <h3>状態と予定</h3>
+        <div class="line"><div class="tm">10:30</div><div class="tx">次の予定：佐藤花子さん<small>自宅 → 病院（自社で行く）</small></div></div>
+        <div class="line"><div class="tm">13:30</div><div class="tx">伊藤誠さん<span class="tag wait">返事待ち</span><small>上田さんへ依頼中</small></div></div>
+        <div class="line"><div class="tm">13:00</div><div class="tx">高橋美代さん<span class="tag unreq">まだ依頼していない</span><small>透析の送り</small></div></div>
+        <div class="line"><div class="tm">15:00</div><div class="tx">鈴木一郎さん<small>病院 → 自宅（自社 1号車）</small></div></div>
+      </div>
+
+      <div class="panel">
+        <h3>お知らせ</h3>
+        <div class="notice">車両1台の<b>車検が来月</b>です（1月19日まで）</div>
+        <div class="notice">11月分の<b>請求書が3件</b>、まだ作られていません</div>
+      </div>
+
+      <div class="panel">
+        <h3>明日の予定</h3>
+        <div class="line"><div class="tm">8:30</div><div class="tx">最初の予定：田中健一さん<small>自宅 → 病院</small></div></div>
+        <div class="line"><div class="tm">全日</div><div class="tx">予約 6件<small>まだ依頼していない分は 2件</small></div></div>
+      </div>
+
+      <div class="panel">
+        <h3>今月の請求</h3>
+        <div class="moneyrow"><span>請求書を作った分</span><b>62件</b></div>
+        <div class="moneyrow"><span>まだ作っていない分</span><b class="warn">3件</b></div>
+        <div class="moneyrow"><span>入金がまだの分</span><b class="warn">5件</b></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // 時間軸 6:30〜19:00（750分）。位置は％で置く
+  var START = 6 * 60 + 30, SPAN = 750;
+  function pct(min) { return ((min - START) / SPAN * 100); }
+
+  var hoursEl = document.getElementById('hours');
+  for (var h = 7; h <= 19; h++) {
+    var s = document.createElement('span');
+    s.style.left = pct(h * 60) + '%';
+    s.textContent = h + '時';
+    hoursEl.appendChild(s);
+  }
+
+  // 行：行く人ごと。仕事は [開始分, 幅の分, 種類, 時刻表示, 名前, 行き先]
+  var rows = [
+    { who: 'まだ依頼していない', sub: '先に決める行', jobs: [
+      [13 * 60, 105, 'unreq', '13:00', '高橋美代さん', '自宅 → 透析']
+    ]},
+    { who: '自社 1号車', sub: '自分で行く行', jobs: [
+      [8 * 60, 90, 'done', '8:00', '田中健一さん', '自宅 → 病院'],
+      [10 * 60 + 30, 105, 'self', '10:30', '佐藤花子さん', '自宅 → 病院'],
+      [15 * 60, 90, 'self', '15:00', '鈴木一郎さん', '病院 → 自宅']
+    ]},
+    { who: '自社 2号車', sub: '自分で行く行', jobs: [
+      [9 * 60 + 30, 90, 'self', '9:30', '鈴木一郎さん', '自宅 → 病院']
+    ]},
+    { who: '高木さん', sub: '協力業者さん', jobs: [
+      [9 * 60, 90, 'done', '9:00', '伊藤誠さん', '自宅 → 病院'],
+      [14 * 60, 105, 'fixed', '14:00', '田中健一さん', '病院 → 自宅']
+    ]},
+    { who: '上田さん', sub: '協力業者さん', jobs: [
+      [11 * 60, 90, 'fixed', '11:00', '佐藤花子さん', '病院 → 自宅'],
+      [13 * 60 + 30, 105, 'wait', '13:30', '伊藤誠さん', '自宅 → 病院']
+    ]}
+  ];
+
+  var rowsEl = document.getElementById('rows');
+  rows.forEach(function (r) {
+    var row = document.createElement('div'); row.className = 'brow';
+    var who = document.createElement('div'); who.className = 'who';
+    who.innerHTML = '<div class="n"></div><div class="s"></div>';
+    who.querySelector('.n').textContent = r.who;
+    who.querySelector('.s').textContent = r.sub;
+    var lane = document.createElement('div'); lane.className = 'lane';
+    r.jobs.forEach(function (j) {
+      var el = document.createElement('div');
+      el.className = 'job ' + j[2];
+      el.style.left = pct(j[0]) + '%';
+      el.style.width = (j[1] / SPAN * 100) + '%';
+      el.innerHTML = '<div class="t"></div><div class="nm"></div><div class="pl"></div>';
+      el.querySelector('.t').textContent = j[3];
+      el.querySelector('.nm').textContent = j[4];
+      el.querySelector('.pl').textContent = j[5];
+      lane.appendChild(el);
+    });
+    // 現在の線 10:20
+    var nl = document.createElement('div'); nl.className = 'nowline';
+    nl.style.left = pct(10 * 60 + 20) + '%';
+    lane.appendChild(nl);
+    row.appendChild(who); row.appendChild(lane);
+    rowsEl.appendChild(row);
+  });
+  // 現在の印は先頭行のレーンにだけ付ける
+  var tag = document.createElement('div'); tag.className = 'nowtag';
+  tag.style.left = pct(10 * 60 + 20) + '%'; tag.textContent = '今 10:20';
+  rowsEl.querySelector('.brow .lane').appendChild(tag);
+
+  // 週の帯
+  var week = [
+    ['30', '月', '5件', ''], ['1', '火', '6件', ''], ['2', '水', '4件', ''],
+    ['3', '木', '7件', 'today'], ['4', '金', '6件', ''], ['5', '土', '3件', ''], ['6', '日', '休み', 'sun']
+  ];
+  var weekEl = document.getElementById('week');
+  week.forEach(function (d) {
+    var el = document.createElement('div');
+    el.className = 'day ' + d[3];
+    el.innerHTML = '<div class="dn"></div><div class="wd"></div><div class="ct"></div>';
+    el.querySelector('.dn').textContent = d[0];
+    el.querySelector('.wd').textContent = d[1];
+    el.querySelector('.ct').textContent = d[2];
+    weekEl.appendChild(el);
+  });
+</script>
+</body>
+</html>
