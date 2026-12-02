@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>介護タクシー 協力業者さんの画面（試作v3）</title>
+<title>ライマネ（試作）</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; }
@@ -191,11 +191,7 @@
   <header>
     <div class="hrow">
       <div class="date" id="hDate"></div>
-      <div class="spacer"></div>
-      <div id="hMe"></div>
     </div>
-    <div class="screen">協力業者さんの画面（試作）</div>
-    <div class="from" id="hFrom"></div>
   </header>
   <nav class="tabs" id="tabs">
     <button data-tab="jobs" class="on">仕事<span class="tbadge" id="tabBadge" style="display:none;"></span></button>
@@ -464,17 +460,8 @@ function render() {
   else renderPlans();
 }
 function renderHead() {
-  var pn = (S.settings && S.settings.primeName) ? S.settings.primeName : '';
-  $('hFrom').textContent = (pn || '元請け') + 'さんからの仕事';
   var m = me();
-  $('hMe').innerHTML = m
-    ? '<span class="myname">' + esc(m.name) + '</span> <button class="btn small" id="meChange">人を変える</button>'
-    : '';
-  var b = $('meChange');
-  if (b) b.addEventListener('click', function () {
-    meId = null; demoMeLogin = null; try { localStorage.removeItem(MEKEY); } catch (e) {}
-    detailId = null; entryStep = 'top'; entryErr = ''; render();
-  });
+  /* 入る人はURLで決まっている（連携済みの入口）ので、画面の中で人を切り替える操作は置かない */
   /* 仕事のタブに、返事待ちの件数を出す */
   var bd = $('tabBadge');
   if (bd) {
