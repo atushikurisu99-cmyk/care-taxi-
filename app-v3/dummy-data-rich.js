@@ -83,8 +83,33 @@ window.CT_RICH_SEED = function () {
     }
   ];
 
+  /* 場所の座標（ダミー）。住所の付近の概算で、到着の自動検知の試作用。
+     「自宅」は患者さんごとに違うので、患者さんのidで引く */
+  var PLACE_COORDS = {
+    '広島市民病院': { lat: 34.3929, lng: 132.4602 },
+    '県立広島病院': { lat: 34.3717, lng: 132.4578 },
+    '広島赤十字・原爆病院': { lat: 34.3827, lng: 132.4533 },
+    '広島大学病院': { lat: 34.3697, lng: 132.4622 },
+    '介護施設ひだまり': { lat: 34.3677, lng: 132.4637 },
+    'イオンモール広島府中': { lat: 34.4012, lng: 132.5022 },
+    '広島市立安佐市民病院': { lat: 34.4713, lng: 132.4827 },
+    'デイサービスあじさい': { lat: 34.4105, lng: 132.4750 }
+  };
+  var HOME_COORDS = {
+    'pt-1': { lat: 34.3755, lng: 132.4438 },
+    'pt-2': { lat: 34.3953, lng: 132.4277 },
+    'pt-3': { lat: 34.3677, lng: 132.4637 },
+    'pt-4': { lat: 34.4046, lng: 132.4722 },
+    'pt-5': { lat: 34.4428, lng: 132.4577 }
+  };
+  function coordsFor(patientId, place) {
+    if (place === '自宅') return HOME_COORDS[patientId] || null;
+    return PLACE_COORDS[place] || null;
+  }
+
   /* billDest は宛て先の決め：'self'（本人）／'family'（家族）／請求先のid（実名の宛先）／null */
   function R(id, patientId, off, time, dur, job, from, to, amount, breakdown, payPattern, billDest, contractorId, stage, extra) {
+    var fc = coordsFor(patientId, from), tc = coordsFor(patientId, to);
     var r = {
       id: id, patientId: patientId, date: d(off), time: time, durationMin: dur,
       jobType: job, fromPlace: from, toPlace: to,
@@ -96,6 +121,8 @@ window.CT_RICH_SEED = function () {
       contractorId: contractorId || null, stage: stage, progress: '',
       handoverNote: '', timeNote: '', instructions: [], history: []
     };
+    if (fc) { r.fromLat = fc.lat; r.fromLng = fc.lng; }
+    if (tc) { r.toLat = tc.lat; r.toLng = tc.lng; }
     if (extra) for (var k in extra) r[k] = extra[k];
     return r;
   }

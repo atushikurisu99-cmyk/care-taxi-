@@ -417,6 +417,11 @@
   .duebar { background: #fff6de; border: 2px solid #e0a83c; border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; }
   .duebar .dt { font-size: 18.5px; font-weight: 900; line-height: 1.45; }
   .duebar .ds { font-size: 15.5px; font-weight: 700; color: #7a5410; margin: 3px 0 10px; }
+  /* 仕事の進み具合の知らせ（受任・到着・合流・完了が相手側から届いた時に出す帯） */
+  .flowbar { background: #e8f5f4; border: 2px solid #12808a; border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; }
+  .flowbar .ft { font-size: 17.5px; font-weight: 900; color: #14424a; line-height: 1.45; }
+  .flowbar .frow { font-size: 16px; font-weight: 700; color: #14424a; line-height: 1.55; margin-top: 4px; }
+  .flowbar .frow .ftm { color: #12808a; font-weight: 900; margin-right: 8px; }
   select.mini { width: auto; min-height: 48px; padding: 6px 10px; font-size: 17px; }
   /* 車検証・証券の写真（協力業者さんの画面） */
   .docimg { display: block; max-width: 190px; max-height: 130px; border: 2px solid #a8cfcb; border-radius: 8px; cursor: pointer; }
@@ -543,9 +548,9 @@
 <div id="paperView"></div>
 <div id="imgView"></div>
 <div id="printArea"></div>
-<script src="dummy-data.js?v=20261130ai"></script>
-<script src="dummy-data-rich.js?v=20261130ai"></script>
-<script src="store.js?v=20261130ai"></script>
+<script src="dummy-data.js?v=20261203a"></script>
+<script src="dummy-data-rich.js?v=20261203a"></script>
+<script src="store.js?v=20261203a"></script>
 <script>
 'use strict';
 var S = CT.state;
@@ -649,6 +654,51 @@ function homeGoToday() {
   tlCenterPending = true;
   renderHome();
 }
+/* ---------- 仕事の進み具合の知らせ ----------
+   相手側の操作と到着（受任／迎え先に到着／合流／行き先に到着／完了）が、
+   この端末でまだ見ていない分だけ、ホームの上に帯で出す。
+   見たかどうかの記録はこの端末の中だけに持ち、共有の状態には触れない */
+var FLOW_KINDS = { accept: 1, arrive: 1, meet: 1, arrive2: 1, done: 1 };
+var FLOW_SEEN_KEY = 'caretaxi-v3-prime-seen';
+function flowKindEntries(r) {
+  return (r.history || []).filter(function (x) { return x.kind && FLOW_KINDS[x.kind]; });
+}
+function flowSeenMap() {
+  try { return JSON.parse(localStorage.getItem(FLOW_SEEN_KEY) || '{}'); } catch (e) { return {}; }
+}
+function flowNotices() {
+  var seen = flowSeenMap();
+  var out = [];
+  S.reservations.forEach(function (r) {
+    if (r.stage === 'cancelled') return;
+    var kinds = flowKindEntries(r);
+    var n = seen[r.id] || 0;
+    for (var i = n; i < kinds.length; i++) out.push({ r: r, e: kinds[i] });
+  });
+  return out;
+}
+function flowMarkSeen() {
+  var seen = flowSeenMap();
+  S.reservations.forEach(function (r) {
+    var kinds = flowKindEntries(r);
+    if (kinds.length) seen[r.id] = kinds.length;
+  });
+  try { localStorage.setItem(FLOW_SEEN_KEY, JSON.stringify(seen)); } catch (e) {}
+}
+function flowBandHtml() {
+  var items = flowNotices();
+  if (!items.length) return '';
+  items = items.slice(-6).reverse();
+  var h = '<div style="padding:12px 14px 0;"><div class="flowbar"><div class="ft">仕事の知らせ</div>';
+  items.forEach(function (it) {
+    var p = CT.patient(it.r.patientId);
+    var tm = it.e.at ? String(it.e.at).slice(11, 16) : '';
+    h += '<div class="frow"><span class="ftm">' + esc(tm) + '</span>' +
+      esc(p ? p.name : '') + 'さん（' + esc(it.r.jobType || '仕事') + '）　' + esc(it.e.text) + '</div>';
+  });
+  h += '<div style="margin-top:9px;"><button class="btn main" id="flowOk">分かりました</button></div></div></div>';
+  return h;
+}
 function renderHome() {
   if (!calDaySel) calDaySel = CT.today();
   /* タイムラインの描き直しでは、同じ日を見ている間はボードのスクロール位置を保つ */
@@ -661,6 +711,7 @@ function renderHome() {
     tlSpacer = Math.max(700, tlViewW);
   }
   var h = '';
+  h += flowBandHtml();
   var dues = dueBillTos();
   if (dues.length) {
     h += '<div style="padding:12px 14px 0;">';
@@ -688,6 +739,8 @@ function renderHome() {
      請求日の知らせ→日の移動バー→タイムライン→今週の予約状況だけに絞る） */
   $('view-home').innerHTML = h;
   bindResCards($('view-home'));
+  var fok = $('view-home').querySelector('#flowOk');
+  if (fok) fok.addEventListener('click', function () { flowMarkSeen(); renderHome(); });
   var dueBtns = $('view-home').querySelectorAll('[data-duename]');
   for (var di = 0; di < dueBtns.length; di++) dueBtns[di].addEventListener('click', function () {
     var name = this.getAttribute('data-duename'); if (!name) return;
@@ -1246,7 +1299,10 @@ window.addEventListener('resize', function () {
 /* ---------- 予約の詳しい内容と、依頼の流れ ---------- */
 function progressText(r) {
   if (r.stage === 'doing') {
-    if (r.progress === 'arrived') return '着いています';
+    if (r.progress === 'arrived') return '迎え先に着いています';
+    if (r.progress === 'met') return '合流しました';
+    if (r.progress === 'toDest') return '行き先へ向かっています';
+    if (r.progress === 'destArrived') return '行き先に着いています';
     if (r.progress === 'departed') return '向かっています';
     return '始まっています';
   }
@@ -1283,7 +1339,9 @@ function openResDetail(id) {
   if (r.timeNote) h += '<div class="kv"><div class="k">時刻</div><div class="v">' + esc(r.timeNote) + '</div></div>';
   h += '<div class="kv"><div class="k">仕事</div><div class="v">' + esc(r.jobType) + '</div></div>';
   h += '<div class="kv"><div class="k">迎え場所</div><div class="v">' + esc(r.fromPlace) + '</div></div>';
+  if (r.pickupAt) h += '<div class="kv"><div class="k">迎え先の到着</div><div class="v">' + esc(String(r.pickupAt).slice(11, 16)) + (r.pickupBy === 'gps' ? '（位置で分かりました）' : '') + '</div></div>';
   h += '<div class="kv"><div class="k">行き先</div><div class="v">' + esc(r.toPlace) + '</div></div>';
+  if (r.destAt) h += '<div class="kv"><div class="k">行き先の到着</div><div class="v">' + esc(String(r.destAt).slice(11, 16)) + (r.destBy === 'gps' ? '（位置で分かりました）' : '') + '</div></div>';
   if (r.conditions && r.conditions.length) h += '<div class="kv"><div class="k">状態</div><div class="v">' + esc(r.conditions.join('、')) + '</div></div>';
   if (r.equipment && r.equipment.length) h += '<div class="kv"><div class="k">資機材</div><div class="v">' + esc(r.equipment.join('、')) + '</div></div>';
   if (r.attendant) h += '<div class="kv"><div class="k">付き添い</div><div class="v">' + esc(r.attendant) + '</div></div>';

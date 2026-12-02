@@ -180,6 +180,9 @@
   .planrow > * + * { margin-left: 9px; }
   .docimg { display: block; max-width: 200px; max-height: 140px; border: 2px solid #a8cfcb; border-radius: 10px; margin-top: 5px; }
   .missing { font-size: 13.5px; font-weight: 800; color: #a35b00; margin-top: 3px; }
+  /* 位置の知らせ（迎え先・行き先までの距離）と、着いた時刻の知らせ */
+  .gpsline { font-size: 15.5px; font-weight: 800; color: #14424a; margin: 2px 0 10px; line-height: 1.5; }
+  .arrline { font-size: 14.5px; font-weight: 800; color: #12808a; margin-top: 7px; line-height: 1.5; }
   input[type="file"].hiddenfile { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 </style>
 </head>
@@ -205,15 +208,32 @@
     <section class="view" id="view-me"></section>
   </main>
 </div>
-<script src="dummy-data.js?v=20261130af"></script>
-<script src="dummy-data-rich.js?v=20261130af"></script>
-<script src="store.js?v=20261130af"></script>
+<script src="dummy-data.js?v=20261203a"></script>
+<script src="dummy-data-rich.js?v=20261203a"></script>
+<script src="store.js?v=20261203a"></script>
 <script>
 'use strict';
 var S = CT.state;
 var MEKEY = 'caretaxi-v3-me';
 var meId = null;
 try { meId = localStorage.getItem(MEKEY); } catch (e) {}
+/* 実演用の入口：URLに ?me=（連携の番号）が付いている時は、その番号の
+   登録済みの協力業者さんとして、そのまま仕事の画面に入る。
+   連携を外すと、その番号の登録自体がサーバーから無くなるので、
+   この入口でも入れなくなる（登録・連携を外す機能の挙動はそのまま） */
+var demoMeLogin = null;
+try { demoMeLogin = new URLSearchParams(location.search).get('me'); } catch (e) {}
+function resolveDemoMe() {
+  if (meId || !demoMeLogin) return;
+  for (var i = 0; i < S.contractors.length; i++) {
+    var ct = S.contractors[i];
+    if (String(ct.loginId) === String(demoMeLogin) && ct.registered) {
+      meId = ct.id;
+      try { localStorage.setItem(MEKEY, meId); } catch (e) {}
+      return;
+    }
+  }
+}
 function $(id) { return document.getElementById(id); }
 function esc(s) {
   return String(s === null || s === undefined ? '' : s)
@@ -287,6 +307,139 @@ function placeKv(r, which, label) {
   }
   return h + '</div></div>';
 }
+/* ---------- 仕事の進み具合と、到着の自動検知（位置情報） ---------- */
+/* 到着とみなす距離（メートル）。試作の初期値で、調整はここを変えるだけにする */
+var GPS_ARRIVE_M = 100;
+function pad2(n) { return (n < 10 ? '0' : '') + n; }
+function stampOf(ts) {
+  var d = ts ? new Date(ts) : new Date();
+  return CT.toStr(d) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
+function timeOf(stamp) { return stamp ? String(stamp).slice(11, 16) : ''; }
+/* 進み具合の次の一手。入口の大きなカードと、詳しい内容で同じ物を使う。
+   段は、向かう→（☆迎え先に到着）→合流●→乗せて出発→（☆行き先に到着）→完了● */
+function nextAction(r) {
+  if (r.stage === 'fixed') return { act: 'depart', label: '向かいます' };
+  if (r.stage !== 'doing') return null;
+  switch (r.progress) {
+    case 'departed': return { act: 'arriveFrom', label: '着きました' };
+    case 'arrived': return { act: 'meet', label: '患者さんと会えました' };
+    case 'met': return { act: 'departDest', label: '乗せて出発します' };
+    case 'toDest': return { act: 'arriveTo', label: '着きました' };
+    case 'destArrived': return { act: 'finish', label: '終わりました' };
+    default: return { act: 'arriveFrom', label: '着きました' };
+  }
+}
+/* 到着を記録する。pos がある時は位置で分かった到着（☆）で、時刻の正本は検知した時刻。
+   pos が無い時は、ボタンを押した到着。どちらも相手側へそのまま伝わる */
+function applyArrival(r, which, pos) {
+  var stamp = stampOf(pos ? pos.timestamp : null);
+  if (which === 'from') {
+    r.pickupAt = stamp; r.pickupBy = pos ? 'gps' : 'manual'; r.progress = 'arrived';
+    CT.logHistory(r, '迎え先に着きました', 'arrive');
+  } else {
+    r.destAt = stamp; r.destBy = pos ? 'gps' : 'manual'; r.progress = 'destArrived';
+    CT.logHistory(r, '行き先に着きました', 'arrive2');
+  }
+  CT.save();
+  render();
+}
+/* 進み具合の操作（入口の大きなカードと、詳しい内容のボタンの共通） */
+function doFlowAction(r, act) {
+  if (!r) return;
+  if (act === 'depart') { r.progress = 'departed'; CT.setStage(r, 'doing', '向かいました'); }
+  else if (act === 'arriveFrom') applyArrival(r, 'from', null);
+  else if (act === 'meet') { r.progress = 'met'; CT.logHistory(r, '患者さんと会えました', 'meet'); CT.save(); }
+  else if (act === 'departDest') { r.progress = 'toDest'; CT.logHistory(r, '乗せて出発しました'); CT.save(); }
+  else if (act === 'arriveTo') applyArrival(r, 'to', null);
+  else if (act === 'finish') CT.setStage(r, 'done', '終わりました', 'done');
+}
+/* 次に着く場所。迎え先にまだ着いていなければ迎え先、着いていれば行き先 */
+function gpsNextTarget(r) {
+  if (!r) return null;
+  if (!r.pickupAt) return 'from';
+  if (!r.destAt) return 'to';
+  return null;
+}
+/* 位置を見続ける対象は、業務中で行き先にまだ着いていない、最初の1件だけ。
+   常時の現在地表示には使わず、到着が分かるためだけに使う */
+var gps = { watchId: null, resId: null, coords: null, coordsFor: null, lastPos: null, errText: '', noCoords: false };
+function gpsJob() {
+  if (curTab !== 'jobs' || !me()) return null;
+  var doing = myJobs(['doing']);
+  for (var i = 0; i < doing.length; i++) if (doing[i].progress !== 'destArrived') return doing[i];
+  return null;
+}
+function stopGps() {
+  if (gps.watchId !== null && navigator.geolocation) { try { navigator.geolocation.clearWatch(gps.watchId); } catch (e) {} }
+  gps.watchId = null; gps.resId = null; gps.coords = null; gps.coordsFor = null;
+}
+function syncGps() {
+  var r = gpsJob();
+  if (!r) { stopGps(); return; }
+  if (gps.resId !== r.id) {
+    stopGps();
+    gps.resId = r.id; gps.coordsFor = r.id; gps.errText = ''; gps.noCoords = false;
+    var rid = r.id;
+    Promise.all([CT.placeCoords(r, 'from'), CT.placeCoords(r, 'to')]).then(function (cs) {
+      if (gps.coordsFor !== rid) return;
+      gps.coords = { from: cs[0], to: cs[1] };
+      if (!cs[0] && !cs[1]) gps.noCoords = true;
+      paintGpsLine();
+    });
+  }
+  if (!navigator.geolocation) { gps.errText = 'この端末では位置が使えません'; paintGpsLine(); return; }
+  if (gps.watchId === null) {
+    try {
+      gps.watchId = navigator.geolocation.watchPosition(onGpsPos, onGpsErr, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+    } catch (e) { gps.errText = '位置が取れていません'; }
+  }
+  paintGpsLine();
+}
+function onGpsPos(pos) {
+  gps.lastPos = pos; gps.errText = '';
+  var r = gps.resId ? CT.reservation(gps.resId) : null;
+  if (!r || r.stage !== 'doing' || r.contractorId !== meId) { stopGps(); return; }
+  var c = gps.coords;
+  if (c) {
+    var dFrom = c.from ? CT.distanceM(pos.coords, c.from) : null;
+    var dTo = c.to ? CT.distanceM(pos.coords, c.to) : null;
+    if (!r.pickupAt && dFrom !== null && dFrom <= GPS_ARRIVE_M) { applyArrival(r, 'from', pos); return; }
+    /* 行き先への到着が先に分かった時は、間の操作（合流・出発）は済んだ事として進める（段飛ばし） */
+    if (!r.destAt && dTo !== null && dTo <= GPS_ARRIVE_M && (r.pickupAt || (dFrom !== null && dFrom > GPS_ARRIVE_M))) { applyArrival(r, 'to', pos); return; }
+  }
+  paintGpsLine();
+}
+function onGpsErr() {
+  gps.errText = '位置が取れていません';
+  paintGpsLine();
+}
+function gpsLineText() {
+  var r = gps.resId ? CT.reservation(gps.resId) : null;
+  if (!r || r.stage !== 'doing') return '';
+  var target = gpsNextTarget(r);
+  if (!target) return '';
+  var label = target === 'from' ? '迎え先' : '行き先';
+  if (gps.noCoords) return 'この場所の位置が分かりません。着いたら「着きました」を押してください。';
+  if (gps.errText) return gps.errText + '。着いたら「着きました」を押してください。';
+  if (!gps.coords || !gps.lastPos) return label + 'への到着は、近づくと自動で分かります。';
+  if (!gps.coords[target]) return 'この場所の位置が分かりません。着いたら「着きました」を押してください。';
+  var d = CT.distanceM(gps.lastPos.coords, gps.coords[target]);
+  if (d === null) return '';
+  return label + 'まで ' + CT.fmtDistance(d);
+}
+function paintGpsLine() {
+  var el = $('gpsLine');
+  if (el) el.textContent = gpsLineText();
+}
+/* 着いた時刻の知らせの行（入口のカードと詳しい内容で共用） */
+function arrivalLines(r) {
+  var h = '';
+  if (r.pickupAt) h += '<div class="arrline">迎え先には ' + timeOf(r.pickupAt) + ' に着きました' + (r.pickupBy === 'gps' ? '（位置で分かりました）' : '') + '</div>';
+  if (r.destAt) h += '<div class="arrline">行き先には ' + timeOf(r.destAt) + ' に着きました' + (r.destBy === 'gps' ? '（位置で分かりました）' : '') + '</div>';
+  return h;
+}
+
 /* 申し送りの下書きと「残しました」の知らせは、取り込みで描き直されても消えないよう仕事ごとに持つ */
 var noteDrafts = {};
 var noteSavedFor = {};
@@ -298,9 +451,11 @@ function goTab(tab) {
   $('view-plans').classList.toggle('on', tab === 'plans');
   $('view-me').classList.toggle('on', tab === 'me');
   render();
+  syncGps();
 }
 function render() {
   S = CT.state;
+  resolveDemoMe();
   renderHead();
   if (entryStep === 'done' && me()) { renderRegDone(); return; }
   if (!me()) { renderEntry(); return; }
@@ -317,7 +472,7 @@ function renderHead() {
     : '';
   var b = $('meChange');
   if (b) b.addEventListener('click', function () {
-    meId = null; try { localStorage.removeItem(MEKEY); } catch (e) {}
+    meId = null; demoMeLogin = null; try { localStorage.removeItem(MEKEY); } catch (e) {}
     detailId = null; entryStep = 'top'; entryErr = ''; render();
   });
   /* 仕事のタブに、返事待ちの件数を出す */
@@ -647,10 +802,7 @@ function jobCard(r, withButtons, compact) {
    進み具合のボタンもここに置き、開かなくても次の一手が押せるようにする */
 function heroCard(r, isDoing) {
   var p = CT.patient(r.patientId);
-  var act = '', actLabel = '';
-  if (isDoing && r.progress === 'arrived') { act = 'finish'; actLabel = '終わりました'; }
-  else if (isDoing) { act = 'arrive'; actLabel = '着きました'; }
-  else { act = 'depart'; actLabel = '向かいます'; }
+  var na = nextAction(r) || { act: 'depart', label: '向かいます' };
   var h = '<div class="hero' + (isDoing ? ' doing' : '') + '" data-job="' + r.id + '">' +
     '<div class="htop"><span class="hlab">' + (isDoing ? '今の仕事' : '次の仕事') + '</span><span class="grow"></span>' + chip(r.stage) + '</div>' +
     '<div class="htop" style="margin-top:2px;"><span class="htime">' + esc(CT.fmtTime(r)) + '</span>' +
@@ -661,7 +813,14 @@ function heroCard(r, isDoing) {
   if (p && p.caution) h += '<div class="hcaution">気をつける事：' + esc(p.caution) + '</div>';
   if (r.payPattern === 'collect') h += '<div class="hsub strong" style="font-weight:800;color:#7a5410;">当日現金払いで ' + CT.fmtMoney(r.amount) + ' を受け取る仕事です</div>';
   h += instLine(r);
-  h += '<div class="hact"><button class="btn main big" id="heroAct" data-act="' + act + '">' + actLabel + '</button></div>';
+  h += arrivalLines(r);
+  if (isDoing && gpsNextTarget(r)) h += '<div class="hsub" id="gpsLine"></div>';
+  h += '<div class="hact"><button class="btn main big heroact" data-act="' + na.act + '">' + na.label + '</button>';
+  /* 迎え先に着いた所で、合流を飛ばして、そのまま乗せて出発する事もできる（段飛ばし） */
+  if (isDoing && r.progress === 'arrived') {
+    h += '<button class="btn big heroact" data-act="departDest" style="margin-top:8px;">乗せて出発します</button>';
+  }
+  h += '</div>';
   return h + '</div>';
 }
 function bindJobCards(root) {
@@ -673,7 +832,7 @@ function bindJobCards(root) {
   var acc = root.querySelectorAll('[data-accept]');
   for (var j = 0; j < acc.length; j++) acc[j].addEventListener('click', function () {
     var r = CT.reservation(this.getAttribute('data-accept'));
-    CT.setStage(r, 'fixed', me().name + 'さんが受けました');
+    CT.setStage(r, 'fixed', me().name + 'さんが受けました', 'accept');
     render();
   });
   var dec = root.querySelectorAll('[data-decline]');
@@ -684,15 +843,12 @@ function bindJobCards(root) {
     CT.setStage(r, 'unrequested', nm + 'さんが受けられなかったので、まだ依頼していない状態に戻りました');
     render();
   });
-  var ha = root.querySelector('#heroAct');
-  if (ha) ha.addEventListener('click', function () {
+  var acts = root.querySelectorAll('.heroact');
+  for (var a2 = 0; a2 < acts.length; a2++) acts[a2].addEventListener('click', function () {
     var hero = root.querySelector('.hero');
     var r = hero ? CT.reservation(hero.getAttribute('data-job')) : null;
     if (!r) return;
-    var act = this.getAttribute('data-act');
-    if (act === 'depart') { r.progress = 'departed'; CT.setStage(r, 'doing', '向かいました'); }
-    else if (act === 'arrive') { r.progress = 'arrived'; CT.logHistory(r, '着きました'); CT.save(); }
-    else if (act === 'finish') { CT.setStage(r, 'done', '終わりました'); }
+    doFlowAction(r, this.getAttribute('data-act'));
     render();
   });
 }
@@ -729,6 +885,7 @@ function renderJobs() {
   h += '</div>';
   $('view-jobs').innerHTML = h;
   bindJobCards($('view-jobs'));
+  syncGps();
 }
 
 /* ---------- 仕事の詳しい内容 ---------- */
@@ -781,12 +938,17 @@ function renderDetail() {
   if (r.stage === 'waiting') {
     h += '<div class="row"><button class="btn main grow" id="dAccept" style="min-height:56px;">受けます</button>' +
       '<button class="btn warn grow" id="dDecline" style="min-height:56px;">受けられません</button></div>';
-  } else if (r.stage === 'fixed') {
-    h += '<button class="btn main big" id="dDepart">向かいます</button>';
-  } else if (r.stage === 'doing' && r.progress !== 'arrived') {
-    h += '<button class="btn main big" id="dArrive">着きました</button>';
-  } else if (r.stage === 'doing' && r.progress === 'arrived') {
-    h += '<button class="btn main big" id="dFinish">終わりました</button>';
+  } else if (r.stage === 'fixed' || r.stage === 'doing') {
+    h += arrivalLines(r);
+    if (r.stage === 'doing' && gpsNextTarget(r)) h += '<div class="gpsline" id="gpsLine"></div>';
+    var na2 = nextAction(r);
+    if (na2) {
+      h += '<button class="btn main big" id="dFlow" data-act="' + na2.act + '">' + na2.label + '</button>';
+      /* 迎え先に着いた所で、合流を飛ばして、そのまま乗せて出発する事もできる（段飛ばし） */
+      if (r.stage === 'doing' && r.progress === 'arrived') {
+        h += '<button class="btn big" id="dFlow2" data-act="departDest" style="margin-top:9px;">乗せて出発します</button>';
+      }
+    }
   }
   h += '</div>';
   h += '</div>';
@@ -804,19 +966,17 @@ function renderDetail() {
     openMap(r, this.getAttribute('data-map'));
   });
   var acc = $('dAccept');
-  if (acc) acc.addEventListener('click', function () { CT.setStage(r, 'fixed', me().name + 'さんが受けました'); renderDetail(); });
+  if (acc) acc.addEventListener('click', function () { CT.setStage(r, 'fixed', me().name + 'さんが受けました', 'accept'); renderDetail(); });
   var dec = $('dDecline');
   if (dec) dec.addEventListener('click', function () {
     var nm = me().name; r.contractorId = null;
     CT.setStage(r, 'unrequested', nm + 'さんが受けられなかったので、まだ依頼していない状態に戻りました');
     detailId = null; render();
   });
-  var dep = $('dDepart');
-  if (dep) dep.addEventListener('click', function () { r.progress = 'departed'; CT.setStage(r, 'doing', '向かいました'); renderDetail(); });
-  var arr = $('dArrive');
-  if (arr) arr.addEventListener('click', function () { r.progress = 'arrived'; CT.logHistory(r, '着きました'); CT.save(); renderDetail(); });
-  var fin = $('dFinish');
-  if (fin) fin.addEventListener('click', function () { CT.setStage(r, 'done', '終わりました'); renderDetail(); });
+  var df = $('dFlow');
+  if (df) df.addEventListener('click', function () { doFlowAction(r, this.getAttribute('data-act')); renderDetail(); });
+  var df2 = $('dFlow2');
+  if (df2) df2.addEventListener('click', function () { doFlowAction(r, this.getAttribute('data-act')); renderDetail(); });
   var nta = $('dNote');
   if (nta) nta.addEventListener('input', function () {
     noteDrafts[r.id] = this.value;
@@ -839,6 +999,7 @@ function renderDetail() {
     CT.logHistory(r, '申し送りを残しました'); CT.save();
     $('dNoteMsg').textContent = '残しました。元請けさんに伝わります。';
   });
+  syncGps();
 }
 
 /* ---------- 自分の予定 ---------- */

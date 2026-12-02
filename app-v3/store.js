@@ -428,14 +428,45 @@
   }
 
   /* ---------- 変更の道具 ---------- */
-  function logHistory(r, text) {
+  /* kind は、相手側の画面で「知らせ」として出す節目だけに付ける
+     （accept＝受任／arrive＝迎え先への到着／meet＝合流／arrive2＝行き先への到着／done＝完了）。
+     付けない記録は、これまでどおり履歴にだけ残る。 */
+  function logHistory(r, text, kind) {
     r.history = r.history || [];
-    r.history.push({ at: today() + ' ' + nowTime(), text: text });
+    var entry = { at: today() + ' ' + nowTime(), text: text };
+    if (kind) entry.kind = kind;
+    r.history.push(entry);
   }
-  function setStage(r, stage, text) {
+  function setStage(r, stage, text, kind) {
     r.stage = stage;
-    if (text) logHistory(r, text);
+    if (text) logHistory(r, text, kind);
     save();
+  }
+
+  /* ---------- 距離の道具（到着の自動検知のため） ---------- */
+  /* 2つの座標の間の距離（メートル）。座標は {lat, lng} でも
+     位置情報の {latitude, longitude} でもよい */
+  function distanceM(a, b) {
+    function pt(x) {
+      if (!x) return null;
+      if (typeof x.lat === 'number' && typeof x.lng === 'number') return x;
+      if (typeof x.latitude === 'number' && typeof x.longitude === 'number') return { lat: x.latitude, lng: x.longitude };
+      return null;
+    }
+    var p = pt(a), q = pt(b);
+    if (!p || !q) return null;
+    var rad = Math.PI / 180;
+    var dLat = (q.lat - p.lat) * rad;
+    var dLng = (q.lng - p.lng) * rad;
+    var s = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(p.lat * rad) * Math.cos(q.lat * rad) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return 6371000 * 2 * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s));
+  }
+  /* 距離の見せ方（平らな言葉）。例：「あと約300m」「あと約1.2km」 */
+  function fmtDistance(m) {
+    if (m === null || m === undefined || isNaN(m)) return '';
+    if (m < 1000) return 'あと約' + Math.max(0, Math.round(m / 10) * 10) + 'm';
+    return 'あと約' + (m / 1000).toFixed(1) + 'km';
   }
 
   /* ---------- 依頼できるかの判定（条件・時間の重なり・移動時間） ---------- */
@@ -604,6 +635,8 @@
     placeAddress: placeAddress,
     geocode: geocode,
     placeCoords: placeCoords,
+    distanceM: distanceM,
+    fmtDistance: fmtDistance,
     payerBillTos: payerBillTos,
     billDestOfPatient: billDestOfPatient,
     billDestOfRes: billDestOfRes,
