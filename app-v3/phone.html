@@ -1,0 +1,2240 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>ライマネ（試作）</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    position: fixed; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden;
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+    font-size: 17px; color: #1c2b26; background: #f0f7f6;
+    touch-action: manipulation;
+  }
+  #app { display: flex; flex-direction: column; height: 100%; max-width: 480px; margin: 0 auto; background: #f0f7f6; }
+  /* 共通の帯：左にライマネと日付・時刻、右上に画面の名前（スマホモックの形） */
+  .apphead {
+    flex: 0 0 auto; height: 76px; display: flex; align-items: center; padding: 8px 16px;
+    background: linear-gradient(120deg, #0d5a63 0%, #12808a 60%, #17a398 100%);
+    color: #ffffff; box-shadow: 0 2px 8px rgba(10, 70, 80, 0.30);
+  }
+  .apphead .band-app { font-size: 11px; font-weight: 700; opacity: 0.85; letter-spacing: 3px; }
+  .apphead .band-date { font-size: 20px; font-weight: 800; margin-top: 1px; white-space: nowrap; }
+  .apphead .band-screen { margin-left: auto; font-size: 20px; font-weight: 900; white-space: nowrap; }
+  /* 下タブ */
+  .tabbar {
+    flex: 0 0 auto; display: flex; background: #ffffff; border-top: 1px solid #a8cfcb;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .tabbar button {
+    flex: 1; background: none; border: none; padding: 9px 0 10px;
+    font-size: 13px; font-weight: 700; color: #5f7477; cursor: pointer; font-family: inherit;
+  }
+  .tabbar button .tic { display: block; font-size: 20px; line-height: 1.2; font-weight: 400; }
+  .tabbar button.on { color: #0d6e78; }
+  .tbadge {
+    display: inline-block; min-width: 21px; text-align: center; margin-left: 5px;
+    background: #c26a00; color: #fff; border-radius: 999px; padding: 0 5px;
+    font-size: 12.5px; line-height: 19px; font-weight: 900; vertical-align: 2px;
+  }
+  main { flex: 1 1 auto; overflow: hidden; position: relative; }
+  .view { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: none; flex-direction: column; }
+  .view.on { display: flex; }
+  .scroll { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; padding: 12px 12px 18px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 48px; padding: 6px 16px; border-radius: 11px; border: 2px solid #a8cfcb;
+    background: #ffffff; font-size: 16.5px; font-weight: 800; color: #14424a; cursor: pointer; font-family: inherit;
+  }
+  .btn.main { background: #12808a; border-color: #12808a; color: #fff; }
+  .btn.warn { background: #fff4e0; border-color: #e0a83c; color: #7a5410; }
+  .btn.danger { background: #ffffff; border-color: #d98a8a; color: #a33b3b; }
+  .btn.big { min-height: 58px; font-size: 19px; width: 100%; }
+  .btn.small { min-height: 40px; font-size: 13.5px; padding: 4px 11px; border-radius: 10px; }
+  .btn:disabled { opacity: .45; }
+  .btn-book {
+    display: block; width: 100%; height: 68px; margin-bottom: 16px;
+    background: linear-gradient(180deg, #159487, #0d6e78); color: #ffffff; border: none; border-radius: 16px;
+    box-shadow: 0 4px 12px rgba(10, 90, 100, 0.25); font-size: 22px; font-weight: 900; cursor: pointer; font-family: inherit;
+  }
+  .row { display: flex; align-items: center; }
+  .row > * + * { margin-left: 9px; }
+  .row > .grow { min-width: 0; }
+  .row > input, .row > select, .row > textarea { min-width: 0; }
+  .grow { flex: 1; }
+  h2.sec { font-size: 17px; font-weight: 900; color: #14424a; margin: 16px 0 8px; }
+  h2.sec:first-child { margin-top: 0; }
+  .card {
+    background: #fff; border: 2px solid #d3e4e2; border-radius: 13px;
+    padding: 10px 12px; margin-bottom: 8px; cursor: pointer;
+  }
+  .card.flat { cursor: default; }
+  .card .top { display: flex; align-items: baseline; }
+  .card .top > * + * { margin-left: 9px; }
+  .card .time { font-size: 18.5px; font-weight: 900; }
+  .card .name { font-size: 17px; font-weight: 800; white-space: nowrap; }
+  .card .sub { font-size: 14px; color: #5f7477; margin-top: 2px; line-height: 1.4; }
+  .card .cdate { font-size: 13.5px; font-weight: 800; color: #5f7477; white-space: nowrap; }
+  .card .jname { font-size: 17px; font-weight: 800; white-space: nowrap; margin-top: 1px; }
+  .card .sub.strong { font-weight: 800; }
+  .card.job { border-left-width: 8px; }
+  .card.job.waiting { background: #fffbe8; border-color: #d8c400; }
+  .card.job.doing { background: #f2f7ff; border-color: #7aa7d9; }
+  .card.sel { border-color: #12808a; background: #e8f5f4; }
+  .card.done { padding: 7px 11px; background: #f4f6f4; border-color: #d3d9d3; }
+  .card.done .time { font-size: 14.5px; white-space: nowrap; }
+  .card.done .name { font-size: 15px; }
+  .card.done .sub { font-size: 13px; margin-top: 1px; }
+  .hero {
+    background: #fff; border: 2px solid #12808a; border-left-width: 8px; border-radius: 14px;
+    padding: 12px 14px; margin-bottom: 10px; cursor: pointer;
+  }
+  .hero.doing { border-color: #2f6fd0; }
+  .hero .hlab { font-size: 13px; font-weight: 900; color: #12808a; }
+  .hero.doing .hlab { color: #2f6fd0; }
+  .hero .htop { display: flex; align-items: baseline; }
+  .hero .htop > * + * { margin-left: 9px; }
+  .hero .htime { font-size: 27px; font-weight: 900; line-height: 1.2; }
+  .hero .hdate { font-size: 15px; font-weight: 800; color: #5f7477; }
+  .hero .hname { font-size: 20px; font-weight: 800; margin-top: 3px; }
+  .hero .hroute { font-size: 16.5px; font-weight: 700; margin-top: 2px; line-height: 1.45; }
+  .hero .hsub { font-size: 14px; color: #5f7477; margin-top: 2px; line-height: 1.4; }
+  .hero .hcaution {
+    background: #fff1f1; border-radius: 9px; padding: 7px 9px; margin-top: 8px;
+    font-size: 14px; font-weight: 700; line-height: 1.45; color: #7b1d1d;
+  }
+  .hero .hact { margin-top: 10px; }
+  .chip {
+    display: inline-block; padding: 2px 9px; border-radius: 999px;
+    font-size: 12px; font-weight: 800; white-space: nowrap;
+  }
+  .st-waiting { background: #fff3a6; color: #6d5c00; }
+  .st-fixed { background: #cdeee9; color: #14532d; }
+  .st-doing { background: #c3dcff; color: #123f7b; }
+  .st-done { background: #e2e2e2; color: #555; }
+  .st-unreq { background: #eceeed; color: #44564d; }
+  .empty { color: #7a8a82; font-size: 15px; padding: 8px 2px; }
+  .pick {
+    display: block; width: 100%; text-align: left; background: #fff; border: 2px solid #d3e4e2;
+    border-radius: 12px; padding: 11px 13px; margin-bottom: 8px; cursor: pointer; font-family: inherit; color: #1c2b26;
+  }
+  .pick .n { font-size: 18px; font-weight: 800; }
+  .pick .s { font-size: 13.5px; color: #5f7477; margin-top: 1px; display: block; }
+  .pick.sel { border-color: #12808a; background: #e8f5f4; }
+  .pick:disabled { opacity: .55; cursor: default; }
+  .pick .cdrow { display: block; margin-top: 5px; }
+  .pick .cd {
+    display: inline-block; font-size: 12px; font-weight: 800; background: #e8f5f4; color: #0d5a52;
+    border-radius: 999px; padding: 2px 8px; margin: 0 5px 4px 0;
+  }
+  .pick .cd.miss { background: #fdecec; color: #a33b3b; }
+  .pick .missline { display: block; font-size: 13.5px; font-weight: 800; color: #a35b00; margin-top: 4px; }
+  .pick .veh { display: block; font-size: 13.5px; color: #5f7477; margin-top: 2px; }
+  .pick .busy { display: block; font-size: 13.5px; font-weight: 800; color: #a33b3b; margin-top: 4px; }
+  .pick .tight { display: block; font-size: 13.5px; font-weight: 800; color: #a35b00; margin-top: 4px; }
+  .kv { display: flex; padding: 5px 0; border-bottom: 1px solid #dfecea; }
+  .kv > * + * { margin-left: 9px; }
+  .kv .k { flex: 0 0 82px; font-size: 13.5px; font-weight: 800; color: #5f7477; padding-top: 2px; }
+  .kv .v { flex: 1; font-size: 16px; font-weight: 700; line-height: 1.45; }
+  .caution {
+    background: #fff1f1; border: 2px solid #d98a8a; border-radius: 12px;
+    padding: 9px 11px; margin-bottom: 10px; font-size: 15.5px; font-weight: 700; line-height: 1.5;
+  }
+  .caution .ct { font-size: 12.5px; font-weight: 900; color: #a33b3b; display: block; margin-bottom: 1px; }
+  .caution.waitbox { background: #fffbe8; border-color: #d8c400; }
+  .caution.waitbox .ct { color: #6d5c00; }
+  .instbox {
+    background: #eef6ff; border: 2px solid #7aa7d9; border-radius: 12px;
+    padding: 9px 11px; margin-bottom: 10px; font-size: 15.5px; font-weight: 700; line-height: 1.5;
+  }
+  .instbox .ct { font-size: 12.5px; font-weight: 900; color: #123f7b; display: block; margin-bottom: 1px; }
+  .instbox .iat { font-size: 12.5px; font-weight: 700; color: #5f7477; }
+  .instbox .irow { padding: 3px 0; }
+  .collectbox {
+    background: #fff8e1; border: 2px solid #e0a83c; border-radius: 13px;
+    padding: 11px; text-align: center; margin: 10px 0;
+  }
+  .collectbox .lab { font-size: 14px; font-weight: 900; color: #7a5410; }
+  .collectbox .amt { font-size: 32px; font-weight: 900; color: #7a5410; line-height: 1.25; }
+  label.fl { display: block; font-size: 13.5px; font-weight: 800; color: #5f7477; margin: 10px 0 4px; }
+  input[type="text"], input[type="password"], input[type="tel"], input[type="number"], input[type="date"], input[type="time"], textarea, select {
+    width: 100%; min-height: 48px; padding: 7px 11px; font-size: 16.5px; font-weight: 700;
+    border: 2px solid #a8cfcb; border-radius: 10px; background: #fff; color: #1c2b26; font-family: inherit;
+  }
+  textarea { min-height: 84px; line-height: 1.5; }
+  input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: none; text-align: center; }
+  .optrow { display: flex; flex-wrap: wrap; margin-bottom: -7px; }
+  .optrow > * { margin: 0 7px 7px 0; }
+  .opt {
+    min-height: 44px; padding: 6px 13px; border-radius: 999px; border: 2px solid #a8cfcb;
+    background: #fff; font-size: 15.5px; font-weight: 800; cursor: pointer; font-family: inherit; color: #1c2b26;
+  }
+  .opt.on { background: #12808a; border-color: #12808a; color: #fff; }
+  .note { font-size: 13.5px; color: #7a8a82; line-height: 1.55; }
+  .notice {
+    background: #fff3a6; border: 3px solid #d8c400; border-radius: 13px;
+    padding: 11px 12px; margin-bottom: 10px; font-size: 18px; font-weight: 900;
+    color: #6d5c00; text-align: center; line-height: 1.45;
+  }
+  .notice .sub2 { display: block; font-size: 14px; font-weight: 800; margin-top: 1px; }
+  .planrow {
+    display: flex; align-items: center; background: #fff; border: 2px solid #d3e4e2;
+    border-radius: 12px; padding: 9px 12px; margin-bottom: 7px; font-size: 15.5px;
+  }
+  .planrow > * + * { margin-left: 9px; }
+  .docimg { display: block; max-width: 200px; max-height: 140px; border: 2px solid #a8cfcb; border-radius: 10px; margin-top: 5px; }
+  .missing { font-size: 13.5px; font-weight: 800; color: #a35b00; margin-top: 3px; }
+  .gpsline { font-size: 15.5px; font-weight: 800; color: #14424a; margin: 2px 0 10px; line-height: 1.5; }
+  .arrline { font-size: 14.5px; font-weight: 800; color: #12808a; margin-top: 7px; line-height: 1.5; }
+  input[type="file"].hiddenfile { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+  .steps { display: flex; margin-bottom: 12px; }
+  .steps > * + * { margin-left: 6px; }
+  .steps span {
+    flex: 1; text-align: center; font-size: 13px; font-weight: 800; color: #5f7477;
+    background: #fff; border: 2px solid #d3e4e2; border-radius: 999px; padding: 6px 2px;
+  }
+  .steps span.on { background: #12808a; border-color: #12808a; color: #fff; }
+  /* 今日の仕事（自分の予定も同じ並び） */
+  .jobrow { display: flex; margin-bottom: 14px; }
+  .jobrow:last-child { margin-bottom: 0; }
+  .jobtime { width: 56px; flex: none; font-size: 17px; font-weight: 800; color: #1c2b26; padding-top: 1px; }
+  .jobbody { flex: 1; border-left: 3px solid #a8cfcb; padding-left: 12px; cursor: pointer; }
+  .jobbody.plan { border-left: 3px dashed #b9ccc2; cursor: default; }
+  .pname { font-size: 17px; font-weight: 800; }
+  .jobkind { font-size: 14px; font-weight: 700; color: #14424a; margin-top: 1px; }
+  .route { font-size: 14px; color: #44564d; margin-top: 3px; line-height: 1.5; }
+  .planname { font-size: 16px; font-weight: 800; color: #44564d; }
+  /* カレンダー */
+  .week { display: flex; margin-bottom: 12px; }
+  .week > * + * { margin-left: 6px; }
+  .day {
+    flex: 1; background: #ffffff; border: 1px solid #d3e4e2; border-radius: 10px;
+    padding: 7px 0 8px; text-align: center; cursor: pointer; font-family: inherit; color: #1c2b26;
+  }
+  .day .dw { display: block; font-size: 11px; font-weight: 700; color: #5f7477; }
+  .day .dn { display: block; font-size: 17px; font-weight: 800; margin-top: 1px; }
+  .day .dots { display: block; margin-top: 4px; height: 8px; }
+  .day .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 0 1px; }
+  .dot-own { background: #12808a; }
+  .dot-wait { background: #d8a400; }
+  .day.sel { border: 2px solid #12808a; background: #e8f5f4; padding: 6px 0 7px; }
+  .day.today .dn { color: #0d6e78; }
+  .legend { font-size: 12px; color: #5f7477; margin-bottom: 10px; }
+  .legend .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 0 3px 0 10px; }
+  .legend .dot:first-child { margin-left: 0; }
+  .caljob { display: flex; align-items: baseline; padding: 9px 0; border-bottom: 1px solid #dfecea; cursor: pointer; }
+  .caljob:last-child { border-bottom: none; padding-bottom: 2px; }
+  .caljob .ct2 { width: 52px; flex: none; font-size: 15px; font-weight: 800; }
+  .caljob .cb { flex: 1; }
+  .caljob .cn { font-size: 15px; font-weight: 700; }
+  .caljob .cr { font-size: 12px; color: #5f7477; margin-top: 1px; }
+  /* メニュー */
+  .menurow {
+    display: flex; align-items: center; width: 100%; text-align: left;
+    background: #ffffff; border: 1px solid #d3e4e2; border-radius: 12px;
+    padding: 16px 14px; margin-bottom: 12px; cursor: pointer; font-family: inherit; color: #1c2b26;
+  }
+  .menurow .mic { font-size: 24px; flex: none; width: 40px; text-align: center; }
+  .menurow .mtx { flex: 1; }
+  .menurow .mt { display: block; font-size: 17px; font-weight: 800; color: #1c2b26; }
+  .menurow .ms { display: block; font-size: 13px; color: #5f7477; margin-top: 2px; }
+  .menurow .arr { font-size: 18px; color: #7a8a82; flex: none; }
+  .regok { font-size: 12px; font-weight: 900; color: #0d5a52; background: #cdeee9; border-radius: 999px; padding: 2px 8px; }
+  /* 請求書（画面で見る形） */
+  .paper {
+    background: #fff; border: 2px solid #d3e4e2; border-radius: 13px; padding: 14px; margin-bottom: 10px;
+  }
+  .paper h1 { font-size: 22px; font-weight: 900; margin-bottom: 10px; }
+  .paper .p-to { font-size: 19px; font-weight: 900; margin-bottom: 6px; }
+  .paper .p-side { font-size: 14px; line-height: 1.6; color: #44564d; }
+  .paper .p-period { font-size: 14px; font-weight: 700; margin: 10px 0; }
+  .paper table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .paper th, .paper td { border-bottom: 1px solid #dfecea; padding: 6px 4px; text-align: left; vertical-align: top; }
+  .paper .num { text-align: right; white-space: nowrap; }
+  .paper .p-total { font-size: 18px; font-weight: 900; text-align: right; margin-top: 10px; }
+  .paper .p-stamp { font-size: 13px; color: #a33b3b; border: 2px solid #a33b3b; border-radius: 8px; padding: 2px 8px; margin-left: 8px; vertical-align: 3px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="apphead">
+    <div>
+      <div class="band-app">ライマネ</div>
+      <div class="band-date" id="bandDate"></div>
+    </div>
+    <div class="band-screen" id="bandScreen">ホーム</div>
+  </div>
+  <main>
+    <section class="view on" id="view-home"></section>
+    <section class="view" id="view-request"></section>
+    <section class="view" id="view-group"></section>
+    <section class="view" id="view-calendar"></section>
+    <section class="view" id="view-menu"></section>
+  </main>
+  <nav class="tabbar" id="tabbar">
+    <button type="button" data-tab="home" class="on"><span class="tic">🏠</span>ホーム<span class="tbadge" id="tabBadge" style="display:none;"></span></button>
+    <button type="button" data-tab="request"><span class="tic">📩</span>依頼する</button>
+    <button type="button" data-tab="group"><span class="tic">👥</span>グループ</button>
+    <button type="button" data-tab="calendar"><span class="tic">📅</span>カレンダー</button>
+    <button type="button" data-tab="menu"><span class="tic">☰</span>メニュー</button>
+  </nav>
+</div>
+<script src="dummy-data.js?v=20261203a"></script>
+<script src="dummy-data-rich.js?v=20261203a"></script>
+<script src="store.js?v=20261203a"></script>
+<script>
+'use strict';
+var S = CT.state;
+var MEKEY = 'caretaxi-v3-me';
+var meId = null;
+try { meId = localStorage.getItem(MEKEY); } catch (e) {}
+/* 連携済みの入口：URLに ?me=（連携の番号）が付いている時は、その番号の
+   登録済みの方として、そのまま入る。入る人はURLで決まるので、
+   画面の中で人を切り替える操作は置かない */
+var demoMeLogin = null;
+try { demoMeLogin = new URLSearchParams(location.search).get('me'); } catch (e) {}
+function resolveDemoMe() {
+  if (meId || !demoMeLogin) return;
+  for (var i = 0; i < S.contractors.length; i++) {
+    var ct = S.contractors[i];
+    if (String(ct.loginId) === String(demoMeLogin) && ct.registered) {
+      meId = ct.id;
+      try { localStorage.setItem(MEKEY, meId); } catch (e) {}
+      return;
+    }
+  }
+}
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s === null || s === undefined ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function chip(stage) {
+  if (stage === 'unrequested') return '<span class="chip st-unreq">' + CT.STAGE[stage] + '</span>';
+  return '<span class="chip st-' + stage + '">' + CT.STAGE[stage] + '</span>';
+}
+function me() { return meId ? CT.contractor(meId) : null; }
+function myJobs(stageList) {
+  return S.reservations.filter(function (r) {
+    return r.contractorId === meId && stageList.indexOf(r.stage) >= 0;
+  }).sort(function (a, b) {
+    if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+    return CT.timeToMin(a.time) - CT.timeToMin(b.time);
+  });
+}
+function sortedRes(list) {
+  return list.slice().sort(function (a, b) {
+    if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+    return CT.timeToMin(a.time) - CT.timeToMin(b.time);
+  });
+}
+function unreadInst(r) {
+  var n = (r.instructions || []).length;
+  return Math.max(0, n - (r.instRead || 0));
+}
+
+/* ---------- 画面の状態 ---------- */
+var curTab = 'home';
+var homeMode = 'list';      /* list | detail | book */
+var detailId = null;
+var detailFrom = 'home';    /* detail を開いた元のタブ */
+var menuMode = 'top';       /* top | karte | kartePt | money | price | plans | me */
+var karteId = null;
+var reqSelId = null;
+
+function bandTitle() {
+  if (!me()) return 'ホーム';
+  if (curTab === 'home') {
+    if (homeMode === 'book') return '予約を受ける';
+    if (homeMode === 'detail') return '仕事の内容';
+    return 'ホーム';
+  }
+  if (curTab === 'request') return '依頼する';
+  if (curTab === 'group') return 'グループ';
+  if (curTab === 'calendar') return 'カレンダー';
+  if (curTab === 'menu') {
+    if (menuMode === 'karte' || menuMode === 'kartePt') return 'カルテ';
+    if (menuMode === 'money') return '請求と支払';
+    if (menuMode === 'price') return '自分の料金の設定';
+    if (menuMode === 'plans') return '自分の予定';
+    if (menuMode === 'me') return '自分の情報';
+    return 'メニュー';
+  }
+  return 'ホーム';
+}
+function renderBand() {
+  var d = new Date();
+  $('bandDate').textContent = CT.fmtDate(CT.today()) + ' ' + (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
+  $('bandScreen').textContent = bandTitle();
+}
+function goTab(tab) {
+  curTab = tab;
+  if (tab !== 'home') homeMode = 'list';
+  if (tab === 'menu' && menuMode !== 'top' && menuMode !== 'karte') { /* 階層は保つ */ }
+  var tabs = $('tabbar').querySelectorAll('button');
+  for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('on', tabs[i].getAttribute('data-tab') === tab);
+  $('view-home').classList.toggle('on', tab === 'home');
+  $('view-request').classList.toggle('on', tab === 'request');
+  $('view-group').classList.toggle('on', tab === 'group');
+  $('view-calendar').classList.toggle('on', tab === 'calendar');
+  $('view-menu').classList.toggle('on', tab === 'menu');
+  render();
+}
+function render() {
+  S = CT.state;
+  resolveDemoMe();
+  renderBand();
+  var bd = $('tabBadge');
+  if (bd) {
+    var w = me() ? myJobs(['waiting']).length : 0;
+    bd.style.display = w ? '' : 'none';
+    bd.textContent = w ? String(w) : '';
+  }
+  if (!me()) { renderEntry(); return; }
+  if (curTab === 'home') {
+    if (homeMode === 'detail') renderDetail();
+    else if (homeMode === 'book') renderBook();
+    else renderHome();
+  }
+  else if (curTab === 'request') renderRequest();
+  else if (curTab === 'group') renderGroup();
+  else if (curTab === 'calendar') renderCalendar();
+  else if (curTab === 'menu') renderMenuTab();
+}
+
+/* ---------- 入口（登録の案内・登録・入り直し） ---------- */
+var entryStep = 'top';
+var entryCtId = null;
+var entryErr = '';
+var SEENKEY = 'caretaxi-v3-seen-invites';
+var inviteGone = false;
+function seenInvites() {
+  try { var a = JSON.parse(localStorage.getItem(SEENKEY)); if (a && a.length !== undefined) return a; } catch (e) {}
+  return [];
+}
+function setSeenInvites(a) { try { localStorage.setItem(SEENKEY, JSON.stringify(a)); } catch (e) {} }
+function checkInviteGone() {
+  var seen = seenInvites();
+  if (!seen.length) return;
+  var alive = {};
+  S.contractors.forEach(function (ct) { alive[ct.id] = true; });
+  for (var i = 0; i < seen.length; i++) if (!alive[seen[i]]) { inviteGone = true; return; }
+}
+function entryContractor() { return entryCtId ? CT.contractor(entryCtId) : null; }
+function renderEntry() {
+  if (curTab !== 'home') { goTab('home'); return; }
+  if (entryStep === 'form') return renderRegForm();
+  if (entryStep === 'done') return renderRegDone();
+  if (entryStep === 'expired') return renderExpired();
+  checkInviteGone();
+  var pending = S.contractors.filter(function (ct) { return !ct.registered; });
+  setSeenInvites(pending.map(function (ct) { return ct.id; }));
+  var h = '<div class="scroll">';
+  h += '<h2 class="sec">登録の案内</h2>';
+  if (inviteGone) {
+    h += '<div class="notice">この案内は時間が過ぎて消えました<span class="sub2">新しい案内を頼んでください</span></div>';
+  }
+  if (pending.length) {
+    h += '<div class="notice">登録の案内が届いています<span class="sub2">あなたへの案内です</span></div>';
+    h += pending.map(function (ct) {
+      return '<button class="pick" data-invite="' + ct.id + '"><span class="n">' + esc(ct.name) + '</span>' +
+        '<span class="s">押すと、登録が始まります</span></button>';
+    }).join('');
+    h += '<div class="note" style="margin-top:10px;">この案内は30分だけ使えます。過ぎた時は、新しい案内を頼んでください。</div>';
+  } else if (!inviteGone) {
+    h += '<div class="empty">登録の案内はまだ届いていません。協力業者さんを登録すると、ここに出ます。</div>';
+  }
+  var registered = S.contractors.filter(function (ct) { return ct.registered; });
+  if (registered.length) {
+    h += '<h2 class="sec">前に登録した方</h2>';
+    h += '<div class="note" style="margin-bottom:8px;">前に登録した事がある方は、自分の名前を押してください。そのまま仕事の画面に入ります。</div>';
+    h += registered.map(function (ct) {
+      return '<button class="pick" data-reenter="' + ct.id + '"><span class="n">' + esc(ct.name) + '</span>' +
+        '<span class="s">押すと、仕事の画面に入ります</span></button>';
+    }).join('');
+  }
+  if (entryErr) h += '<div style="color:#a33b3b;font-weight:800;margin-top:10px;">' + esc(entryErr) + '</div>';
+  h += '</div>';
+  $('view-home').innerHTML = h;
+  var bs = $('view-home').querySelectorAll('[data-invite]');
+  for (var i = 0; i < bs.length; i++) bs[i].addEventListener('click', function () {
+    entryCtId = this.getAttribute('data-invite');
+    entryStep = 'form'; entryErr = ''; inviteGone = false; render();
+  });
+  var rs = $('view-home').querySelectorAll('[data-reenter]');
+  for (var j = 0; j < rs.length; j++) rs[j].addEventListener('click', function () {
+    meId = this.getAttribute('data-reenter');
+    try { localStorage.setItem(MEKEY, meId); } catch (e) {}
+    entryStep = 'top'; entryErr = ''; inviteGone = false; render();
+  });
+}
+function renderExpired() {
+  var h = '<div class="scroll">' +
+    '<div class="notice">この案内は時間が過ぎて消えました<span class="sub2">新しい案内を頼んでください</span></div>' +
+    '<div style="margin-top:14px;"><button class="btn" id="expBack">戻る</button></div></div>';
+  $('view-home').innerHTML = h;
+  $('expBack').addEventListener('click', function () { entryStep = 'top'; inviteGone = false; render(); });
+}
+var regCanDo = [];
+function renderRegForm() {
+  var ct = entryContractor();
+  if (!ct) { entryStep = 'expired'; renderExpired(); return; }
+  if (ct.registered) { entryStep = 'top'; renderEntry(); return; }
+  regCanDo = (ct.canDo || []).slice();
+  var h = '<div class="scroll">' +
+    '<h2 class="sec">' + esc(ct.name) + 'さんの登録</h2>' +
+    '<div class="note" style="font-size:14.5px;margin-bottom:4px;">お名前を確認してください。</div>' +
+    '<div class="kv"><div class="k">業者さん</div><div class="v">' + esc(ct.name) + '</div></div>' +
+    '<label class="fl">名前の読み仮名（フリガナ）</label><input type="text" id="rgKana" value="' + esc(ct.kana || '') + '" placeholder="例：たかぎ">' +
+    '<label class="fl">電話番号（入れなくても大丈夫です）</label><input type="tel" id="rgPhone" value="' + esc(ct.phone || '') + '" placeholder="例：090-0000-0000">' +
+    '<label class="fl">できる事（当てはまる物を全部選んでください）</label><div class="optrow" id="rgCan">' +
+    CT.CANDO_OPTS.map(function (c) { return '<button class="opt' + (regCanDo.indexOf(c) >= 0 ? ' on' : '') + '" data-v="' + c + '">' + c + '</button>'; }).join('') + '</div>' +
+    '<div class="note" style="margin-top:5px;">仕事に合う依頼が届くように伝わります。後から「自分の情報」で変えられます。</div>' +
+    (entryErr ? '<div style="color:#a33b3b;font-weight:800;margin-top:10px;">' + esc(entryErr) + '</div>' : '') +
+    '<div class="row" style="margin-top:12px;"><button class="btn main grow" id="rgGo" style="min-height:56px;">登録する</button>' +
+    '<button class="btn" id="rgBack">戻る</button></div></div>';
+  $('view-home').innerHTML = h;
+  var canBox = $('rgCan');
+  var cbs = canBox.querySelectorAll('.opt');
+  for (var i = 0; i < cbs.length; i++) cbs[i].addEventListener('click', function () {
+    var v = this.getAttribute('data-v'); var ix = regCanDo.indexOf(v);
+    if (ix >= 0) { regCanDo.splice(ix, 1); this.classList.remove('on'); }
+    else { regCanDo.push(v); this.classList.add('on'); }
+  });
+  $('rgBack').addEventListener('click', function () { entryStep = 'top'; entryErr = ''; render(); });
+  $('rgGo').addEventListener('click', function () {
+    var kana = $('rgKana').value.trim();
+    var phone = $('rgPhone').value.trim();
+    if (!kana) { entryErr = '読み仮名を入れてください。'; render(); return; }
+    entryErr = '';
+    var btn = $('rgGo'); btn.disabled = true; btn.textContent = '登録しています…';
+    CT.registerContractor({ loginId: ct.loginId, person: ct.person || ct.name, kana: kana, phone: phone, canDo: regCanDo.slice() }).then(function (res) {
+      if (res.ok) {
+        meId = res.contractor.id;
+        try { localStorage.setItem(MEKEY, meId); } catch (e) {}
+        entryStep = 'done'; render();
+      } else if (res.reason === 'already') {
+        entryStep = 'top'; entryErr = 'もう登録が済んでいます。'; render();
+      } else if (res.reason === 'expired' || res.reason === 'not-found') {
+        entryStep = 'expired'; entryErr = ''; render();
+      } else {
+        entryErr = '今は登録できませんでした。少し待って、もう一度押してください。'; render();
+      }
+    });
+  });
+}
+function renderRegDone() {
+  var m = me();
+  var h = '<div class="scroll">' +
+    '<div class="notice">登録ができました</div>' +
+    '<div class="note" style="font-size:14.5px;">' + esc(m ? m.name : '') + 'さん、これから仕事が届くと、この画面に出ます。</div>' +
+    '<div style="margin-top:14px;"><button class="btn main big" id="doneGo">仕事の画面へ</button></div></div>';
+  $('view-home').innerHTML = h;
+  $('doneGo').addEventListener('click', function () { entryStep = 'top'; render(); });
+}
+
+/* ---------- 自分の情報（メニューの中） ---------- */
+var meCanDo = null;
+var meDocs = null;
+var meDraft = { kana: null, phone: null };
+var meMsg = '';
+var meErr = '';
+function shrinkImage(file, done) {
+  var url = URL.createObjectURL(file);
+  var img = new Image();
+  img.onload = function () {
+    var w = img.naturalWidth || 1, h = img.naturalHeight || 1;
+    var scale = Math.min(1, 900 / Math.max(w, h));
+    function enc(q) {
+      var cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(w * scale));
+      cv.height = Math.max(1, Math.round(h * scale));
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      return cv.toDataURL('image/jpeg', q);
+    }
+    var out = enc(0.78), q = 0.78;
+    while (out.length > 380000 && q > 0.42) { q -= 0.12; out = enc(q); }
+    if (out.length > 380000) { scale *= 0.65; out = enc(0.6); }
+    URL.revokeObjectURL(url);
+    done(out);
+  };
+  img.onerror = function () { URL.revokeObjectURL(url); done(null); };
+  img.src = url;
+}
+function docBlock(dateLabel, imgLabel, dateVal, imgVal, dateId, fileId, delId) {
+  var h = '<label class="fl">' + dateLabel + '</label>' +
+    '<input type="date" id="' + dateId + '" value="' + esc(dateVal || '') + '">' +
+    (dateVal ? '' : '<div class="missing">まだ入れていません</div>') +
+    '<label class="fl">' + imgLabel + '（入れなくても大丈夫です）</label>';
+  if (imgVal) {
+    h += '<img class="docimg" src="' + imgVal + '" alt="">' +
+      '<div class="row" style="margin-top:7px;"><label class="btn small" for="' + fileId + '">写真を付け直す</label>' +
+      '<button class="btn danger small" id="' + delId + '">写真を外す</button></div>';
+  } else {
+    h += '<div class="missing">まだ入れていません</div>' +
+      '<div style="margin-top:5px;"><label class="btn small" for="' + fileId + '">写真を付ける</label></div>';
+  }
+  h += '<input type="file" class="hiddenfile" id="' + fileId + '" accept="image/*">';
+  return h;
+}
+var MAPAPPKEY = 'caretaxi-v3-mapapp';
+var MAP_APPS = [
+  { id: 'google', name: 'Googleマップ' },
+  { id: 'apple', name: 'Appleマップ' },
+  { id: 'yahoo', name: 'Yahoo!カーナビ' }
+];
+function mapApp() {
+  var v = null;
+  try { v = localStorage.getItem(MAPAPPKEY); } catch (e) {}
+  return (v === 'apple' || v === 'yahoo') ? v : 'google';
+}
+function setMapApp(v) { try { localStorage.setItem(MAPAPPKEY, v); } catch (e) {} }
+function renderMe() {
+  var m = me();
+  if (!m) { menuMode = 'top'; renderMenuTop(); return; }
+  if (meCanDo === null) meCanDo = (m.canDo || []).slice();
+  if (meDocs === null) {
+    meDocs = {
+      inspDate: m.inspectionExpiry || '', insDate: m.insuranceExpiry || '',
+      inspImg: m.inspectionImage || '', insImg: m.insuranceImage || ''
+    };
+  }
+  var kanaVal = meDraft.kana !== null ? meDraft.kana : (m.kana || '');
+  var phoneVal = meDraft.phone !== null ? meDraft.phone : (m.phone || '');
+  var h = '<div class="scroll">' +
+    '<div style="margin-bottom:10px;"><button class="btn" id="meBack">← メニューへ戻る</button></div>' +
+    '<h2 class="sec">自分の情報</h2>' +
+    '<div class="kv"><div class="k">業者さん</div><div class="v">' + esc(m.name) + '</div></div>' +
+    (m.vehicle ? '<div class="kv"><div class="k">車両</div><div class="v">' + esc(m.vehicle) + '</div></div>' : '') +
+    '<label class="fl">名前の読み仮名（フリガナ）</label><input type="text" id="meKana" value="' + esc(kanaVal) + '" placeholder="例：たかぎ">' +
+    '<label class="fl">電話番号（入れなくても大丈夫です）</label><input type="tel" id="mePhone" value="' + esc(phoneVal) + '" placeholder="例：090-0000-0000">' +
+    '<label class="fl">できる事（当てはまる物を全部選んでください）</label><div class="optrow" id="meCan">' +
+    CT.CANDO_OPTS.map(function (c) { return '<button class="opt' + (meCanDo.indexOf(c) >= 0 ? ' on' : '') + '" data-v="' + c + '">' + c + '</button>'; }).join('') + '</div>' +
+    '<div class="note" style="margin-top:5px;">仕事に合う依頼が届くように伝わります。</div>' +
+    '<h2 class="sec">地図アプリ</h2>' +
+    '<div class="note">仕事の住所から地図を開く時に使うアプリです。この端末に入っているアプリを選んでください。</div>' +
+    '<div class="optrow" id="meMapApp" style="margin-top:7px;">' +
+    MAP_APPS.map(function (a) { return '<button class="opt' + (mapApp() === a.id ? ' on' : '') + '" data-mapapp="' + a.id + '">' + a.name + '</button>'; }).join('') + '</div>' +
+    '<h2 class="sec">車検と保険</h2>' +
+    '<div class="note">期限が近づいた時に分かるようにするための物です。</div>' +
+    docBlock('車検の期限', '車検証の写真', meDocs.inspDate, meDocs.inspImg, 'meInspDate', 'meInspFile', 'meInspDel') +
+    docBlock('保険の期限', '保険の証券の写真', meDocs.insDate, meDocs.insImg, 'meInsDate', 'meInsFile', 'meInsDel') +
+    (meErr ? '<div style="color:#a33b3b;font-weight:800;margin-top:10px;">' + esc(meErr) + '</div>' : '') +
+    (meMsg ? '<div style="color:#12808a;font-weight:800;margin-top:10px;">' + esc(meMsg) + '</div>' : '') +
+    '<div style="margin-top:12px;"><button class="btn main big" id="meSave">この内容にする</button></div>' +
+    '</div>';
+  $('view-menu').innerHTML = h;
+  $('meBack').addEventListener('click', function () { menuMode = 'top'; render(); });
+  var canBox = $('meCan');
+  var cbs = canBox.querySelectorAll('.opt');
+  for (var i = 0; i < cbs.length; i++) cbs[i].addEventListener('click', function () {
+    var v = this.getAttribute('data-v'); var ix = meCanDo.indexOf(v);
+    if (ix >= 0) { meCanDo.splice(ix, 1); this.classList.remove('on'); }
+    else { meCanDo.push(v); this.classList.add('on'); }
+    meMsg = '';
+  });
+  var mapBox = $('meMapApp');
+  if (mapBox) {
+    var mbs = mapBox.querySelectorAll('.opt');
+    for (var mi2 = 0; mi2 < mbs.length; mi2++) mbs[mi2].addEventListener('click', function () {
+      setMapApp(this.getAttribute('data-mapapp'));
+      var all = mapBox.querySelectorAll('.opt');
+      for (var j2 = 0; j2 < all.length; j2++) all[j2].classList.toggle('on', all[j2] === this);
+      meMsg = '';
+    });
+  }
+  $('meKana').addEventListener('input', function () { meDraft.kana = this.value; });
+  $('mePhone').addEventListener('input', function () { meDraft.phone = this.value; });
+  $('meInspDate').addEventListener('input', function () { meDocs.inspDate = this.value; });
+  $('meInsDate').addEventListener('input', function () { meDocs.insDate = this.value; });
+  $('meInspDate').addEventListener('change', function () { meDocs.inspDate = this.value; meMsg = ''; renderMe(); });
+  $('meInsDate').addEventListener('change', function () { meDocs.insDate = this.value; meMsg = ''; renderMe(); });
+  function bindFile(fileId, key) {
+    var f = $(fileId);
+    if (!f) return;
+    f.addEventListener('change', function () {
+      var file = this.files && this.files[0];
+      if (!file) return;
+      shrinkImage(file, function (out) {
+        if (out) { meDocs[key] = out; meErr = ''; }
+        else meErr = 'その写真は付けられませんでした。';
+        meMsg = '';
+        renderMe();
+      });
+    });
+  }
+  bindFile('meInspFile', 'inspImg');
+  bindFile('meInsFile', 'insImg');
+  var del1 = $('meInspDel');
+  if (del1) del1.addEventListener('click', function () { meDocs.inspImg = ''; meMsg = ''; renderMe(); });
+  var del2 = $('meInsDel');
+  if (del2) del2.addEventListener('click', function () { meDocs.insImg = ''; meMsg = ''; renderMe(); });
+  $('meSave').addEventListener('click', function () {
+    var kana = $('meKana').value.trim();
+    var phone = $('mePhone').value.trim();
+    if (!kana) { meErr = '読み仮名を入れてください。'; meMsg = ''; renderMe(); return; }
+    meErr = '';
+    var btn = $('meSave'); btn.disabled = true; btn.textContent = '送っています…';
+    CT.updateContractorProfile({
+      loginId: m.loginId, kana: kana, phone: phone, canDo: meCanDo.slice(),
+      inspectionExpiry: meDocs.inspDate, insuranceExpiry: meDocs.insDate,
+      inspectionImage: meDocs.inspImg || null, insuranceImage: meDocs.insImg || null
+    }).then(function (res) {
+      if (res.ok) {
+        meMsg = '伝わりました。';
+        meCanDo = null; meDocs = null; meDraft = { kana: null, phone: null };
+        render();
+      } else { meErr = '今は送れませんでした。少し待って、もう一度押してください。'; renderMe(); }
+    });
+  });
+}
+
+/* ---------- 自分の予定（メニューの中） ---------- */
+function renderPlans() {
+  var mine = S.privatePlans.filter(function (p) { return p.contractorId === meId; })
+    .sort(function (a, b) {
+      if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+      return CT.timeToMin(a.start) - CT.timeToMin(b.start);
+    });
+  var h = '<div class="scroll">';
+  h += '<div style="margin-bottom:10px;"><button class="btn" id="plBack">← メニューへ戻る</button></div>';
+  h += '<div class="note" style="font-size:14px;margin-bottom:9px;">ここに入れた時間には、新しい依頼は入らなくなります。他の方には、その時間に予定がある事だけが伝わり、中身は見えません。</div>';
+  h += '<div class="card flat">' +
+    '<label class="fl" style="margin-top:0;">日付</label><input type="date" id="plDate" value="' + CT.today() + '">' +
+    '<div class="row"><div class="grow"><label class="fl">始め</label><input type="time" id="plStart" value="12:00"></div>' +
+    '<div class="grow"><label class="fl">終わり</label><input type="time" id="plEnd" value="13:00"></div></div>' +
+    '<label class="fl">予定の名前（自分だけに見えます）</label><input type="text" id="plTitle" placeholder="例：私用">' +
+    '<div style="margin-top:11px;"><button class="btn main" id="plAdd">予定を入れる</button></div></div>';
+  h += '<h2 class="sec">入っている予定</h2>';
+  h += mine.length ? mine.map(function (p) {
+    return '<div class="planrow"><span style="font-weight:800;">' + CT.fmtDateShort(p.date) + '</span>' +
+      '<span>' + esc(p.start) + '〜' + esc(p.end) + '</span>' +
+      '<span class="grow" style="font-weight:700;">' + esc(p.title) + '</span>' +
+      '<button class="btn danger small" data-del="' + p.id + '">消す</button></div>';
+  }).join('') : '<div class="empty">予定は入っていません。</div>';
+  h += '</div>';
+  $('view-menu').innerHTML = h;
+  $('plBack').addEventListener('click', function () { menuMode = 'top'; render(); });
+  $('plAdd').addEventListener('click', function () {
+    var date = $('plDate').value, st = $('plStart').value, en = $('plEnd').value;
+    if (!date || !st || !en) return;
+    S.privatePlans.push({ id: CT.newId('pp'), contractorId: meId, date: date, start: st, end: en, title: $('plTitle').value.trim() || '予定' });
+    CT.save(); renderPlans();
+  });
+  var dels = $('view-menu').querySelectorAll('[data-del]');
+  for (var i = 0; i < dels.length; i++) dels[i].addEventListener('click', function () {
+    var id = this.getAttribute('data-del');
+    S.privatePlans = S.privatePlans.filter(function (p) { return p.id !== id; });
+    CT.save(); renderPlans();
+  });
+}
+
+/* ---------- 地図 ---------- */
+function openMap(r, which) {
+  var name = which === 'from' ? r.fromPlace : r.toPlace;
+  var addr = CT.placeAddress(r, which);
+  var app = mapApp();
+  var msg = $('dMapMsg');
+  function go(url) {
+    var a = document.createElement('a');
+    a.href = url; a.target = '_blank'; a.rel = 'noopener';
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 100);
+  }
+  CT.placeCoords(r, which).then(function (c) {
+    if (app === 'yahoo') {
+      if (!c) { if (msg) msg.textContent = '地図を開けませんでした'; return; }
+      go('yjcarnavi://navi/select?lat=' + c.lat + '&lon=' + c.lng + '&name=' + encodeURIComponent(name || ''));
+      return;
+    }
+    var dest = c ? (c.lat + ',' + c.lng) : encodeURIComponent(addr);
+    if (app === 'apple') go('https://maps.apple.com/?daddr=' + dest);
+    else go('https://www.google.com/maps/dir/?api=1&destination=' + dest);
+  });
+}
+function placeKv(r, which, label) {
+  var name = which === 'from' ? r.fromPlace : r.toPlace;
+  var addr = CT.placeAddress(r, which);
+  var h = '<div class="kv"><div class="k">' + label + '</div><div class="v">' + esc(name);
+  if (addr) {
+    h += '<div style="font-size:13.5px;color:#5f7477;font-weight:700;">' + esc(addr) + '</div>' +
+      '<div style="margin-top:5px;"><button class="btn small" data-map="' + which + '">地図で開く</button></div>';
+  }
+  return h + '</div></div>';
+}
+
+/* ---------- 仕事の進み具合と、到着の自動検知（位置情報） ---------- */
+var GPS_ARRIVE_M = 100;
+function pad2(n) { return (n < 10 ? '0' : '') + n; }
+function stampOf(ts) {
+  var d = ts ? new Date(ts) : new Date();
+  return CT.toStr(d) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
+function timeOf(stamp) { return stamp ? String(stamp).slice(11, 16) : ''; }
+function nextAction(r) {
+  if (r.stage === 'fixed') return { act: 'depart', label: '向かいます' };
+  if (r.stage !== 'doing') return null;
+  switch (r.progress) {
+    case 'departed': return { act: 'arriveFrom', label: '着きました' };
+    case 'arrived': return { act: 'meet', label: '患者さんと会えました' };
+    case 'met': return { act: 'departDest', label: '乗せて出発します' };
+    case 'toDest': return { act: 'arriveTo', label: '着きました' };
+    case 'destArrived': return { act: 'finish', label: '終わりました' };
+    default: return { act: 'arriveFrom', label: '着きました' };
+  }
+}
+function applyArrival(r, which, pos) {
+  var stamp = stampOf(pos ? pos.timestamp : null);
+  if (which === 'from') {
+    r.pickupAt = stamp; r.pickupBy = pos ? 'gps' : 'manual'; r.progress = 'arrived';
+    CT.logHistory(r, '迎え先に着きました', 'arrive');
+  } else {
+    r.destAt = stamp; r.destBy = pos ? 'gps' : 'manual'; r.progress = 'destArrived';
+    CT.logHistory(r, '行き先に着きました', 'arrive2');
+  }
+  CT.save();
+  render();
+}
+function doFlowAction(r, act) {
+  if (!r) return;
+  if (act === 'depart') { r.progress = 'departed'; CT.setStage(r, 'doing', '向かいました'); }
+  else if (act === 'arriveFrom') applyArrival(r, 'from', null);
+  else if (act === 'meet') { r.progress = 'met'; CT.logHistory(r, '患者さんと会えました', 'meet'); CT.save(); }
+  else if (act === 'departDest') { r.progress = 'toDest'; CT.logHistory(r, '乗せて出発しました'); CT.save(); }
+  else if (act === 'arriveTo') applyArrival(r, 'to', null);
+  else if (act === 'finish') CT.setStage(r, 'done', '終わりました', 'done');
+}
+function gpsNextTarget(r) {
+  if (!r) return null;
+  if (!r.pickupAt) return 'from';
+  if (!r.destAt) return 'to';
+  return null;
+}
+var gps = { watchId: null, resId: null, coords: null, coordsFor: null, lastPos: null, errText: '', noCoords: false };
+function gpsJob() {
+  if (curTab !== 'home' || homeMode === 'book' || !me()) return null;
+  var doing = myJobs(['doing']);
+  for (var i = 0; i < doing.length; i++) if (doing[i].progress !== 'destArrived') return doing[i];
+  return null;
+}
+function stopGps() {
+  if (gps.watchId !== null && navigator.geolocation) { try { navigator.geolocation.clearWatch(gps.watchId); } catch (e) {} }
+  gps.watchId = null; gps.resId = null; gps.coords = null; gps.coordsFor = null;
+}
+function syncGps() {
+  var r = gpsJob();
+  if (!r) { stopGps(); return; }
+  if (gps.resId !== r.id) {
+    stopGps();
+    gps.resId = r.id; gps.coordsFor = r.id; gps.errText = ''; gps.noCoords = false;
+    var rid = r.id;
+    Promise.all([CT.placeCoords(r, 'from'), CT.placeCoords(r, 'to')]).then(function (cs) {
+      if (gps.coordsFor !== rid) return;
+      gps.coords = { from: cs[0], to: cs[1] };
+      if (!cs[0] && !cs[1]) gps.noCoords = true;
+      paintGpsLine();
+    });
+  }
+  if (!navigator.geolocation) { gps.errText = 'この端末では位置が使えません'; paintGpsLine(); return; }
+  if (gps.watchId === null) {
+    try {
+      gps.watchId = navigator.geolocation.watchPosition(onGpsPos, onGpsErr, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+    } catch (e) { gps.errText = '位置が取れていません'; }
+  }
+  paintGpsLine();
+}
+function onGpsPos(pos) {
+  gps.lastPos = pos; gps.errText = '';
+  var r = gps.resId ? CT.reservation(gps.resId) : null;
+  if (!r || r.stage !== 'doing' || r.contractorId !== meId) { stopGps(); return; }
+  var c = gps.coords;
+  if (c) {
+    var dFrom = c.from ? CT.distanceM(pos.coords, c.from) : null;
+    var dTo = c.to ? CT.distanceM(pos.coords, c.to) : null;
+    if (!r.pickupAt && dFrom !== null && dFrom <= GPS_ARRIVE_M) { applyArrival(r, 'from', pos); return; }
+    if (!r.destAt && dTo !== null && dTo <= GPS_ARRIVE_M && (r.pickupAt || (dFrom !== null && dFrom > GPS_ARRIVE_M))) { applyArrival(r, 'to', pos); return; }
+  }
+  paintGpsLine();
+}
+function onGpsErr() {
+  gps.errText = '位置が取れていません';
+  paintGpsLine();
+}
+function gpsLineText() {
+  var r = gps.resId ? CT.reservation(gps.resId) : null;
+  if (!r || r.stage !== 'doing') return '';
+  var target = gpsNextTarget(r);
+  if (!target) return '';
+  var label = target === 'from' ? '迎え先' : '行き先';
+  if (gps.noCoords) return 'この場所の位置が分かりません。着いたら「着きました」を押してください。';
+  if (gps.errText) return gps.errText + '。着いたら「着きました」を押してください。';
+  if (!gps.coords || !gps.lastPos) return label + 'への到着は、近づくと自動で分かります。';
+  if (!gps.coords[target]) return 'この場所の位置が分かりません。着いたら「着きました」を押してください。';
+  var d = CT.distanceM(gps.lastPos.coords, gps.coords[target]);
+  if (d === null) return '';
+  return label + 'まで ' + CT.fmtDistance(d);
+}
+function paintGpsLine() {
+  var el = $('gpsLine');
+  if (el) el.textContent = gpsLineText();
+}
+function arrivalLines(r) {
+  var h = '';
+  if (r.pickupAt) h += '<div class="arrline">迎え先には ' + timeOf(r.pickupAt) + ' に着きました' + (r.pickupBy === 'gps' ? '（位置で分かりました）' : '') + '</div>';
+  if (r.destAt) h += '<div class="arrline">行き先には ' + timeOf(r.destAt) + ' に着きました' + (r.destBy === 'gps' ? '（位置で分かりました）' : '') + '</div>';
+  return h;
+}
+
+/* ---------- 仕事のカード ---------- */
+var noteDrafts = {};
+var noteSavedFor = {};
+function instLine(r) {
+  var un = unreadInst(r);
+  if (un > 0) return '<div class="sub strong" style="color:#123f7b;">新しい指示が ' + un + ' 件あります</div>';
+  if (r.instructions && r.instructions.length) return '<div class="sub strong" style="color:#123f7b;">指示が ' + r.instructions.length + ' 件あります</div>';
+  return '';
+}
+function jobCard(r, withButtons, compact) {
+  var p = CT.patient(r.patientId);
+  if (compact) {
+    return '<div class="card done" data-job="' + r.id + '">' +
+      '<div class="top"><span class="time">' + CT.fmtDateShort(r.date) + ' ' + esc(CT.fmtTime(r)) + '</span>' +
+      '<span class="name">' + esc(p ? p.name : '') + 'さん</span><span class="grow"></span>' + chip(r.stage) + '</div>' +
+      '<div class="sub">' + esc(r.jobType) + '　' + esc(r.fromPlace) + ' → ' + esc(r.toPlace) + '</div></div>';
+  }
+  var h = '<div class="card job ' + r.stage + '" data-job="' + r.id + '">' +
+    '<div class="top"><span class="time">' + esc(CT.fmtTime(r)) + '</span>' +
+    '<span class="cdate">' + CT.fmtDateShort(r.date) + '</span><span class="grow"></span>' + chip(r.stage) + '</div>' +
+    '<div class="jname">' + esc(p ? p.name : '') + 'さん</div>' +
+    '<div class="sub">' + esc(r.jobType) + '　' + esc(r.fromPlace) + ' → ' + esc(r.toPlace) + '</div>';
+  if (r.payPattern === 'collect') h += '<div class="sub strong" style="color:#7a5410;">当日現金払いで ' + CT.fmtMoney(r.amount) + ' を受け取る仕事です</div>';
+  h += instLine(r);
+  if (withButtons) {
+    h += '<div class="row" style="margin-top:9px;">' +
+      '<button class="btn main grow" data-accept="' + r.id + '">受けます</button>' +
+      '<button class="btn warn grow" data-decline="' + r.id + '">受けられません</button></div>';
+  }
+  return h + '</div>';
+}
+function heroCard(r, isDoing) {
+  var p = CT.patient(r.patientId);
+  var na = nextAction(r) || { act: 'depart', label: '向かいます' };
+  var h = '<div class="hero' + (isDoing ? ' doing' : '') + '" data-job="' + r.id + '">' +
+    '<div class="htop"><span class="hlab">' + (isDoing ? '今の仕事' : '次の仕事') + '</span><span class="grow"></span>' + chip(r.stage) + '</div>' +
+    '<div class="htop" style="margin-top:2px;"><span class="htime">' + esc(CT.fmtTime(r)) + '</span>' +
+    '<span class="hdate">' + CT.fmtDate(r.date) + '</span></div>' +
+    '<div class="hname">' + esc(p ? p.name : '') + 'さん</div>' +
+    '<div class="hroute">' + esc(r.fromPlace) + ' → ' + esc(r.toPlace) + '</div>' +
+    '<div class="hsub">' + esc(r.jobType) + '</div>';
+  if (p && p.caution) h += '<div class="hcaution">気をつける事：' + esc(p.caution) + '</div>';
+  if (r.payPattern === 'collect') h += '<div class="hsub" style="font-weight:800;color:#7a5410;">当日現金払いで ' + CT.fmtMoney(r.amount) + ' を受け取る仕事です</div>';
+  h += instLine(r);
+  h += arrivalLines(r);
+  if (isDoing && gpsNextTarget(r)) h += '<div class="hsub" id="gpsLine"></div>';
+  h += '<div class="hact"><button class="btn main big heroact" data-act="' + na.act + '">' + na.label + '</button>';
+  if (isDoing && r.progress === 'arrived') {
+    h += '<button class="btn big heroact" data-act="departDest" style="margin-top:8px;">乗せて出発します</button>';
+  }
+  h += '</div>';
+  return h + '</div>';
+}
+function openDetail(id, from) {
+  detailId = id;
+  detailFrom = from || 'home';
+  if (curTab !== 'home') { goTab('home'); }
+  homeMode = 'detail';
+  render();
+}
+function bindJobCards(root) {
+  var cards = root.querySelectorAll('[data-job]');
+  for (var i = 0; i < cards.length; i++) cards[i].addEventListener('click', function (e) {
+    if (e.target.getAttribute('data-accept') || e.target.getAttribute('data-decline') || e.target.getAttribute('data-act')) return;
+    openDetail(this.getAttribute('data-job'), curTab);
+  });
+  var acc = root.querySelectorAll('[data-accept]');
+  for (var j = 0; j < acc.length; j++) acc[j].addEventListener('click', function () {
+    var r = CT.reservation(this.getAttribute('data-accept'));
+    CT.setStage(r, 'fixed', me().name + 'さんが受けました', 'accept');
+    render();
+  });
+  var dec = root.querySelectorAll('[data-decline]');
+  for (var k = 0; k < dec.length; k++) dec[k].addEventListener('click', function () {
+    var r = CT.reservation(this.getAttribute('data-decline'));
+    var nm = me().name;
+    r.contractorId = null;
+    CT.setStage(r, 'unrequested', nm + 'さんが受けられなかったので、まだ依頼していない状態に戻りました');
+    render();
+  });
+  var acts = root.querySelectorAll('.heroact');
+  for (var a2 = 0; a2 < acts.length; a2++) acts[a2].addEventListener('click', function (e) {
+    e.stopPropagation();
+    var hero = root.querySelector('.hero');
+    var r = hero ? CT.reservation(hero.getAttribute('data-job')) : null;
+    if (!r) return;
+    doFlowAction(r, this.getAttribute('data-act'));
+    render();
+  });
+}
+
+/* ---------- ホーム ---------- */
+function renderHome() {
+  var waiting = myJobs(['waiting']);
+  var doing = myJobs(['doing']);
+  var upcomingAll = myJobs(['fixed', 'doing']).filter(function (r) { return r.date >= CT.today(); });
+  var done = myJobs(['done']).reverse().slice(0, 10);
+  var hero = null, heroDoing = false;
+  if (doing.length) { hero = doing[0]; heroDoing = true; }
+  else {
+    var todays = upcomingAll.filter(function (r) { return r.date === CT.today() && r.stage === 'fixed'; });
+    if (todays.length) hero = todays[0];
+  }
+  var upcoming = hero ? upcomingAll.filter(function (r) { return r.id !== hero.id; }) : upcomingAll;
+  var h = '<div class="scroll">';
+  h += '<button class="btn-book" type="button" id="bookStart">＋ 予約を受ける</button>';
+  if (waiting.length) {
+    h += '<div class="notice">新しい仕事が届きました（' + waiting.length + '件）<span class="sub2">下の仕事の「受けます」を押してください</span></div>';
+  }
+  if (hero) h += heroCard(hero, heroDoing);
+  if (waiting.length) {
+    h += '<h2 class="sec">新しく届いた依頼</h2>';
+    h += waiting.map(function (r) { return jobCard(r, true); }).join('');
+  }
+  /* 今日の自分の仕事（自分の予定も同じ並びに） */
+  var tJobs = myJobs(['fixed', 'doing', 'done']).filter(function (r) { return r.date === CT.today(); });
+  var tPlans = S.privatePlans.filter(function (p) { return p.contractorId === meId && p.date === CT.today(); });
+  var items = [];
+  tJobs.forEach(function (r) { items.push({ t: CT.timeToMin(r.time), r: r }); });
+  tPlans.forEach(function (p) { items.push({ t: CT.timeToMin(p.start), p: p }); });
+  items.sort(function (a, b) { return a.t - b.t; });
+  h += '<h2 class="sec">今日の自分の仕事</h2>';
+  if (items.length) {
+    h += '<div class="card flat">' + items.map(function (it) {
+      if (it.p) {
+        return '<div class="jobrow"><div class="jobtime">' + esc(it.p.start) + '</div>' +
+          '<div class="jobbody plan"><span class="planname">自分の予定</span> <span class="chip st-unreq">' + esc(it.p.title) + '</span>' +
+          '<div class="route">' + esc(it.p.end) + 'まで</div></div></div>';
+      }
+      var r = it.r;
+      var p = CT.patient(r.patientId);
+      var st = r.stage === 'done' ? ' <span class="chip st-done">終わりました</span>' : (r.stage === 'doing' ? ' <span class="chip st-doing">業務中</span>' : '');
+      return '<div class="jobrow"><div class="jobtime">' + esc(CT.fmtTime(r)) + '</div>' +
+        '<div class="jobbody" data-job="' + r.id + '"><span class="pname">' + esc(p ? p.name : '') + 'さん</span>' + st +
+        '<div class="jobkind">' + esc(r.jobType) + '</div>' +
+        '<div class="route">' + esc(r.fromPlace) + ' → ' + esc(r.toPlace) + '</div></div></div>';
+    }).join('') + '</div>';
+  } else {
+    h += '<div class="empty">今日の仕事は入っていません。</div>';
+  }
+  if (upcoming.length) {
+    h += '<h2 class="sec">これからの仕事</h2>';
+    h += upcoming.map(function (r) { return jobCard(r, false); }).join('');
+  }
+  if (done.length) {
+    h += '<h2 class="sec">終わった仕事</h2>';
+    h += done.map(function (r) { return jobCard(r, false, true); }).join('');
+  }
+  h += '</div>';
+  $('view-home').innerHTML = h;
+  $('bookStart').addEventListener('click', function () { startBook(); });
+  bindJobCards($('view-home'));
+  var bodies = $('view-home').querySelectorAll('.jobbody[data-job]');
+  for (var b2 = 0; b2 < bodies.length; b2++) bodies[b2].addEventListener('click', function () {
+    openDetail(this.getAttribute('data-job'), 'home');
+  });
+  syncGps();
+}
+
+/* ---------- 仕事の詳しい内容 ---------- */
+function renderDetail() {
+  var r = CT.reservation(detailId);
+  if (!r || r.contractorId !== meId) { homeMode = 'list'; renderHome(); return; }
+  var p = CT.patient(r.patientId);
+  var insts = r.instructions || [];
+  if (insts.length > (r.instRead || 0)) { r.instRead = insts.length; CT.save(); }
+  var h = '<div class="scroll">';
+  h += '<div class="row" style="margin-bottom:5px;"><button class="btn small" id="dBack" style="white-space:nowrap;">← 戻る</button>' +
+    '<span class="grow"></span>' + chip(r.stage) + '</div>' +
+    '<div style="font-size:19px;font-weight:900;margin-bottom:10px;">' + CT.fmtDate(r.date) + ' ' + esc(CT.fmtTime(r)) + '</div>';
+  if (r.stage === 'doing' || r.stage === 'done') {
+    var noteVal = (noteDrafts[r.id] !== undefined) ? noteDrafts[r.id] : (r.handoverNote || '');
+    var noteMsg = (noteSavedFor[r.id] && noteVal === (r.handoverNote || '')) ? '残しました。伝わります。' : '';
+    h += '<h2 class="sec" style="margin-top:0;">申し送り</h2>' +
+      '<div class="note" style="margin-bottom:5px;">患者さんの様子や、次に気をつける事があれば書いてください。書かなくても構いません。</div>' +
+      '<textarea id="dNote" placeholder="例：診察が長引きました">' + esc(noteVal) + '</textarea>' +
+      '<div class="row" style="margin-top:9px;"><button class="btn main" id="dNoteBtn"' + (noteVal.trim() ? '' : ' disabled') + '>申し送りを残す</button><span id="dNoteMsg" class="note">' + noteMsg + '</span></div>';
+  }
+  if (p && p.caution) h += '<div class="caution"><span class="ct">気をつける事</span>' + esc(p.caution) + '</div>';
+  if (insts.length) {
+    var unacked = insts.length - (r.instAck || 0);
+    h += '<div class="instbox"><span class="ct">指示</span>' +
+      insts.map(function (x) { return '<div class="irow">' + esc(x.text) + ' <span class="iat">' + esc(x.at || '') + '</span></div>'; }).join('') +
+      (unacked > 0
+        ? '<div style="margin-top:7px;"><button class="btn main small" id="dAck">了解</button></div>'
+        : '<div class="iat" style="margin-top:4px;">了解済みです</div>') +
+      '</div>';
+  }
+  h += '<div class="kv"><div class="k">患者さん</div><div class="v">' + esc(p ? p.name : '') + 'さん</div></div>';
+  if (r.timeNote) h += '<div class="kv"><div class="k">時刻</div><div class="v">' + esc(r.timeNote) + '</div></div>';
+  h += '<div class="kv"><div class="k">仕事</div><div class="v">' + esc(r.jobType) + '</div></div>';
+  h += placeKv(r, 'from', '迎え場所');
+  h += placeKv(r, 'to', '行き先');
+  h += '<div id="dMapMsg" style="color:#a33b3b;font-weight:800;margin-top:4px;"></div>';
+  if (r.conditions && r.conditions.length) h += '<div class="kv"><div class="k">状態</div><div class="v">' + esc(r.conditions.join('、')) + '</div></div>';
+  if (r.equipment && r.equipment.length) h += '<div class="kv"><div class="k">資機材</div><div class="v">' + esc(r.equipment.join('、')) + '</div></div>';
+  if (r.attendant) h += '<div class="kv"><div class="k">付き添い</div><div class="v">' + esc(r.attendant) + '</div></div>';
+  if (r.payPattern === 'collect') {
+    h += '<div class="collectbox"><div class="lab">当日現金払いの金額</div><div class="amt">' + CT.fmtMoney(r.amount) + '</div></div>';
+  } else {
+    h += '<div class="kv"><div class="k">金額</div><div class="v">' + CT.fmtMoney(r.amount) + '</div></div>';
+  }
+  h += '<div style="margin-top:14px;">';
+  if (r.stage === 'waiting') {
+    h += '<div class="row"><button class="btn main grow" id="dAccept" style="min-height:56px;">受けます</button>' +
+      '<button class="btn warn grow" id="dDecline" style="min-height:56px;">受けられません</button></div>';
+  } else if (r.stage === 'fixed' || r.stage === 'doing') {
+    h += arrivalLines(r);
+    if (r.stage === 'doing' && gpsNextTarget(r)) h += '<div class="gpsline" id="gpsLine"></div>';
+    var na2 = nextAction(r);
+    if (na2) {
+      h += '<button class="btn main big" id="dFlow" data-act="' + na2.act + '">' + na2.label + '</button>';
+      if (r.stage === 'doing' && r.progress === 'arrived') {
+        h += '<button class="btn big" id="dFlow2" data-act="departDest" style="margin-top:9px;">乗せて出発します</button>';
+      }
+    }
+  }
+  h += '</div>';
+  if (r.history && r.history.length) {
+    h += '<h2 class="sec">これまでの経過</h2><div class="note">' +
+      r.history.slice().reverse().map(function (x) { return '<div>' + esc(x.at) + '　' + esc(x.text) + '</div>'; }).join('') + '</div>';
+  }
+  h += '</div>';
+  $('view-home').innerHTML = h;
+  renderBand();
+  $('dBack').addEventListener('click', function () {
+    homeMode = 'list'; detailId = null;
+    if (detailFrom === 'calendar') goTab('calendar');
+    else render();
+  });
+  var ack = $('dAck');
+  if (ack) ack.addEventListener('click', function () {
+    r.instAck = (r.instructions || []).length;
+    CT.logHistory(r, '指示に了解しました');
+    CT.save();
+    renderDetail();
+  });
+  var mapBtns = $('view-home').querySelectorAll('[data-map]');
+  for (var mi = 0; mi < mapBtns.length; mi++) mapBtns[mi].addEventListener('click', function () {
+    openMap(r, this.getAttribute('data-map'));
+  });
+  var acc = $('dAccept');
+  if (acc) acc.addEventListener('click', function () { CT.setStage(r, 'fixed', me().name + 'さんが受けました', 'accept'); renderDetail(); });
+  var dec = $('dDecline');
+  if (dec) dec.addEventListener('click', function () {
+    var nm = me().name; r.contractorId = null;
+    CT.setStage(r, 'unrequested', nm + 'さんが受けられなかったので、まだ依頼していない状態に戻りました');
+    homeMode = 'list'; detailId = null; render();
+  });
+  var df = $('dFlow');
+  if (df) df.addEventListener('click', function () { doFlowAction(r, this.getAttribute('data-act')); renderDetail(); });
+  var df2 = $('dFlow2');
+  if (df2) df2.addEventListener('click', function () { doFlowAction(r, this.getAttribute('data-act')); renderDetail(); });
+  var nta = $('dNote');
+  if (nta) nta.addEventListener('input', function () {
+    noteDrafts[r.id] = this.value;
+    var nb2 = $('dNoteBtn');
+    if (nb2) nb2.disabled = !this.value.trim();
+    if (this.value !== (r.handoverNote || '')) {
+      noteSavedFor[r.id] = false;
+      var nm = $('dNoteMsg');
+      if (nm) nm.textContent = '';
+    }
+  });
+  var nb = $('dNoteBtn');
+  if (nb) nb.addEventListener('click', function () {
+    var v = $('dNote').value;
+    if (!v.trim()) return;
+    r.handoverNote = v;
+    noteDrafts[r.id] = v;
+    noteSavedFor[r.id] = true;
+    CT.logHistory(r, '申し送りを残しました'); CT.save();
+    $('dNoteMsg').textContent = '残しました。伝わります。';
+  });
+  syncGps();
+}
+
+/* ---------- 予約を受ける（候補から選ぶ流れ） ---------- */
+var JOB_TYPES = ['受診の送迎', '透析の送迎', '転院', '退院の送迎', '入院の送迎', '買い物の付き添い', '付き添い介助', 'その他'];
+var COND_OPTS = ['車椅子', '車椅子（リクライニング）', 'ストレッチャーが必要', '歩行器を使う', '歩く事はできるが介助が要る', '認知症', '酸素を使っている', '透析'];
+var EQUIP_OPTS = ['車椅子', 'リクライニング車椅子', 'ストレッチャー'];
+var reg = null;
+function startBook(presetDate) {
+  reg = {
+    step: 'patient', patientId: null, date: presetDate || null, time: null,
+    jobType: '', fromPlace: '', toPlace: '', conditions: [], equipment: [], attendant: '',
+    amount: '', payPattern: 'collect', billKind: null, billToId: null, durationMin: 60,
+    doneId: null
+  };
+  homeMode = 'book';
+  if (curTab !== 'home') { goTab('home'); return; }
+  render();
+}
+function stepsBar(cur) {
+  var names = ['患者さん', '日付', '時刻', '内容'];
+  var keys = ['patient', 'date', 'time', 'detail'];
+  return '<div class="steps">' + names.map(function (n, i) {
+    return '<span class="' + (keys[i] === cur ? 'on' : '') + '">' + (i + 1) + '．' + n + '</span>';
+  }).join('') + '</div>';
+}
+function renderBook() {
+  renderBand();
+  if (!reg) { homeMode = 'list'; renderHome(); return; }
+  var h = '<div class="scroll">';
+  if (reg.step === 'done') {
+    var dr = CT.reservation(reg.doneId);
+    var dp = dr ? CT.patient(dr.patientId) : null;
+    h += '<div class="notice">予約を入れました</div>';
+    if (dr) {
+      h += '<div class="card flat"><div class="top"><span class="time">' + esc(CT.fmtTime(dr)) + '</span>' +
+        '<span class="cdate">' + CT.fmtDate(dr.date) + '</span></div>' +
+        '<div class="jname">' + esc(dp ? dp.name : '') + 'さん</div>' +
+        '<div class="sub">' + esc(dr.jobType) + '　' + esc(dr.fromPlace) + ' → ' + esc(dr.toPlace) + '</div></div>';
+    }
+    h += '<button class="btn main big" id="bkReq" style="margin-top:8px;">この予約を依頼する</button>' +
+      '<button class="btn big" id="bkHome" style="margin-top:9px;">ホームへ戻る</button></div>';
+    $('view-home').innerHTML = h;
+    $('bkReq').addEventListener('click', function () {
+      reqSelId = reg.doneId; reg = null; homeMode = 'list';
+      goTab('request');
+    });
+    $('bkHome').addEventListener('click', function () { reg = null; homeMode = 'list'; render(); });
+    return;
+  }
+  h += stepsBar(reg.step);
+  if (reg.step === 'patient') {
+    h += '<h2 class="sec" style="margin-top:0;">どなたの予約ですか</h2>';
+    if (!S.patients.length) h += '<div class="empty">患者さんはまだいません。メニューの「カルテ」から登録できます。</div>';
+    h += S.patients.map(function (p) {
+      var places = (p.usualPlaces || []).map(function (x) { return x.label; }).join('・');
+      return '<button class="pick" data-pt="' + p.id + '"><span class="n">' + esc(p.name) + 'さん</span>' +
+        '<span class="s">' + esc(p.usualJob || '') + (places ? '　' + esc(places) : '') + '</span></button>';
+    }).join('');
+    h += '<div style="margin-top:6px;"><button class="btn" id="bkCancel">やめる</button></div></div>';
+    $('view-home').innerHTML = h;
+    var btns = $('view-home').querySelectorAll('[data-pt]');
+    for (var i = 0; i < btns.length; i++) btns[i].addEventListener('click', function () {
+      var p = CT.patient(this.getAttribute('data-pt'));
+      reg.patientId = p.id;
+      reg.jobType = p.usualJob || '受診の送迎';
+      reg.conditions = (p.conditions || []).slice();
+      reg.equipment = (p.equipment || []).slice();
+      reg.payPattern = p.payPattern || 'collect';
+      var pdest = CT.billDestOfPatient(p);
+      reg.billKind = pdest.kind;
+      reg.billToId = pdest.billToId;
+      var places = p.usualPlaces || [];
+      for (var j = 0; j < places.length; j++) {
+        if (places[j].label === '自宅') reg.fromPlace = '自宅';
+        else if (!reg.toPlace) reg.toPlace = places[j].label;
+      }
+      if (!reg.fromPlace && places.length) reg.fromPlace = places[places.length - 1].label;
+      reg.step = reg.date ? 'time' : 'date';
+      renderBook();
+    });
+    $('bkCancel').addEventListener('click', function () { reg = null; homeMode = 'list'; render(); });
+    return;
+  }
+  var p2 = CT.patient(reg.patientId);
+  if (reg.step === 'date') {
+    h += '<h2 class="sec" style="margin-top:0;">' + esc(p2.name) + 'さん、いつですか</h2>';
+    var cands = [];
+    var start = reg.date || CT.today();
+    for (var d = 0; d < 21 && cands.length < 4; d++) {
+      var ds = CT.addDays(start, d);
+      var wd = CT.parse(ds).getDay();
+      if (!p2.usualWeekdays || !p2.usualWeekdays.length || p2.usualWeekdays.indexOf(wd) >= 0) cands.push(ds);
+    }
+    if (reg.date && cands.indexOf(reg.date) < 0) cands.unshift(reg.date);
+    h += cands.map(function (ds2) {
+      return '<button class="pick" data-dt="' + ds2 + '"><span class="n">' + CT.fmtDate(ds2) + '</span></button>';
+    }).join('');
+    h += '<label class="fl">ほかの日なら、ここで選べます</label><div class="row">' +
+      '<input type="date" id="regDateIn" value="' + (reg.date || CT.today()) + '"><button class="btn main" id="regDateGo" style="white-space:nowrap;">この日で進む</button></div>';
+    h += '<div style="margin-top:14px;"><button class="btn" id="regBack">← 患者さんを選び直す</button></div></div>';
+    $('view-home').innerHTML = h;
+    var db = $('view-home').querySelectorAll('[data-dt]');
+    for (var k = 0; k < db.length; k++) db[k].addEventListener('click', function () {
+      reg.date = this.getAttribute('data-dt'); reg.step = 'time'; renderBook();
+    });
+    $('regDateGo').addEventListener('click', function () {
+      var v = $('regDateIn').value; if (!v) return;
+      reg.date = v; reg.step = 'time'; renderBook();
+    });
+    $('regBack').addEventListener('click', function () { reg.step = 'patient'; renderBook(); });
+    return;
+  }
+  if (reg.step === 'time') {
+    h += '<h2 class="sec" style="margin-top:0;">' + CT.fmtDate(reg.date) + '、何時ですか</h2>';
+    var times = (p2.usualTimes && p2.usualTimes.length) ? p2.usualTimes : ['9:00', '13:00'];
+    h += times.map(function (t) {
+      return '<button class="pick" data-tm="' + t + '"><span class="n">' + esc(t) + '</span></button>';
+    }).join('');
+    h += '<label class="fl">ほかの時刻なら、ここで選べます</label><div class="row">' +
+      '<input type="time" id="regTimeIn" value="09:00"><button class="btn main" id="regTimeGo" style="white-space:nowrap;">この時刻で進む</button></div>';
+    h += '<div style="margin-top:14px;"><button class="btn" id="regBack2">← 日付を選び直す</button></div></div>';
+    $('view-home').innerHTML = h;
+    var tb = $('view-home').querySelectorAll('[data-tm]');
+    for (var m = 0; m < tb.length; m++) tb[m].addEventListener('click', function () {
+      reg.time = this.getAttribute('data-tm'); reg.step = 'detail'; renderBook();
+    });
+    $('regTimeGo').addEventListener('click', function () {
+      var v = $('regTimeIn').value; if (!v) return;
+      reg.time = v; reg.step = 'detail'; renderBook();
+    });
+    $('regBack2').addEventListener('click', function () { reg.step = 'date'; renderBook(); });
+    return;
+  }
+  /* detail */
+  h += '<h2 class="sec" style="margin-top:0;">' + esc(p2.name) + 'さん　' + CT.fmtDate(reg.date) + ' ' + esc(reg.time) + '</h2>';
+  h += '<label class="fl" style="margin-top:0;">仕事の種類</label><div class="optrow" id="rgJob">' +
+    JOB_TYPES.map(function (j) { return '<button class="opt' + (reg.jobType === j ? ' on' : '') + '" data-v="' + j + '">' + j + '</button>'; }).join('') + '</div>';
+  h += '<label class="fl">迎え場所</label><input type="text" id="rgFrom" value="' + esc(reg.fromPlace) + '">' +
+    '<label class="fl">行き先</label><input type="text" id="rgTo" value="' + esc(reg.toPlace) + '">' +
+    '<label class="fl">金額（円）</label><input type="number" id="rgAmount" inputmode="numeric" value="' + esc(reg.amount) + '" placeholder="例：4200">' +
+    '<label class="fl">付き添い</label><div class="optrow" id="rgAtt">' +
+    ['なし', '付き添いあり'].map(function (c) { return '<button class="opt' + ((reg.attendant || 'なし') === c ? ' on' : '') + '" data-v="' + c + '">' + c + '</button>'; }).join('') + '</div>' +
+    '<label class="fl">かかる時間の目安</label><div class="optrow" id="rgDur">' +
+    [30, 60, 90, 120].map(function (c) { return '<button class="opt' + (reg.durationMin === c ? ' on' : '') + '" data-v="' + c + '">' + c + '分</button>'; }).join('') + '</div>' +
+    '<label class="fl">患者さんの状態（当てはまる物を全部）</label><div class="optrow" id="rgCond">' +
+    COND_OPTS.map(function (c) { return '<button class="opt' + (reg.conditions.indexOf(c) >= 0 ? ' on' : '') + '" data-v="' + c + '">' + c + '</button>'; }).join('') + '</div>' +
+    '<label class="fl">資機材</label><div class="optrow" id="rgEq">' +
+    EQUIP_OPTS.map(function (c) { return '<button class="opt' + (reg.equipment.indexOf(c) >= 0 ? ' on' : '') + '" data-v="' + c + '">' + c + '</button>'; }).join('') + '</div>' +
+    '<label class="fl">お金の別</label><div class="optrow" id="rgPay">' +
+    Object.keys(CT.PAYPATTERN).map(function (k) { return '<button class="opt' + (reg.payPattern === k ? ' on' : '') + '" data-v="' + k + '">' + CT.PAYPATTERN[k] + '</button>'; }).join('') + '</div>';
+  h += '<div id="rgBillTo" style="' + (reg.payPattern === 'bill' ? '' : 'display:none;') + '">' +
+    '<label class="fl">請求の宛て先</label><div class="optrow" id="rgBillKind">' +
+    [['self', '本人'], ['family', '家族'], ['payer', '請求先から選ぶ']].map(function (k) {
+      return '<button class="opt' + (reg.billKind === k[0] ? ' on' : '') + '" data-v="' + k[0] + '">' + k[1] + '</button>';
+    }).join('') + '</div>' +
+    '<div id="rgBillPayer" style="' + (reg.billKind === 'payer' ? '' : 'display:none;') + '">' +
+    '<label class="fl">請求先</label><div class="optrow" id="rgBill">' +
+    CT.payerBillTos().map(function (b) { return '<button class="opt' + (reg.billToId === b.id ? ' on' : '') + '" data-v="' + b.id + '">' + esc(b.name) + '</button>'; }).join('') + '</div>' +
+    '<div class="row" style="margin-top:6px;"><input type="text" id="rgBillNew" placeholder="請求先を登録（例：○○病院）"><button class="btn" id="rgBillAdd" style="white-space:nowrap;">登録</button></div></div></div>';
+  h += '<div class="row" style="margin-top:14px;"><button class="btn" id="regBack3">← 時刻を選び直す</button>' +
+    '<button class="btn main big grow" id="rgDone">この内容で登録する</button></div></div>';
+  $('view-home').innerHTML = h;
+  function single(id, fn) {
+    var box = $(id); if (!box) return;
+    var bs = box.querySelectorAll('.opt');
+    for (var i = 0; i < bs.length; i++) bs[i].addEventListener('click', function () {
+      var sib = box.querySelectorAll('.opt');
+      for (var j = 0; j < sib.length; j++) sib[j].classList.remove('on');
+      this.classList.add('on'); fn(this.getAttribute('data-v'));
+    });
+  }
+  function multi(id, arr) {
+    var box = $(id); if (!box) return;
+    var bs = box.querySelectorAll('.opt');
+    for (var i = 0; i < bs.length; i++) bs[i].addEventListener('click', function () {
+      var v = this.getAttribute('data-v');
+      var ix = arr.indexOf(v);
+      if (ix >= 0) { arr.splice(ix, 1); this.classList.remove('on'); }
+      else { arr.push(v); this.classList.add('on'); }
+    });
+  }
+  single('rgJob', function (v) { reg.jobType = v; });
+  multi('rgCond', reg.conditions);
+  multi('rgEq', reg.equipment);
+  single('rgAtt', function (v) { reg.attendant = (v === 'なし' ? '' : v); });
+  single('rgDur', function (v) { reg.durationMin = +v; });
+  single('rgPay', function (v) {
+    reg.payPattern = v;
+    $('rgBillTo').style.display = (v === 'bill') ? '' : 'none';
+  });
+  single('rgBillKind', function (v) {
+    reg.billKind = v;
+    var rp = $('rgBillPayer');
+    if (rp) rp.style.display = (v === 'payer') ? '' : 'none';
+  });
+  single('rgBill', function (v) { reg.billToId = v; });
+  var ba = $('rgBillAdd');
+  if (ba) ba.addEventListener('click', function () {
+    var v = $('rgBillNew').value.trim(); if (!v) return;
+    var nb2 = { id: CT.newId('bt'), name: v };
+    S.billTos.push(nb2); CT.save();
+    reg.billToId = nb2.id; reg.payPattern = 'bill'; reg.billKind = 'payer';
+    renderBook();
+  });
+  $('regBack3').addEventListener('click', function () { reg.step = 'time'; renderBook(); });
+  $('rgDone').addEventListener('click', function () {
+    reg.fromPlace = $('rgFrom').value.trim();
+    reg.toPlace = $('rgTo').value.trim();
+    reg.amount = $('rgAmount').value === '' ? null : +$('rgAmount').value;
+    var r = {
+      id: CT.newId('rv'), patientId: reg.patientId, date: reg.date, time: reg.time,
+      durationMin: reg.durationMin, jobType: reg.jobType,
+      fromPlace: reg.fromPlace, toPlace: reg.toPlace,
+      conditions: reg.conditions.slice(), equipment: reg.equipment.slice(),
+      attendant: reg.attendant, amount: reg.amount,
+      payPattern: reg.payPattern,
+      billKind: reg.payPattern === 'bill' ? (reg.billKind || 'self') : null,
+      billToId: (reg.payPattern === 'bill' && reg.billKind === 'payer') ? reg.billToId : null,
+      contractorId: null, stage: 'unrequested', progress: '', handoverNote: '',
+      history: [{ at: CT.today(), text: '予約を入れました' }]
+    };
+    S.reservations.push(r); CT.save();
+    reg.doneId = r.id;
+    reg.step = 'done';
+    renderBook();
+  });
+}
+
+/* ---------- 依頼する ---------- */
+function timeIssueShort(iss) {
+  if (iss.kind === 'plan') return 'この時間は、自分の予定が入っています';
+  if (iss.kind === 'overlap') return 'この時間は、別の仕事が入っています（' + esc(CT.fmtTime(iss.job)) + '　' + esc(iss.job.fromPlace) + ' → ' + esc(iss.job.toPlace) + '）';
+  return '時間がきついです（' + esc(CT.fmtTime(iss.first)) + 'の仕事の行き先から、この仕事の迎え場所まで、目安で' + iss.need + '分かかります）';
+}
+function timeIssueSpan(iss) {
+  return '<span class="' + (iss.kind === 'travel' ? 'tight' : 'busy') + '">' + timeIssueShort(iss) + '</span>';
+}
+function timeIssueLine(iss) {
+  if (iss.kind === 'overlap') {
+    return '時間が重なっている仕事：' + CT.fmtDate(iss.job.date) + ' ' + esc(CT.fmtTime(iss.job)) + '　' + esc(iss.job.fromPlace) + ' → ' + esc(iss.job.toPlace);
+  }
+  return '移動の時間がきつい仕事：' + esc(CT.fmtTime(iss.first)) + 'の仕事の行き先（' + esc(iss.first.toPlace) + '）から、' +
+    esc(CT.fmtTime(iss.second)) + 'の仕事の迎え場所（' + esc(iss.second.fromPlace) + '）まで、目安で' + iss.need + '分かかります（間は' + iss.gap + '分です）';
+}
+function renderRequest() {
+  var h = '<div class="scroll">';
+  var unreq = sortedRes(S.reservations.filter(function (r) { return r.stage === 'unrequested' && r.date >= CT.today(); }));
+  if (reqSelId && !unreq.some(function (r) { return r.id === reqSelId; })) reqSelId = null;
+  if (!reqSelId && unreq.length) reqSelId = unreq[0].id;
+  h += '<h2 class="sec">依頼したい予約</h2>';
+  if (!unreq.length) {
+    h += '<div class="empty">まだ依頼していない予約はありません。</div>' +
+      '<button class="btn main big" id="rqBook">＋ 予約を受ける</button>';
+  } else {
+    h += unreq.map(function (r) {
+      var p = CT.patient(r.patientId);
+      return '<button class="pick' + (r.id === reqSelId ? ' sel' : '') + '" data-sel="' + r.id + '"><span class="n">' +
+        CT.fmtDateShort(r.date) + ' ' + esc(CT.fmtTime(r)) + '　' + esc(p ? p.name : '') + 'さん</span>' +
+        '<span class="s">' + esc(r.jobType) + '　' + esc(r.fromPlace) + ' → ' + esc(r.toPlace) + '</span></button>';
+    }).join('');
+  }
+  var r = reqSelId ? CT.reservation(reqSelId) : null;
+  if (r && r.stage === 'unrequested') {
+    var pIssues = CT.patientTimeIssues(r);
+    if (pIssues.length) {
+      var pHasOverlap = pIssues.some(function (x) { return x.kind === 'overlap'; });
+      h += '<div class="caution"><span class="ct">' +
+        (pHasOverlap ? 'この仕事は、まだ依頼できません' : '同じ患者さんの別の仕事との間で、移動の時間がきついです') + '</span>' +
+        pIssues.map(function (iss) { return '<div>' + timeIssueLine(iss) + '</div>'; }).join('') + '</div>';
+    }
+    h += '<h2 class="sec">指名する相手</h2><div id="reqAction"></div>';
+  }
+  var waiting = sortedRes(S.reservations.filter(function (x) { return x.stage === 'waiting'; }));
+  if (waiting.length) {
+    h += '<h2 class="sec">返事待ち</h2>';
+    h += waiting.map(function (x) {
+      var p = CT.patient(x.patientId);
+      var c = x.contractorId ? CT.contractor(x.contractorId) : null;
+      return '<div class="card job waiting" data-wjob="' + x.id + '">' +
+        '<div class="top"><span class="time">' + esc(CT.fmtTime(x)) + '</span><span class="cdate">' + CT.fmtDateShort(x.date) + '</span><span class="grow"></span>' + chip(x.stage) + '</div>' +
+        '<div class="jname">' + esc(p ? p.name : '') + 'さん</div>' +
+        '<div class="sub">' + esc(x.jobType) + '　' + esc(x.fromPlace) + ' → ' + esc(x.toPlace) + '</div>' +
+        '<div class="sub strong">' + esc(c ? c.name : '') + 'さんに依頼しています</div>' +
+        '<div style="margin-top:8px;"><button class="btn warn" data-stop="' + x.id + '">依頼をやめる</button></div></div>';
+    }).join('');
+  }
+  var fixed = sortedRes(S.reservations.filter(function (x) { return (x.stage === 'fixed' || x.stage === 'doing') && x.date >= CT.today(); }));
+  if (fixed.length) {
+    h += '<h2 class="sec">決まっている仕事</h2>';
+    h += fixed.map(function (x) {
+      var p = CT.patient(x.patientId);
+      var c = x.contractorId ? CT.contractor(x.contractorId) : null;
+      return '<div class="card job ' + x.stage + '">' +
+        '<div class="top"><span class="time">' + esc(CT.fmtTime(x)) + '</span><span class="cdate">' + CT.fmtDateShort(x.date) + '</span><span class="grow"></span>' + chip(x.stage) + '</div>' +
+        '<div class="jname">' + esc(p ? p.name : '') + 'さん</div>' +
+        '<div class="sub">' + esc(x.jobType) + '　' + esc(x.fromPlace) + ' → ' + esc(x.toPlace) + '</div>' +
+        '<div class="sub">行く人：' + esc(c ? c.name : '') + ((c && !c.self) ? 'さん' : '') + '</div></div>';
+    }).join('');
+  }
+  h += '<div class="note" style="margin-top:6px;">依頼した相手には、この予約の内容が届きます。受けるかどうかは相手が決めます。</div>';
+  h += '</div>';
+  $('view-request').innerHTML = h;
+  var qb = $('rqBook');
+  if (qb) qb.addEventListener('click', function () { startBook(); });
+  var sels = $('view-request').querySelectorAll('[data-sel]');
+  for (var i = 0; i < sels.length; i++) sels[i].addEventListener('click', function () {
+    reqSelId = this.getAttribute('data-sel'); renderRequest();
+  });
+  var stops = $('view-request').querySelectorAll('[data-stop]');
+  for (var s2 = 0; s2 < stops.length; s2++) stops[s2].addEventListener('click', function () {
+    var x = CT.reservation(this.getAttribute('data-stop'));
+    var c3 = x.contractorId ? CT.contractor(x.contractorId) : null;
+    x.contractorId = null;
+    CT.setStage(x, 'unrequested', (c3 ? c3.name + 'さんへの依頼' : '依頼') + 'をやめました');
+    render();
+  });
+  if (r && r.stage === 'unrequested') renderReqAction(r);
+}
+function renderReqAction(r) {
+  var box = $('reqAction'); if (!box) return;
+  var pIssues = CT.patientTimeIssues(r);
+  var pBlocked = pIssues.some(function (x) { return x.kind === 'overlap'; });
+  var selfIssues = CT.contractorTimeIssues('self', r);
+  var selfBlocked = pBlocked || selfIssues.some(function (x) { return x.kind !== 'travel'; });
+  var h = '<button class="pick" data-req="self"' + (selfBlocked ? ' disabled' : '') + '><span class="n">自社で行く</span>' +
+    selfIssues.map(function (iss) { return timeIssueSpan(iss); }).join('') +
+    '</button>';
+  S.contractors.forEach(function (ct) {
+    var missing = CT.missingCanDo(r, ct);
+    var tIssues = CT.contractorTimeIssues(ct.id, r);
+    var blocked = pBlocked || missing.length > 0 || tIssues.some(function (x) { return x.kind !== 'travel'; });
+    var kana = (ct.kana && ct.kana !== ct.name) ? '（' + esc(ct.kana) + '）' : '';
+    h += '<button class="pick" data-req="' + ct.id + '"' + (blocked ? ' disabled' : '') + '>' +
+      '<span class="n">' + esc(ct.name) + kana + 'さんに依頼する</span>' +
+      (ct.canDo && ct.canDo.length ? '<span class="cdrow">' +
+        ct.canDo.map(function (cd) { return '<span class="cd">' + esc(cd) + '</span>'; }).join('') + '</span>' : '') +
+      (missing.length ? '<span class="missline">この仕事に必要な物が足りません</span><span class="cdrow">' +
+        missing.map(function (cd) { return '<span class="cd miss">' + esc(cd) + '</span>'; }).join('') + '</span>' : '') +
+      (ct.vehicle ? '<span class="veh">車両：' + esc(ct.vehicle) + '</span>' : '') +
+      tIssues.map(function (iss) { return timeIssueSpan(iss); }).join('') +
+      '</button>';
+  });
+  if (!S.contractors.length) h += '<div class="empty">協力業者さんはまだいません。「グループ」から登録できます。</div>';
+  h += '<div id="reqConfirm"></div>';
+  box.innerHTML = h;
+  var picks = box.querySelectorAll('[data-req]');
+  for (var i = 0; i < picks.length; i++) picks[i].addEventListener('click', function () {
+    var cid = this.getAttribute('data-req');
+    var target = CT.contractor(cid);
+    var isSelf = cid === 'self';
+    var cf = $('reqConfirm');
+    cf.innerHTML = '<div class="row" style="margin-top:6px;"><span class="grow" style="font-weight:800;">' +
+      (isSelf ? '自社で行きますか' : esc(target.name) + 'さんに依頼しますか') + '</span>' +
+      '<button class="btn main" id="reqYes">' + (isSelf ? '自社で行く' : '依頼する') + '</button>' +
+      '<button class="btn" id="reqNo">キャンセル</button></div>';
+    $('reqYes').addEventListener('click', function () {
+      r.contractorId = cid;
+      if (isSelf) { CT.setStage(r, 'fixed', '自社で受ける事にしました'); }
+      else { CT.setStage(r, 'waiting', target.name + 'さんに依頼しました'); }
+      render();
+    });
+    $('reqNo').addEventListener('click', function () { cf.innerHTML = ''; });
+  });
+}
+
+/* ---------- グループ（繋がっている相手） ---------- */
+var groupFormOpen = false;
+var newCanDo = [];
+function renderGroup() {
+  var h = '<div class="scroll">';
+  h += '<h2 class="sec">繋がっている相手</h2>';
+  var m = me();
+  if (m) {
+    h += '<div class="card flat"><div class="top"><span class="name">自分（' + esc(m.name) + 'さん）</span><span class="grow"></span><span class="regok">登録済</span></div>' +
+      (m.vehicle ? '<div class="kv"><div class="k">車両</div><div class="v">' + esc(m.vehicle) + '</div></div>' : '') +
+      (m.canDo && m.canDo.length ? '<div class="kv"><div class="k">できる事</div><div class="v">' + esc(m.canDo.join('、')) + '</div></div>' : '') +
+      '<div class="note" style="margin-top:5px;">自分の内容は、メニューの「自分の情報」で変えられます。</div></div>';
+  }
+  h += '<div class="row" style="margin:10px 0 12px;"><span class="grow" style="font-weight:800;">協力業者さん ' + S.contractors.length + '人</span>' +
+    '<button class="btn main" id="ctAddBtn">＋ 協力業者さんを登録</button></div>';
+  if (groupFormOpen) {
+    h += '<div class="card flat">' +
+      '<label class="fl" style="margin-top:0;">業者さんのお名前（必ず）</label><input type="text" id="ncName" placeholder="例：あおば交通">' +
+      '<label class="fl">アプリを使う人のお名前</label><input type="text" id="ncPerson" placeholder="例：山田">' +
+      '<label class="fl">電話番号</label><input type="tel" id="ncPhone">' +
+      '<label class="fl">車両</label><input type="text" id="ncVehicle" placeholder="例：ハイエース（リフト付き）">' +
+      '<label class="fl">できる事</label><div class="optrow" id="ncCan">' +
+      CT.CANDO_OPTS.map(function (c) { return '<button class="opt' + (newCanDo.indexOf(c) >= 0 ? ' on' : '') + '" data-v="' + c + '">' + c + '</button>'; }).join('') + '</div>' +
+      '<div class="note" style="margin-top:12px;">車検と保険の期限は、近づいた時に知らせるために入れます。</div>' +
+      '<label class="fl">車検の期限</label><input type="date" id="ncInsp">' +
+      '<label class="fl">保険の期限</label><input type="date" id="ncIns">' +
+      '<div style="margin-top:14px;"><button class="btn main" id="ncGo">登録する</button></div></div>';
+  }
+  h += S.contractors.map(function (ct) {
+    var invite = '';
+    if (!ct.registered) {
+      var remainTxt = '出したばかりです';
+      if (ct.invitedAt) {
+        var remain = Math.ceil((Date.parse(ct.invitedAt) + 30 * 60000 - Date.now()) / 60000);
+        remainTxt = remain > 0 ? 'あと約' + remain + '分です' : '時間が過ぎています';
+      }
+      invite = '<div class="kv"><div class="k">案内の残り</div><div class="v">' + remainTxt + '</div></div>' +
+        '<div style="margin-top:10px;"><button class="btn" data-reinvite="' + ct.id + '">もう一度案内する</button></div>';
+    }
+    var unlink = '';
+    if (ct.registered) {
+      unlink = '<div style="margin-top:12px;"><button class="btn warn" data-unlink="' + ct.id + '">連携を外す</button></div>' +
+        '<div data-unlinkbox="' + ct.id + '"></div>';
+    }
+    var docs = '';
+    if (!ct.inspectionExpiry && !ct.insuranceExpiry) {
+      docs = '<div class="kv"><div class="k">車検と保険</div><div class="v">まだ入っていません</div></div>';
+    } else {
+      docs = (ct.inspectionExpiry ? '<div class="kv"><div class="k">車検</div><div class="v">' + CT.fmtDate(ct.inspectionExpiry) + 'まで</div></div>' : '') +
+        (ct.insuranceExpiry ? '<div class="kv"><div class="k">保険</div><div class="v">' + CT.fmtDate(ct.insuranceExpiry) + 'まで</div></div>' : '');
+    }
+    return '<div class="card flat">' +
+      '<div class="top"><span class="name">' + esc(ct.name) + 'さん</span>' +
+      (ct.kana && ct.kana !== ct.name ? '<span style="font-size:14px;color:#5f7477;font-weight:700;">' + esc(ct.kana) + '</span>' : '') +
+      '<span class="grow"></span>' +
+      (ct.registered ? '<span class="regok">登録済</span>' : '') +
+      '</div>' +
+      (ct.person && ct.person !== ct.kana && ct.person !== ct.name ? '<div class="kv"><div class="k">使う人</div><div class="v">' + esc(ct.person) + 'さん</div></div>' : '') +
+      (ct.vehicle ? '<div class="kv"><div class="k">車両</div><div class="v">' + esc(ct.vehicle) + '</div></div>' : '') +
+      (ct.canDo && ct.canDo.length ? '<div class="kv"><div class="k">できる事</div><div class="v">' + esc(ct.canDo.join('、')) + '</div></div>' : '') +
+      docs +
+      (ct.phone ? '<div class="kv"><div class="k">電話番号</div><div class="v">' + esc(ct.phone) + '</div></div>' : '') +
+      (ct.registered ? '' : '<div class="kv"><div class="k">登録の状態</div><div class="v">まだ登録していません</div></div>') +
+      invite + unlink + '</div>';
+  }).join('');
+  if (!S.contractors.length && !groupFormOpen) h += '<div class="empty">協力業者さんはまだいません。上のボタンから登録できます。</div>';
+  h += '<div class="note">相手ごとに繋がります。ほかの相手の事は、この画面には出ません。</div>';
+  h += '</div>';
+  $('view-group').innerHTML = h;
+  $('ctAddBtn').addEventListener('click', function () { groupFormOpen = !groupFormOpen; renderGroup(); });
+  var canBox = $('ncCan');
+  if (canBox) {
+    var bs = canBox.querySelectorAll('.opt');
+    for (var i = 0; i < bs.length; i++) bs[i].addEventListener('click', function () {
+      var v = this.getAttribute('data-v'); var ix = newCanDo.indexOf(v);
+      if (ix >= 0) { newCanDo.splice(ix, 1); this.classList.remove('on'); }
+      else { newCanDo.push(v); this.classList.add('on'); }
+    });
+  }
+  var ng = $('ncGo');
+  if (ng) ng.addEventListener('click', function () {
+    var name = $('ncName').value.trim(); if (!name) { $('ncName').focus(); return; }
+    var maxNo = 100;
+    S.contractors.forEach(function (c) { var n = parseInt(c.loginId, 10); if (n > maxNo) maxNo = n; });
+    var nc = {
+      id: CT.newId('ct'), name: name, person: $('ncPerson').value.trim(),
+      phone: $('ncPhone').value.trim(), vehicle: $('ncVehicle').value.trim(),
+      canDo: newCanDo.slice(), inspectionExpiry: $('ncInsp').value || '',
+      insuranceExpiry: $('ncIns').value || '',
+      loginId: String(maxNo + 1), kana: '', registered: false,
+      invitedAt: new Date().toISOString()
+    };
+    S.contractors.push(nc); CT.save();
+    newCanDo = []; groupFormOpen = false;
+    renderGroup();
+  });
+  var rbs = $('view-group').querySelectorAll('[data-reinvite]');
+  for (var ri = 0; ri < rbs.length; ri++) rbs[ri].addEventListener('click', function () {
+    var ct2 = CT.contractor(this.getAttribute('data-reinvite'));
+    if (ct2) { ct2.invitedAt = new Date().toISOString(); CT.save(); }
+    renderGroup();
+  });
+  var ubs = $('view-group').querySelectorAll('[data-unlink]');
+  for (var ui = 0; ui < ubs.length; ui++) ubs[ui].addEventListener('click', function () {
+    var cid = this.getAttribute('data-unlink');
+    var ct3 = CT.contractor(cid);
+    var box = $('view-group').querySelector('[data-unlinkbox="' + cid + '"]');
+    if (!box || !ct3) return;
+    box.innerHTML = '<div class="caution" style="margin-top:10px;"><span class="ct">連携を外しますか</span>' +
+      esc(ct3.name) + 'さんの登録と、その方の自分の予定が消えます。終わっていない仕事は「まだ依頼していない」に戻ります。' +
+      '<div class="row" style="margin-top:9px;"><button class="btn danger" id="unlinkYes">外す</button><button class="btn" id="unlinkNo">やめる</button></div></div>';
+    $('unlinkYes').addEventListener('click', function () {
+      CT.unlinkContractor(ct3.loginId).then(function () { render(); });
+    });
+    $('unlinkNo').addEventListener('click', function () { box.innerHTML = ''; });
+  });
+}
+
+/* ---------- カレンダー（週表示） ---------- */
+function weekStartOf(s) { var d = CT.parse(s); var n = (d.getDay() + 6) % 7; return CT.addDays(s, -n); }
+var calAnchor = null;
+var calSel = null;
+function renderCalendar() {
+  if (!calAnchor) { calAnchor = weekStartOf(CT.today()); calSel = CT.today(); }
+  var days = [];
+  for (var i = 0; i < 7; i++) days.push(CT.addDays(calAnchor, i));
+  var h = '<div class="scroll">';
+  h += '<div class="row" style="margin-bottom:12px;"><button class="btn" id="calPrev">← 前の週</button>' +
+    '<span class="grow" style="text-align:center;font-weight:900;">' + CT.fmtDate(days[0]) + '〜' + CT.fmtDate(days[6]) + '</span>' +
+    '<button class="btn" id="calNext">次の週 →</button></div>';
+  h += '<div class="legend"><span class="dot dot-own"></span>自分の仕事<span class="dot dot-wait"></span>返事待ち</div>';
+  h += '<div class="week">' + days.map(function (ds) {
+    var d = CT.parse(ds);
+    var jobs = S.reservations.filter(function (r) { return r.date === ds && r.stage !== 'cancelled'; });
+    var dots = '';
+    jobs.forEach(function (r) {
+      if (r.contractorId === meId || r.contractorId === 'self') {
+        dots += '<span class="dot ' + (r.stage === 'waiting' ? 'dot-wait' : 'dot-own') + '"></span>';
+      }
+    });
+    return '<button type="button" class="day' + (ds === CT.today() ? ' today' : '') + (ds === calSel ? ' sel' : '') + '" data-day="' + ds + '">' +
+      '<span class="dw">' + '月火水木金土日'.charAt((d.getDay() + 6) % 7) + '</span><span class="dn">' + d.getDate() + '</span>' +
+      '<span class="dots">' + dots + '</span></button>';
+  }).join('') + '</div>';
+  var list = sortedRes(S.reservations.filter(function (r) { return r.date === calSel && r.stage !== 'cancelled'; }));
+  h += '<h2 class="sec">' + CT.fmtDate(calSel) + 'の仕事</h2>';
+  h += '<div class="card flat">';
+  if (!list.length) {
+    h += '<div class="empty">この日の仕事は入っていません。</div>';
+  } else {
+    h += list.map(function (r) {
+      var p = CT.patient(r.patientId);
+      var c = r.contractorId ? CT.contractor(r.contractorId) : null;
+      var mine = (r.contractorId === meId);
+      return '<div class="caljob" data-cjob="' + r.id + '"><div class="ct2">' + esc(CT.fmtTime(r)) + '</div><div class="cb">' +
+        '<span class="cn">' + esc(p ? p.name : '') + 'さん</span> ' + chip(r.stage) +
+        '<div class="cr">' + esc(r.jobType) + '／' + esc(r.fromPlace) + ' → ' + esc(r.toPlace) +
+        (c ? '／行く人：' + esc(c.name) + ((c && !c.self) ? 'さん' : '') : '') + '</div></div></div>';
+    }).join('');
+  }
+  h += '</div>';
+  h += '<button class="btn main big" id="calBook">＋ この日の予約を受ける</button>';
+  h += '</div>';
+  $('view-calendar').innerHTML = h;
+  $('calPrev').addEventListener('click', function () { calAnchor = CT.addDays(calAnchor, -7); renderCalendar(); });
+  $('calNext').addEventListener('click', function () { calAnchor = CT.addDays(calAnchor, 7); renderCalendar(); });
+  var dbs = $('view-calendar').querySelectorAll('[data-day]');
+  for (var i2 = 0; i2 < dbs.length; i2++) dbs[i2].addEventListener('click', function () {
+    calSel = this.getAttribute('data-day'); renderCalendar();
+  });
+  var cjs = $('view-calendar').querySelectorAll('[data-cjob]');
+  for (var j2 = 0; j2 < cjs.length; j2++) cjs[j2].addEventListener('click', function () {
+    var r = CT.reservation(this.getAttribute('data-cjob'));
+    if (!r) return;
+    if (r.contractorId === meId) openDetail(r.id, 'calendar');
+    else if (r.stage === 'unrequested') { reqSelId = r.id; goTab('request'); }
+  });
+  $('calBook').addEventListener('click', function () { startBook(calSel); });
+}
+
+/* ---------- メニュー ---------- */
+function renderMenuTab() {
+  if (menuMode === 'karte') return renderKarteList();
+  if (menuMode === 'kartePt') return renderKartePt();
+  if (menuMode === 'money') return renderMoney();
+  if (menuMode === 'price') return renderPrice();
+  if (menuMode === 'plans') return renderPlans();
+  if (menuMode === 'me') return renderMe();
+  renderMenuTop();
+}
+function renderMenuTop() {
+  var h = '<div class="scroll">';
+  h += '<button class="menurow" type="button" data-menu="karte"><span class="mic">📖</span>' +
+    '<span class="mtx"><span class="mt">カルテ</span><span class="ms">患者さんの一覧と、これまでの記録（' + S.patients.length + '人）</span></span><span class="arr">›</span></button>';
+  h += '<button class="menurow" type="button" data-menu="money"><span class="mic">🧾</span>' +
+    '<span class="mtx"><span class="mt">請求と支払</span><span class="ms">請求書を作る、支払いの確認</span></span><span class="arr">›</span></button>';
+  h += '<button class="menurow" type="button" data-menu="price"><span class="mic">💴</span>' +
+    '<span class="mtx"><span class="mt">自分の料金の設定</span><span class="ms">自社の料金を項目ごとに入力します</span></span><span class="arr">›</span></button>';
+  h += '<button class="menurow" type="button" data-menu="group"><span class="mic">🤝</span>' +
+    '<span class="mtx"><span class="mt">協力業者さん</span><span class="ms">仕事を依頼し合う相手の一覧</span></span><span class="arr">›</span></button>';
+  h += '<button class="menurow" type="button" data-menu="plans"><span class="mic">🗓</span>' +
+    '<span class="mtx"><span class="mt">自分の予定</span><span class="ms">依頼を受けられない時間を入れる</span></span><span class="arr">›</span></button>';
+  h += '<button class="menurow" type="button" data-menu="me"><span class="mic">👤</span>' +
+    '<span class="mtx"><span class="mt">自分の情報</span><span class="ms">名前の読み仮名・できる事・車検と保険</span></span><span class="arr">›</span></button>';
+  h += '<div class="note">料金は自分の画面の中だけの物です。他の業者さんに金額が見える事はありません。</div>';
+  h += '</div>';
+  $('view-menu').innerHTML = h;
+  var btns = $('view-menu').querySelectorAll('[data-menu]');
+  for (var i = 0; i < btns.length; i++) btns[i].addEventListener('click', function () {
+    var t = this.getAttribute('data-menu');
+    if (t === 'group') { goTab('group'); return; }
+    menuMode = t;
+    if (t === 'karte') karteId = null;
+    render();
+  });
+}
+
+/* ---------- カルテ ---------- */
+var patientFormOpen = false;
+var karteMoneySel = null;
+function renderKarteList() {
+  var list = S.patients.slice().sort(function (a, b) { return (a.furigana || a.name).localeCompare(b.furigana || b.name, 'ja'); });
+  var h = '<div class="scroll">';
+  h += '<div style="margin-bottom:10px;"><button class="btn" id="ptBack">← メニューへ戻る</button></div>';
+  h += '<div class="row" style="margin-bottom:12px;"><span class="grow" style="font-weight:800;">カルテ（患者さん ' + list.length + '人）</span>' +
+    '<button class="btn main" id="ptAddBtn">＋ 患者さんを登録</button></div>';
+  if (patientFormOpen) {
+    h += '<div class="card flat">' +
+      '<label class="fl" style="margin-top:0;">お名前（必ず）</label><input type="text" id="npName" placeholder="例：山田太郎">' +
+      '<label class="fl">フリガナ</label><input type="text" id="npKana" placeholder="例：やまだたろう">' +
+      '<label class="fl">電話番号</label><input type="tel" id="npPhone">' +
+      '<label class="fl">住所</label><input type="text" id="npAddr" placeholder="例：広島市中区○○町1-2-3">' +
+      '<label class="fl">気をつける事</label><textarea id="npCaution" placeholder="例：玄関前に段差があります"></textarea>' +
+      '<div style="margin-top:12px;"><button class="btn main" id="npGo">登録する</button></div></div>';
+  }
+  h += list.map(function (p) {
+    var places = (p.usualPlaces || []).map(function (x) { return x.label; }).join('・');
+    return '<button class="pick" data-pt="' + p.id + '"><span class="n">' + esc(p.name) + 'さん</span>' +
+      '<span class="s">' + esc(p.usualJob || '') + (places ? '　' + esc(places) : '') + '</span></button>';
+  }).join('');
+  if (!list.length && !patientFormOpen) h += '<div class="empty">患者さんはまだいません。上のボタンから登録できます。</div>';
+  h += '</div>';
+  $('view-menu').innerHTML = h;
+  $('ptBack').addEventListener('click', function () { menuMode = 'top'; render(); });
+  $('ptAddBtn').addEventListener('click', function () { patientFormOpen = !patientFormOpen; renderKarteList(); });
+  var ng = $('npGo');
+  if (ng) ng.addEventListener('click', function () {
+    var name = $('npName').value.trim(); if (!name) { $('npName').focus(); return; }
+    var addr = $('npAddr').value.trim();
+    var np = {
+      id: CT.newId('pt'), name: name, furigana: $('npKana').value.trim(),
+      phone: $('npPhone').value.trim(), address: addr,
+      caution: $('npCaution').value.trim(),
+      conditions: [], equipment: [],
+      usualPlaces: addr ? [{ label: '自宅', note: addr }] : [],
+      usualWeekdays: [], usualTimes: [], usualJob: '受診の送迎',
+      billKind: null, payPattern: 'collect'
+    };
+    S.patients.push(np); CT.save();
+    patientFormOpen = false;
+    renderKarteList();
+  });
+  var rows = $('view-menu').querySelectorAll('[data-pt]');
+  for (var i = 0; i < rows.length; i++) rows[i].addEventListener('click', function () {
+    karteId = this.getAttribute('data-pt');
+    karteMoneySel = null;
+    menuMode = 'kartePt';
+    render();
+  });
+}
+function renderKartePt() {
+  var p = CT.patient(karteId);
+  if (!p) { menuMode = 'karte'; renderKarteList(); return; }
+  var h = '<div class="scroll">';
+  h += '<div style="margin-bottom:10px;"><button class="btn" id="kBack">← カルテの一覧へ戻る</button></div>';
+  h += '<div style="font-size:21px;font-weight:900;margin-bottom:8px;">' + esc(p.name) + 'さん</div>';
+  if (p.caution) h += '<div class="caution"><span class="ct">気をつける事</span>' + esc(p.caution) + '</div>';
+  h += '<div class="kv"><div class="k">フリガナ</div><div class="v">' + esc(p.furigana || '') + '</div></div>';
+  if (p.phone) h += '<div class="kv"><div class="k">電話番号</div><div class="v">' + esc(p.phone) + '</div></div>';
+  if (p.address) h += '<div class="kv"><div class="k">住所</div><div class="v">' + esc(p.address) + '</div></div>';
+  if (p.conditions && p.conditions.length) h += '<div class="kv"><div class="k">状態</div><div class="v">' + esc(p.conditions.join('、')) + '</div></div>';
+  if (p.equipment && p.equipment.length) h += '<div class="kv"><div class="k">資機材</div><div class="v">' + esc(p.equipment.join('、')) + '</div></div>';
+  if (p.usualPlaces && p.usualPlaces.length) {
+    h += '<div class="kv"><div class="k">よく行く場所</div><div class="v">' +
+      p.usualPlaces.map(function (x) { return esc(x.label) + (x.note ? '（' + esc(x.note) + '）' : ''); }).join('<br>') + '</div></div>';
+  }
+  if (p.usualJob) h += '<div class="kv"><div class="k">普段の仕事</div><div class="v">' + esc(p.usualJob) + '</div></div>';
+  var wd = (p.usualWeekdays || []).map(function (n) { return '月火水木金土日'.charAt((n + 6) % 7) + '曜'; }).join('・');
+  if (wd) h += '<div class="kv"><div class="k">普段の曜日</div><div class="v">' + wd + '</div></div>';
+  if (p.usualTimes && p.usualTimes.length) h += '<div class="kv"><div class="k">普段の時刻</div><div class="v">' + esc(p.usualTimes.join('、')) + '</div></div>';
+  h += '<h2 class="sec">お金の決め方</h2><div id="kMoneyBody"></div>';
+  var done = S.reservations.filter(function (r) { return r.patientId === p.id && r.stage === 'done'; });
+  done.sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+  var byMonth = {}; var months = [];
+  done.forEach(function (r) { var m = CT.monthOf(r.date); if (!byMonth[m]) { byMonth[m] = []; months.push(m); } byMonth[m].push(r); });
+  h += '<h2 class="sec">これまでの記録</h2>';
+  if (months.length) {
+    h += months.map(function (m) {
+      var rows = byMonth[m];
+      var sum = rows.reduce(function (a, r) { return a + (r.amount || 0); }, 0);
+      return '<div class="card flat"><div style="font-weight:900;margin-bottom:4px;">' + CT.fmtMonth(m) + '（' + rows.length + '件　' + CT.fmtMoney(sum) + '）</div>' +
+        rows.map(function (r) {
+          var c = r.contractorId ? CT.contractor(r.contractorId) : null;
+          return '<div class="sub" style="font-size:14px;color:#44564d;padding:3px 0;border-bottom:1px solid #dfecea;">' +
+            CT.fmtDate(r.date) + ' ' + esc(CT.fmtTime(r)) + '　' + esc(r.jobType) + '<br>' +
+            esc(r.fromPlace) + ' → ' + esc(r.toPlace) + '　' + CT.fmtMoney(r.amount) +
+            (c ? '　行く人：' + esc(c.name) + ((c && !c.self) ? 'さん' : '') : '') + '</div>';
+        }).join('') + '</div>';
+    }).join('');
+  } else {
+    h += '<div class="empty">終わった仕事はまだありません。</div>';
+  }
+  h += '</div>';
+  $('view-menu').innerHTML = h;
+  $('kBack').addEventListener('click', function () { karteId = null; menuMode = 'karte'; render(); });
+  renderKarteMoney(p);
+}
+function renderKarteMoney(p) {
+  var box = $('kMoneyBody'); if (!box) return;
+  var sel = karteMoneySel;
+  if (!sel) {
+    var bt0 = p.billToId ? CT.billTo(p.billToId) : null;
+    var dest0 = CT.billDestOfPatient(p);
+    sel = karteMoneySel = {
+      payPattern: p.payPattern || 'collect', billKind: dest0.kind, billToId: dest0.billToId, billName: dest0.billName,
+      closeDay: effCloseDay(p, bt0), billDay: effBillDay(p, bt0)
+    };
+  }
+  var h = '<label class="fl" style="margin-top:0;">お金の別</label><div class="optrow" id="kPay">' +
+    Object.keys(CT.PAYPATTERN).map(function (k) {
+      return '<button class="opt' + (sel.payPattern === k ? ' on' : '') + '" data-v="' + k + '">' + CT.PAYPATTERN[k] + '</button>';
+    }).join('') + '</div>';
+  if (sel.payPattern === 'bill') {
+    h += '<label class="fl">請求の宛て先</label><div class="optrow" id="kBillKind">' +
+      [['self', '本人'], ['family', '家族'], ['payer', '請求先から選ぶ']].map(function (k) {
+        return '<button class="opt' + (sel.billKind === k[0] ? ' on' : '') + '" data-v="' + k[0] + '">' + k[1] + '</button>';
+      }).join('') + '</div>';
+    if (sel.billKind === 'self') {
+      h += '<div class="note">請求書の宛名は、患者さんの名前（' + esc(p.name) + ' 様）になります。</div>';
+    } else if (sel.billKind === 'family') {
+      h += '<label class="fl">家族の方のお名前</label><input type="text" id="kBillName" value="' + esc(sel.billName) + '" placeholder="例：佐藤正夫">' +
+        '<div class="note">請求書の宛名になります。</div>';
+    } else if (sel.billKind === 'payer') {
+      h += '<label class="fl">請求先</label><div class="optrow" id="kBill">' +
+        CT.payerBillTos().map(function (b) {
+          return '<button class="opt' + (sel.billToId === b.id ? ' on' : '') + '" data-v="' + b.id + '">' + esc(b.name) + '</button>';
+        }).join('') + '</div>';
+      if (sel.billToId) {
+        var bsel = CT.billTo(sel.billToId);
+        if (bsel) h += '<div class="note">請求書の宛名は「' + esc(bsel.name) + ' 御中」になります。</div>';
+      }
+    }
+    if (sel.billKind) {
+      h += '<label class="fl">請求の締め日</label><div><select id="kCd">' + dayOptsHtml(sel.closeDay, false) + '</select></div>' +
+        '<label class="fl">請求日</label><div><select id="kBd">' + dayOptsHtml(sel.billDay, true) + '</select></div>' +
+        '<div class="note">締め日は、この患者さんの請求を区切る日です。</div>';
+    }
+  }
+  h += '<div style="margin-top:12px;"><button class="btn main" id="kPayGo">この決め方にする</button></div>';
+  box.innerHTML = h;
+  function single(boxId, fn) {
+    var b = $(boxId); if (!b) return;
+    var bs = b.querySelectorAll('.opt');
+    for (var i = 0; i < bs.length; i++) bs[i].addEventListener('click', function () { fn(this.getAttribute('data-v')); });
+  }
+  single('kPay', function (v) { sel.payPattern = v; renderKarteMoney(p); });
+  single('kBillKind', function (v) {
+    sel.billKind = v;
+    var btK = (v === 'payer' && sel.billToId) ? CT.billTo(sel.billToId) : null;
+    if (p.billCloseDay === undefined || p.billCloseDay === null) sel.closeDay = billToClose(btK);
+    if (p.billBillDay === undefined || p.billBillDay === null) sel.billDay = effBillDay(p, btK);
+    renderKarteMoney(p);
+  });
+  single('kBill', function (v) {
+    sel.billToId = v;
+    if (p.billCloseDay === undefined || p.billCloseDay === null) sel.closeDay = billToClose(CT.billTo(v));
+    if (p.billBillDay === undefined || p.billBillDay === null) sel.billDay = effBillDay(p, CT.billTo(v));
+    renderKarteMoney(p);
+  });
+  var kbn = $('kBillName');
+  if (kbn) kbn.addEventListener('input', function () { sel.billName = this.value; });
+  var kcd = $('kCd');
+  if (kcd) kcd.addEventListener('change', function () { sel.closeDay = this.value; });
+  var kbd = $('kBd');
+  if (kbd) kbd.addEventListener('change', function () { sel.billDay = this.value; });
+  var go = $('kPayGo');
+  if (go) go.addEventListener('click', function () {
+    p.payPattern = sel.payPattern;
+    if (sel.payPattern === 'bill') {
+      p.billKind = sel.billKind || 'self';
+      p.billToId = (p.billKind === 'payer') ? sel.billToId : null;
+      if (p.billKind === 'family') { p.billName = (sel.billName || '').trim(); }
+      else { delete p.billName; }
+      p.billCloseDay = (sel.closeDay === 'end' || sel.closeDay === '' || sel.closeDay === undefined || sel.closeDay === null) ? 'end' : +sel.closeDay;
+      if (sel.billDay === '' || sel.billDay === undefined || sel.billDay === null) { delete p.billBillDay; }
+      else { p.billBillDay = (sel.billDay === 'end') ? 'end' : +sel.billDay; }
+    } else {
+      delete p.billKind;
+      p.billToId = null;
+      delete p.billName;
+    }
+    CT.save(); renderKartePt();
+  });
+}
+
+/* ---------- 請求と支払のための道具（タブレット側と同じ計算） ---------- */
+var CLOSE_OPTS = [
+  { v: 'end', t: '月末' }, { v: 1, t: '1日' }, { v: 5, t: '5日' }, { v: 10, t: '10日' },
+  { v: 15, t: '15日' }, { v: 20, t: '20日' }, { v: 25, t: '25日' }
+];
+function closeText(cd) { return (cd === 'end' || cd === undefined || cd === null) ? '月末' : cd + '日'; }
+function mdText(s) { var d = CT.parse(s); return (d.getMonth() + 1) + '月' + d.getDate() + '日'; }
+function billToClose(bt) { return (bt && bt.closeDay !== undefined && bt.closeDay !== null) ? bt.closeDay : 'end'; }
+function effCloseDay(p, bt) {
+  if (p && p.billCloseDay !== undefined && p.billCloseDay !== null) return p.billCloseDay;
+  return billToClose(bt);
+}
+function effBillDay(p, bt) {
+  if (p && p.billBillDay !== undefined && p.billBillDay !== null) return p.billBillDay;
+  return (bt && bt.billDay !== undefined && bt.billDay !== null) ? bt.billDay : '';
+}
+function closeDayOfRes(r) {
+  if (r.closeDayOverride !== undefined && r.closeDayOverride !== null) return r.closeDayOverride;
+  return baseCloseDayOfRes(r);
+}
+function baseCloseDayOfRes(r) {
+  var p = r.patientId ? CT.patient(r.patientId) : null;
+  var bt = r.billToId ? CT.billTo(r.billToId) : null;
+  return effCloseDay(p, bt);
+}
+function closeDateStr(monthLabel, cd) {
+  var p = monthLabel.split('-'); var y = +p[0], m = +p[1];
+  var last = new Date(y, m, 0).getDate();
+  var d = (cd === 'end') ? last : Math.min(+cd, last);
+  return y + '-' + pad2(m) + '-' + pad2(d);
+}
+function periodRange(monthLabel, cd) {
+  return { from: CT.addDays(closeDateStr(CT.addMonths(monthLabel, -1), cd), 1), to: closeDateStr(monthLabel, cd) };
+}
+function periodLabelFor(dateStr, cd) {
+  var m = CT.monthOf(dateStr);
+  return dateStr <= closeDateStr(m, cd) ? m : CT.addMonths(m, 1);
+}
+function sumOf(list) { return list.reduce(function (a, r) { return a + (r.amount || 0); }, 0); }
+function invList() { return S.invoices || []; }
+function payList() { return S.payouts || []; }
+function billedSet() {
+  var s = {};
+  invList().forEach(function (iv) { iv.items.forEach(function (id) { s[id] = iv; }); });
+  return s;
+}
+function paidSet() {
+  var s = {};
+  payList().forEach(function (po) { po.items.forEach(function (id) { s[id] = po; }); });
+  return s;
+}
+function billGroupKeys(monthLabel) {
+  var keys = []; var seen = {};
+  S.reservations.forEach(function (r) {
+    if (r.stage !== 'done' || r.payPattern === 'collect') return;
+    var cd = closeDayOfRes(r);
+    if (periodLabelFor(r.date, cd) !== monthLabel) return;
+    var n = CT.billToName(r); var k = n + '|' + cd;
+    if (!seen[k]) { seen[k] = 1; keys.push({ name: n, cd: cd, kind: CT.billDestOfRes(r).kind }); }
+  });
+  return keys;
+}
+function unbilledJobsKey(groupName, cd, monthLabel, bs) {
+  return sortedRes(S.reservations.filter(function (r) {
+    return r.stage === 'done' && r.payPattern !== 'collect' && CT.billToName(r) === groupName &&
+      closeDayOfRes(r) === cd && periodLabelFor(r.date, cd) === monthLabel && !bs[r.id];
+  }));
+}
+function ivCloseCd(iv) {
+  if (iv.closeDay !== undefined && iv.closeDay !== null) return iv.closeDay;
+  for (var i = 0; i < iv.items.length; i++) { var r = CT.reservation(iv.items[i]); if (r) return closeDayOfRes(r); }
+  return 'end';
+}
+function unpaidJobs(cid, monthLabel, ps) {
+  return sortedRes(S.reservations.filter(function (r) {
+    return r.stage === 'done' && r.contractorId === cid && CT.monthOf(r.date) === monthLabel && !ps[r.id];
+  }));
+}
+function invoiceFrom() {
+  var d = { name: '介護タクシー ○○', address: '広島県広島市中区○○町1-2-3', phone: '090-0000-0000' };
+  var f = (S.settings && S.settings.invoiceFrom) || {};
+  return { name: f.name || d.name, address: f.address || d.address, phone: f.phone || d.phone };
+}
+function dayOptsHtml(cur, allowNone) {
+  var h = allowNone ? '<option value=""' + (cur === '' || cur === undefined || cur === null ? ' selected' : '') + '>決めない</option>' : '';
+  CLOSE_OPTS.forEach(function (o) {
+    h += '<option value="' + o.v + '"' + (String(cur) === String(o.v) ? ' selected' : '') + '>' + o.t + '</option>';
+  });
+  return h;
+}
+
+/* ---------- 請求と支払 ---------- */
+var moneyMonth = null;
+var moneyPv = null; /* {group, cd} 新規の請求書を見る / {invoiceId} 請求済みを見る */
+function renderMoney() {
+  if (!moneyMonth) moneyMonth = CT.monthOf(CT.today());
+  var bs = billedSet(); var ps = paidSet();
+  var monthJobs = S.reservations.filter(function (r) { return r.stage === 'done' && CT.monthOf(r.date) === moneyMonth; });
+  var groups = billGroupKeys(moneyMonth);
+  var h = '<div class="scroll">';
+  h += '<div style="margin-bottom:10px;"><button class="btn" id="mnBack">← メニューへ戻る</button></div>';
+  if (moneyPv) h += '<div id="pvArea"></div>';
+  h += '<div class="row" style="margin-bottom:14px;"><button class="btn" id="mmPrev">← 前の月</button>' +
+    '<span class="grow" style="text-align:center;font-size:21px;font-weight:900;">' + CT.fmtMonth(moneyMonth) + '</span>' +
+    '<button class="btn" id="mmNext">次の月 →</button></div>';
+  h += '<div style="font-size:16.5px;font-weight:800;color:#14424a;margin:2px 0 10px;">当月売上　全' + monthJobs.length + '件　' + CT.fmtMoney(sumOf(monthJobs)) + '</div>';
+  h += '<h2 class="sec">請求</h2>';
+  var collect = monthJobs.filter(function (r) { return r.payPattern === 'collect'; });
+  if (!groups.length && !collect.length) h += '<div class="empty">この月に、終わった仕事はありません。</div>';
+  groups.forEach(function (g) {
+    var rg = periodRange(moneyMonth, g.cd);
+    var unb = unbilledJobsKey(g.name, g.cd, moneyMonth, bs);
+    var ivs = invList().filter(function (iv) { return iv.billToName === g.name && iv.month === moneyMonth && ivCloseCd(iv) === g.cd; });
+    h += '<div class="card flat">' +
+      '<div style="font-size:17px;font-weight:900;">' + esc(g.name) + ((g.kind === 'self' || g.kind === 'family') ? 'さん' : '') + '</div>' +
+      '<div class="sub">' + mdText(rg.from) + '〜' + mdText(rg.to) + '（' + closeText(g.cd) + '締め）</div>';
+    if (unb.length) {
+      h += '<div class="row" style="margin-top:8px;"><span class="grow" style="font-weight:800;">請求前　' + unb.length + '件　' + CT.fmtMoney(sumOf(unb)) + '</span>' +
+        '<button class="btn main" data-invoice="' + esc(g.name) + '" data-cd="' + g.cd + '">請求書を作る</button></div>';
+    } else {
+      h += '<div class="sub" style="margin-top:6px;">請求前の仕事はありません</div>';
+    }
+    ivs.forEach(function (iv) {
+      h += '<div class="row" style="margin-top:8px;"><span class="grow" style="font-size:16px;font-weight:700;">請求済み　' + iv.items.length + '件　' + CT.fmtMoney(iv.total) + '</span>' +
+        '<button class="btn" data-invview="' + iv.id + '">請求書を見る</button></div>';
+    });
+    h += '</div>';
+  });
+  if (collect.length) {
+    h += '<div class="card flat"><div style="font-size:17px;font-weight:900;">当日現金払いの分</div>' +
+      '<div class="sub">請求書には入りません</div>' +
+      '<div style="font-weight:800;margin-top:6px;">' + collect.length + '件　' + CT.fmtMoney(sumOf(collect)) + '</div></div>';
+  }
+  h += '<h2 class="sec">協力業者さんへの支払い</h2>';
+  var anyPay = false;
+  S.contractors.forEach(function (c) {
+    var rows = monthJobs.filter(function (r) { return r.contractorId === c.id; });
+    if (!rows.length) return;
+    anyPay = true;
+    var unp = unpaidJobs(c.id, moneyMonth, ps);
+    var pos = payList().filter(function (po) { return po.contractorId === c.id && po.month === moneyMonth; });
+    h += '<div class="card flat"><div style="font-size:17px;font-weight:900;">' + esc(c.name) + 'さん</div>';
+    if (unp.length) {
+      h += '<div class="row" style="margin-top:8px;"><span class="grow" style="font-weight:800;">支払い前　' + unp.length + '件　' + CT.fmtMoney(sumOf(unp)) + '</span>' +
+        '<button class="btn main" data-paydone="' + c.id + '">支払い済みにする</button></div>';
+    } else {
+      h += '<div class="sub" style="margin-top:6px;">支払い前の仕事はありません</div>';
+    }
+    pos.forEach(function (po) {
+      h += '<div class="row" style="margin-top:8px;"><span class="grow" style="font-size:16px;font-weight:700;">支払い済み　' + po.items.length + '件　' + CT.fmtMoney(po.total) + '</span>' +
+        '<button class="btn danger" data-payundo="' + po.id + '">取り消す</button></div>';
+    });
+    h += '</div>';
+  });
+  var selfRows = monthJobs.filter(function (r) { return r.contractorId === 'self'; });
+  if (selfRows.length) {
+    anyPay = true;
+    h += '<div class="card flat"><div class="row"><span class="grow" style="font-size:17px;font-weight:900;">自社で行った仕事</span>' +
+      '<span style="font-weight:800;">' + selfRows.length + '件　' + CT.fmtMoney(sumOf(selfRows)) + '</span></div></div>';
+  }
+  if (!anyPay) h += '<div class="empty">この月に、支払いの対象になる仕事はありません。</div>';
+  h += '</div>';
+  $('view-menu').innerHTML = h;
+  $('mnBack').addEventListener('click', function () { menuMode = 'top'; moneyPv = null; render(); });
+  $('mmPrev').addEventListener('click', function () { moneyMonth = CT.addMonths(moneyMonth, -1); moneyPv = null; renderMoney(); });
+  $('mmNext').addEventListener('click', function () { moneyMonth = CT.addMonths(moneyMonth, 1); moneyPv = null; renderMoney(); });
+  var ivb = $('view-menu').querySelectorAll('[data-invoice]');
+  for (var i = 0; i < ivb.length; i++) ivb[i].addEventListener('click', function () {
+    var cdv = this.getAttribute('data-cd');
+    moneyPv = { group: this.getAttribute('data-invoice'), cd: (cdv === 'end' ? 'end' : +cdv) };
+    renderMoney();
+  });
+  var ivv = $('view-menu').querySelectorAll('[data-invview]');
+  for (var j = 0; j < ivv.length; j++) ivv[j].addEventListener('click', function () {
+    moneyPv = { invoiceId: this.getAttribute('data-invview') };
+    renderMoney();
+  });
+  var pd = $('view-menu').querySelectorAll('[data-paydone]');
+  for (var k = 0; k < pd.length; k++) pd[k].addEventListener('click', function () {
+    var cid = this.getAttribute('data-paydone');
+    var unp = unpaidJobs(cid, moneyMonth, paidSet());
+    if (!unp.length) return;
+    S.payouts = payList();
+    S.payouts.push({
+      id: CT.newId('po'), contractorId: cid, month: moneyMonth,
+      items: unp.map(function (r) { return r.id; }), total: sumOf(unp), createdAt: CT.today()
+    });
+    CT.save(); renderMoney();
+  });
+  var pu = $('view-menu').querySelectorAll('[data-payundo]');
+  for (var m2 = 0; m2 < pu.length; m2++) pu[m2].addEventListener('click', function () {
+    var pid = this.getAttribute('data-payundo');
+    if (this.getAttribute('data-confirm')) {
+      S.payouts = payList().filter(function (x) { return x.id !== pid; });
+      CT.save(); renderMoney();
+    } else { this.setAttribute('data-confirm', '1'); this.textContent = '本当に取り消しますか（もう一度押すと取り消し）'; }
+  });
+  if (moneyPv) renderPv();
+}
+function renderPv() {
+  var area = $('pvArea'); if (!area) return;
+  var iv = null;
+  if (moneyPv.invoiceId) invList().forEach(function (x) { if (x.id === moneyPv.invoiceId) iv = x; });
+  var groupName, jobs, total, rg, ucd;
+  if (iv) {
+    groupName = iv.billToName;
+    jobs = sortedRes(iv.items.map(function (id) { return CT.reservation(id); }).filter(function (r) { return !!r; }));
+    total = iv.total; rg = { from: iv.from, to: iv.to }; ucd = ivCloseCd(iv);
+  } else {
+    groupName = moneyPv.group; ucd = moneyPv.cd;
+    jobs = unbilledJobsKey(groupName, ucd, moneyMonth, billedSet());
+    rg = periodRange(moneyMonth, ucd);
+    total = sumOf(jobs);
+  }
+  var from = invoiceFrom();
+  var noSama = (groupName === '介護保険の介助分' || groupName === '生活保護の移送費');
+  var isPayer = false;
+  if (jobs.length) isPayer = CT.billDestOfRes(jobs[0]).kind === 'payer';
+  else isPayer = CT.payerBillTos().some(function (b) { return b.name === groupName; });
+  var toSuffix = noSama ? '' : (isPayer ? ' 御中' : ' 様');
+  var h = '<div class="paper"><h1>請求書' + (iv ? '<span class="p-stamp">請求済み</span>' : '') + '</h1>' +
+    '<div class="p-to">' + esc(groupName) + toSuffix + '</div>' +
+    '<div class="p-side">発行日：' + CT.fmtDate(iv ? iv.createdAt : CT.today()) + '<br>' +
+    esc(from.name) + '<br>' + esc(from.address) + '<br>電話 ' + esc(from.phone) + '</div>' +
+    '<div class="p-period">対象の期間：' + CT.fmtDate(rg.from) + '〜' + CT.fmtDate(rg.to) + '（' + CT.fmtMonth(moneyMonth) + 'の分）</div>' +
+    '<table><thead><tr><th>日付</th><th>利用者</th><th>内容</th><th class="num">金額</th></tr></thead><tbody>' +
+    jobs.map(function (r) {
+      var p = CT.patient(r.patientId);
+      return '<tr><td style="white-space:nowrap;">' + CT.fmtDate(r.date) + '</td><td style="white-space:nowrap;">' + esc(p ? p.name : '') + ' 様</td><td>' + esc(r.jobType) + '</td><td class="num">' + CT.fmtMoney(r.amount) + '</td></tr>';
+    }).join('') +
+    '</tbody></table>' +
+    '<div class="p-total">件数 ' + jobs.length + '件　合計 ' + CT.fmtMoney(total) + '</div>' +
+    '<div class="note" style="margin-top:8px;">この請求書は、上の期間に終わった仕事の分です。当日現金払いの分は入っていません。</div></div>';
+  h += '<div class="row" style="margin-bottom:14px;">' +
+    (iv ? '<button class="btn danger" id="pvUndo">請求済みを取り消す</button>' : '<button class="btn main" id="pvFinish">この内容で請求を終える</button>') +
+    '<button class="btn" id="pvClose">閉じる</button></div>';
+  area.innerHTML = h;
+  area.scrollIntoView();
+  $('pvClose').addEventListener('click', function () { moneyPv = null; renderMoney(); });
+  var fin = $('pvFinish');
+  if (fin) fin.addEventListener('click', function () {
+    if (!jobs.length) { moneyPv = null; renderMoney(); return; }
+    S.invoices = invList();
+    S.invoices.push({
+      id: CT.newId('iv'), billToName: groupName, month: moneyMonth, closeDay: ucd,
+      from: rg.from, to: rg.to,
+      items: jobs.map(function (r) { return r.id; }),
+      total: total, createdAt: CT.today()
+    });
+    CT.save();
+    moneyPv = null;
+    renderMoney();
+  });
+  var un = $('pvUndo');
+  if (un) un.addEventListener('click', function () {
+    if (this.getAttribute('data-confirm')) {
+      S.invoices = invList().filter(function (x) { return x.id !== iv.id; });
+      CT.save();
+      moneyPv = null;
+      renderMoney();
+    } else { this.setAttribute('data-confirm', '1'); this.textContent = '本当に取り消しますか（もう一度押すと取り消し）'; }
+  });
+}
+
+/* ---------- 自分の料金の設定（今回は仮置き） ---------- */
+function renderPrice() {
+  var h = '<div class="scroll">' +
+    '<div style="margin-bottom:10px;"><button class="btn" id="prBack">← メニューへ戻る</button></div>' +
+    '<h2 class="sec">自分の料金の設定</h2>' +
+    '<div class="card flat">' +
+    '<div style="font-size:17px;font-weight:800;margin-bottom:6px;">この画面は、これから作ります</div>' +
+    '<div class="note" style="font-size:14.5px;">自社の料金を、項目ごとに入れられるようにする予定です。入れた料金は自分の画面の中だけの物で、他の業者さんに金額が見える事はありません。</div>' +
+    '</div></div>';
+  $('view-menu').innerHTML = h;
+  $('prBack').addEventListener('click', function () { menuMode = 'top'; render(); });
+}
+
+/* ---------- 始まり ---------- */
+(function () {
+  var btns = $('tabbar').querySelectorAll('button');
+  for (var i = 0; i < btns.length; i++) btns[i].addEventListener('click', function () { goTab(this.getAttribute('data-tab')); });
+})();
+document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+document.addEventListener('touchmove', function (e) {
+  var t = e.target;
+  while (t && t !== document.body) {
+    if (t.classList && t.classList.contains('scroll')) return;
+    t = t.parentNode;
+  }
+  e.preventDefault();
+}, { passive: false });
+setInterval(function () { renderBand(); }, 30000);
+render();
+function renderFromRemote() {
+  var ae = document.activeElement;
+  if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) return;
+  render();
+}
+CT.initSync(function () { renderFromRemote(); });
+CT.startAutoRefresh(renderFromRemote);
+</script>
+</body>
+</html>
