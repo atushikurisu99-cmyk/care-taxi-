@@ -210,7 +210,7 @@ window.CT_RICH_SEED = function () {
     privatePlans: [],
     settings: {
       closeDay: '月末', payDay: '翌月10日',
-      invoiceFrom: { name: '介護タクシー くう', address: '広島県広島市佐伯区美鈴が丘西3-2-6', phone: '090-6439-1112' }
+      invoiceFrom: { name: 'あおぞら介護タクシー', address: '広島県広島市中区○○町1-2-3', phone: '090-0000-0000' }
     }
   };
 };
