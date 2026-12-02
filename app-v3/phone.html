@@ -1183,6 +1183,26 @@ function startBook(presetDate) {
   if (curTab !== 'home') { goTab('home'); return; }
   render();
 }
+function choosePatient(p) {
+  reg.patientId = p.id;
+  reg.jobType = p.usualJob || '受診の送迎';
+  reg.conditions = (p.conditions || []).slice();
+  reg.equipment = (p.equipment || []).slice();
+  reg.payPattern = p.payPattern || 'collect';
+  var pdest = CT.billDestOfPatient(p);
+  reg.billKind = pdest.kind;
+  reg.billToId = pdest.billToId;
+  reg.fromPlace = '';
+  reg.toPlace = '';
+  var places = p.usualPlaces || [];
+  for (var j = 0; j < places.length; j++) {
+    if (places[j].label === '自宅') reg.fromPlace = '自宅';
+    else if (!reg.toPlace) reg.toPlace = places[j].label;
+  }
+  if (!reg.fromPlace && places.length) reg.fromPlace = places[places.length - 1].label;
+  reg.step = reg.date ? 'time' : 'date';
+  renderBook();
+}
 function stepsBar(cur) {
   var names = ['患者さん', '日付', '時刻', '内容'];
   var keys = ['patient', 'date', 'time', 'detail'];
@@ -1214,38 +1234,55 @@ function renderBook() {
     $('bkHome').addEventListener('click', function () { reg = null; homeMode = 'list'; render(); });
     return;
   }
-  h += stepsBar(reg.step);
+  h += stepsBar(reg.step === 'newpatient' ? 'patient' : reg.step);
   if (reg.step === 'patient') {
     h += '<h2 class="sec" style="margin-top:0;">どなたの予約ですか</h2>';
-    if (!S.patients.length) h += '<div class="empty">患者さんはまだいません。メニューの「カルテ」から登録できます。</div>';
+    if (!S.patients.length) h += '<div class="empty">患者さんはまだいません。下のボタンから登録できます。</div>';
     h += S.patients.map(function (p) {
       var places = (p.usualPlaces || []).map(function (x) { return x.label; }).join('・');
       return '<button class="pick" data-pt="' + p.id + '"><span class="n">' + esc(p.name) + 'さん</span>' +
         '<span class="s">' + esc(p.usualJob || '') + (places ? '　' + esc(places) : '') + '</span></button>';
     }).join('');
-    h += '<div style="margin-top:6px;"><button class="btn" id="bkCancel">やめる</button></div></div>';
+    h += '<button class="btn main big" id="bkNewPt" style="width:100%;margin-top:10px;">＋ 新しい患者さんを登録</button>';
+    h += '<div style="margin-top:9px;"><button class="btn" id="bkCancel">やめる</button></div></div>';
     $('view-home').innerHTML = h;
     var btns = $('view-home').querySelectorAll('[data-pt]');
     for (var i = 0; i < btns.length; i++) btns[i].addEventListener('click', function () {
-      var p = CT.patient(this.getAttribute('data-pt'));
-      reg.patientId = p.id;
-      reg.jobType = p.usualJob || '受診の送迎';
-      reg.conditions = (p.conditions || []).slice();
-      reg.equipment = (p.equipment || []).slice();
-      reg.payPattern = p.payPattern || 'collect';
-      var pdest = CT.billDestOfPatient(p);
-      reg.billKind = pdest.kind;
-      reg.billToId = pdest.billToId;
-      var places = p.usualPlaces || [];
-      for (var j = 0; j < places.length; j++) {
-        if (places[j].label === '自宅') reg.fromPlace = '自宅';
-        else if (!reg.toPlace) reg.toPlace = places[j].label;
-      }
-      if (!reg.fromPlace && places.length) reg.fromPlace = places[places.length - 1].label;
-      reg.step = reg.date ? 'time' : 'date';
-      renderBook();
+      choosePatient(CT.patient(this.getAttribute('data-pt')));
     });
+    $('bkNewPt').addEventListener('click', function () { reg.step = 'newpatient'; renderBook(); });
     $('bkCancel').addEventListener('click', function () { reg = null; homeMode = 'list'; render(); });
+    return;
+  }
+  if (reg.step === 'newpatient') {
+    h += '<h2 class="sec" style="margin-top:0;">新しい患者さんを登録</h2>';
+    h += '<label class="fl" style="margin-top:0;">お名前（必ず）</label><input type="text" id="nbName" placeholder="例：山田太郎">' +
+      '<label class="fl">フリガナ（必ず）</label><input type="text" id="nbKana" placeholder="例：やまだたろう">' +
+      '<label class="fl">普段の内容</label><input type="text" id="nbJob" placeholder="例：受診の送迎">' +
+      '<label class="fl">迎え先</label><input type="text" id="nbFrom" placeholder="例：自宅">' +
+      '<label class="fl">行き先</label><input type="text" id="nbTo" placeholder="例：広島市民病院">' +
+      '<div class="note" style="margin-top:8px;">普段の内容・迎え先・行き先は、後からカルテで足せます。</div>' +
+      '<div style="margin-top:14px;"><button class="btn main big" id="nbGo" style="width:100%;">登録して進む</button></div>' +
+      '<div style="margin-top:9px;"><button class="btn" id="nbBack">← 患者さんを選ぶ画面へ戻る</button></div></div>';
+    $('view-home').innerHTML = h;
+    $('nbGo').addEventListener('click', function () {
+      var name = $('nbName').value.trim(); if (!name) { $('nbName').focus(); return; }
+      var kana = $('nbKana').value.trim(); if (!kana) { $('nbKana').focus(); return; }
+      var places = [];
+      var from = $('nbFrom').value.trim(); if (from) places.push({ label: from });
+      var to = $('nbTo').value.trim(); if (to) places.push({ label: to });
+      var np = {
+        id: CT.newId('pt'), name: name, furigana: kana,
+        phone: '', address: '', caution: '',
+        conditions: [], equipment: [],
+        usualPlaces: places,
+        usualWeekdays: [], usualTimes: [], usualJob: $('nbJob').value.trim() || '受診の送迎',
+        billKind: null, payPattern: 'collect'
+      };
+      S.patients.push(np); CT.save();
+      choosePatient(np);
+    });
+    $('nbBack').addEventListener('click', function () { reg.step = 'patient'; renderBook(); });
     return;
   }
   var p2 = CT.patient(reg.patientId);
