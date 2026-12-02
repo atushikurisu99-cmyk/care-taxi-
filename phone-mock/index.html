@@ -93,6 +93,16 @@
   }
   .btn-req:disabled { background: #e3ebe6; color: #7a8a82; cursor: default; }
   .card-off { background: #f7faf8; }
+  /* グループで依頼 */
+  .grp-band {
+    background: #2e7d4f; color: #ffffff; border-radius: 12px;
+    padding: 12px 14px; margin-bottom: 12px;
+  }
+  .grp-label { font-size: 12px; font-weight: 700; opacity: 0.9; }
+  .grp-name { font-size: 21px; font-weight: 800; margin-top: 1px; }
+  .grp-meta { font-size: 13px; margin-top: 2px; opacity: 0.95; }
+  .cand-warn { font-size: 13px; color: #7a5410; line-height: 1.6; margin-top: 6px; font-weight: 700; }
+  .btn-req-lg { height: 60px; font-size: 18px; }
   /* カレンダー */
   .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 14px; }
   .day {
@@ -229,7 +239,54 @@
     <div class="note">依頼した相手には、この予約の内容が届きます。受けるかどうかは相手が決めます。</div>
   </div>
 
-  <!-- 3. カレンダー -->
+  <!-- 3. グループで依頼 -->
+  <div class="screen" id="scr-group">
+    <div class="grp-band">
+      <div class="grp-label">今いるグループ</div>
+      <div class="grp-name">あおぞら送迎グループ</div>
+      <div class="grp-meta">メンバー 6人</div>
+    </div>
+
+    <div class="secttl">依頼したい仕事</div>
+    <div class="card seljob">
+      <span class="time-big">12月4日（金）10:00</span>
+      <span class="pname" style="margin-left:8px;">鈴木一郎さん</span>
+      <div class="jobkind">転院の送迎</div>
+      <div class="route">自宅（広島市南区段原）<br>→ 広島大学病院</div>
+      <div class="meta">要る資機材：ストレッチャー</div>
+    </div>
+
+    <div class="secttl" style="margin-top:18px;">依頼する相手</div>
+
+    <div class="card">
+      <div class="cand-head"><div class="cand-name">高木さん</div></div>
+      <div class="cand-ok">ストレッチャー　あります<br>その時間は空いています</div>
+      <button class="btn-req btn-req-lg" type="button">高木さんに依頼する</button>
+    </div>
+
+    <div class="card">
+      <div class="cand-head"><div class="cand-name">中村さん</div></div>
+      <div class="cand-ok">ストレッチャー　あります</div>
+      <div class="cand-warn">前の仕事から向かうと、時間がきついです</div>
+      <button class="btn-req btn-req-lg" type="button">中村さんに依頼する</button>
+    </div>
+
+    <div class="card card-off">
+      <div class="cand-head"><div class="cand-name">上田さん</div></div>
+      <div class="cand-ng">ストレッチャーがありません</div>
+      <button class="btn-req btn-req-lg" type="button" disabled>上田さんに依頼する</button>
+    </div>
+
+    <div class="card card-off">
+      <div class="cand-head"><div class="cand-name">山本さん</div></div>
+      <div class="cand-ng">その時間は、別の仕事があります</div>
+      <button class="btn-req btn-req-lg" type="button" disabled>山本さんに依頼する</button>
+    </div>
+
+    <div class="note">依頼した相手には、この仕事の内容が届きます。受けるかどうかは相手が決めます。</div>
+  </div>
+
+  <!-- 4. カレンダー -->
   <div class="screen" id="scr-calendar">
     <div class="secttl">11月30日（月）〜12月6日（日）</div>
     <div class="legend"><span class="dot dot-own"></span>自分の仕事<span class="dot dot-recv"></span>受けた仕事</div>
@@ -238,7 +295,7 @@
     <div class="card" id="calday-list"></div>
   </div>
 
-  <!-- 4. メニュー -->
+  <!-- 5. メニュー -->
   <div class="screen" id="scr-menu">
     <button class="menurow" type="button">
       <span class="mic">📖</span>
@@ -267,6 +324,7 @@
   <div class="tabbar">
     <button type="button" class="on" data-scr="home"><span class="tic">🏠</span>ホーム</button>
     <button type="button" data-scr="request"><span class="tic">📩</span>依頼する</button>
+    <button type="button" data-scr="group"><span class="tic">👥</span>グループ</button>
     <button type="button" data-scr="calendar"><span class="tic">📅</span>カレンダー</button>
     <button type="button" data-scr="menu"><span class="tic">☰</span>メニュー</button>
   </div>
@@ -276,6 +334,7 @@
   var TITLES = {
     home: ['ホーム', '12月2日（水）'],
     request: ['依頼する', '自分の予約から、相手を指名します'],
+    group: ['グループ', 'あおぞら送迎グループの中での依頼'],
     calendar: ['カレンダー', '1週間の仕事'],
     menu: ['メニュー', '']
   };
