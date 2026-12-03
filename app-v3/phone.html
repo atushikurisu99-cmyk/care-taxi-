@@ -198,6 +198,23 @@
   .docimg { display: block; max-width: 200px; max-height: 140px; border: 2px solid #a8cfcb; border-radius: 10px; margin-top: 5px; }
   .missing { font-size: 13.5px; font-weight: 800; color: #a35b00; margin-top: 3px; }
   .gpsline { font-size: 15.5px; font-weight: 800; color: #14424a; margin: 2px 0 10px; line-height: 1.5; }
+  /* 距離と時間の目安（候補）。押すと採用され、金額と時間の目安に使われる */
+  .estbox {
+    display: block; width: 100%; text-align: left; font-family: inherit; cursor: pointer;
+    background: #fff; border: 2px dashed #12808a; border-radius: 12px; padding: 10px 12px;
+    margin: 2px 0 10px; color: #14424a;
+  }
+  .estbox .estmain { font-size: 15.5px; font-weight: 800; line-height: 1.5; }
+  .estbox .estsub { display: block; font-size: 13.5px; font-weight: 700; color: #12808a; margin-top: 2px; }
+  .estbox.on { border-style: solid; background: #e8f5f4; cursor: default; }
+  .estbox.on .estsub { color: #0d6e78; }
+  /* 合計の別窓（入力中ずっと見える帯） */
+  .totalbar {
+    flex: 0 0 auto; background: #14424a; color: #fff; padding: 9px 14px 11px;
+    border-top: 2px solid #0d6e78;
+  }
+  .totalbar .tmain { font-size: 19px; font-weight: 900; line-height: 1.35; }
+  .totalbar .tsub { font-size: 13px; font-weight: 700; opacity: 0.85; margin-top: 1px; line-height: 1.45; }
   .arrline { font-size: 14.5px; font-weight: 800; color: #12808a; margin-top: 7px; line-height: 1.5; }
   input[type="file"].hiddenfile { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
   .steps { display: flex; margin-bottom: 12px; }
@@ -1221,7 +1238,7 @@ function startBook(presetDate) {
   reg = {
     step: 'patient', patientId: null, date: presetDate || null, time: null,
     jobType: '', fromPlace: '', toPlace: '', conditions: [], equipment: [], attendant: '',
-    assistSel: [], estKm: null, estMin: null, amountManual: false,
+    assistSel: [], estKm: null, estMin: null, estCandKm: null, estCandMin: null, estAdopted: false, amountManual: false,
     amount: '', payPattern: 'collect', billKind: null, billToId: null, durationMin: 60,
     doneId: null
   };
@@ -1288,7 +1305,8 @@ function farePart() {
   if (rates.mode === 'time') {
     return Math.ceil((reg.durationMin || 60) / rates.timeUnitMin) * rates.timeFare;
   }
-  if (reg.estKm === null || reg.estKm === undefined) return null;
+  /* 距離制は、距離の目安を採用した時だけ運賃を出す（候補のままでは入れない） */
+  if (!reg.estAdopted || reg.estKm === null || reg.estKm === undefined) return null;
   var fare = rates.baseFare;
   var extraM = (reg.estKm - rates.baseKm) * 1000;
   if (extraM > 0) fare += Math.ceil(extraM / rates.addM) * rates.addFare;
@@ -1358,28 +1376,60 @@ function regBreakdown() {
 }
 /* 金額の自動計算：方式ごとの運賃＋選んだ介助の合計。金額欄を手で直したら、そちらを優先する */
 function recalcRegAmount() {
-  if (!reg || reg.amountManual) return;
+  if (!reg || reg.amountManual) { updateTotalBar(); return; }
   var f = farePart();
-  if (f === null) return;
+  if (f === null) { updateTotalBar(); return; }
   var sum = f;
   reg.assistSel.forEach(function (s) { sum += (s.price || 0); });
   reg.amount = sum;
   var inp = $('rgAmount');
   if (inp) inp.value = sum;
+  updateTotalBar();
+}
+/* 合計の別窓：金額欄の数字をそのまま映す（食い違わないように、計算は金額欄が正）。
+   小さい行には内訳を出す。運賃がまだ出ていない時は、その理由を出す */
+function updateTotalBar() {
+  var bar = $('rgTotal');
+  if (!bar || !reg) return;
+  var main = bar.querySelector('.tmain'), sub = bar.querySelector('.tsub');
+  var inp = $('rgAmount');
+  var v = inp ? inp.value : '';
+  if (v !== '' && !isNaN(+v)) main.textContent = '合計　' + (+v).toLocaleString('ja-JP') + '円';
+  else main.textContent = '合計　—';
+  var parts = [];
+  if (reg.amountManual) {
+    parts.push('手で入れた金額です');
+  } else {
+    var f = farePart();
+    var rates = myRates();
+    if (f !== null) parts.push(rates.mode === 'time' ? '時間制の運賃 ' + f.toLocaleString('ja-JP') + '円' : '運賃 ' + f.toLocaleString('ja-JP') + '円');
+    else if (fareConfigured(rates) && rates.mode === 'distance' && reg.estCandKm !== null && !reg.estAdopted) parts.push('運賃は、距離の目安を使うと入ります');
+    var asum = 0;
+    reg.assistSel.forEach(function (s) { asum += (s.price || 0); });
+    if (reg.assistSel.length) parts.push('介助 ' + asum.toLocaleString('ja-JP') + '円');
+  }
+  sub.textContent = parts.join('　＋　');
+  sub.style.display = parts.length ? '' : 'none';
 }
 /* 料金が未設定の時の案内（金額の目安は設定してから出る） */
 function fareNoteHtml() {
   if (fareConfigured(myRates())) return '';
-  return '<div class="note" style="font-size:14.5px;">自分の料金を設定すると、金額の目安が自動で出ます。メニューの「自分の料金の設定」で入れられます。</div>';
+  return '<div class="note" style="font-size:14.5px;">自分の料金を設定すると、金額の目安が出ます。メニューの「自分の料金の設定」で入れられます。</div>';
 }
-/* 迎え場所・行き先の座標。患者さんの記録から引けなければ、住所らしい
-   入力の時だけ住所そのものを引く。それでも分からなければ null（目安は出さない） */
-function regPlaceCoords(scratch, which, typed) {
-  return CT.placeCoords(scratch, which).then(function (c) {
-    if (c) return c;
-    if (/(市|区|町|村|郡)/.test(typed)) return CT.geocode(typed);
-    return null;
-  });
+/* 迎え場所・行き先の座標の候補。患者さんの記録の住所から引き、引けなければ
+   住所らしい入力の時だけ入力そのものから引く。同名の場所が全国にあるので、
+   候補は複数返し、組み合わせで一番近いペアを updateRegEstimate が選ぶ。
+   予約の記録に座標が残っている場所は、その座標だけを候補にする */
+function regPlaceCandidates(scratch, which, typed) {
+  var latKey = which === 'from' ? 'fromLat' : 'toLat';
+  var lngKey = which === 'from' ? 'fromLng' : 'toLng';
+  if (typeof scratch[latKey] === 'number' && typeof scratch[lngKey] === 'number') {
+    return Promise.resolve([{ lat: scratch[latKey], lng: scratch[lngKey] }]);
+  }
+  var addr = CT.placeAddress(scratch, which);
+  var src = addr || (/(市|区|町|村|郡)/.test(typed) ? typed : '');
+  if (!src) return Promise.resolve([]);
+  return CT.geocodeAll(src);
 }
 /* 目安が出せなくなったら、前に出していた自動の金額は消す（古い目安を残さない）。
    手で直した金額は消さない。時間制は、この後で時間の目安から出し直す */
@@ -1391,38 +1441,78 @@ function clearAutoAmount() {
 }
 var ROAD_FACTOR = 1.3;   /* 直線の距離から、道のりのおよその目安を出すための係数 */
 var AVG_SPEED_KMH = 25;  /* 市街地を走る速さのおよその目安 */
-/* 迎え場所から行き先までの、およその距離と時間。分からない時は出さない */
+var EST_MAX_STRAIGHT_M = 100000;  /* これより遠い組み合わせは、送迎の目安として出さない */
+/* 目安が無くなった時の後片付け（採用も候補も消し、自動の金額も消す） */
+function clearEstimate(box) {
+  if (box) box.style.display = 'none';
+  reg.estKm = null; reg.estMin = null;
+  reg.estCandKm = null; reg.estCandMin = null; reg.estAdopted = false;
+  clearAutoAmount(); recalcRegAmount();
+}
+/* 目安の行の見え方。候補の間は「押すと使える」、採用後は「使っている」 */
+function paintEstimate() {
+  var box = $('rgDist');
+  if (!box || !reg) return;
+  if (reg.estCandKm === null) { box.style.display = 'none'; return; }
+  var main = box.querySelector('.estmain'), sub = box.querySelector('.estsub');
+  main.textContent = '迎え場所から行き先まで、およそ ' + reg.estCandKm.toFixed(1) + 'km ・ 約' + reg.estCandMin + '分です';
+  if (reg.estAdopted) {
+    box.classList.add('on');
+    sub.textContent = 'この目安を使っています';
+  } else {
+    box.classList.remove('on');
+    sub.textContent = '使う時は、ここを押してください';
+  }
+  box.style.display = '';
+}
+/* 目安を採用する：金額の計算と「かかる時間の目安」に反映される */
+function adoptEstimate() {
+  if (!reg || reg.estCandKm === null || reg.estAdopted) return;
+  reg.estAdopted = true;
+  reg.estKm = reg.estCandKm; reg.estMin = reg.estCandMin;
+  /* かかる時間の目安は、この目安の時間を最初の値にする（手で変えられる） */
+  var opts = [30, 60, 90, 120], dur = 120;
+  for (var i = 0; i < opts.length; i++) if (reg.estCandMin <= opts[i]) { dur = opts[i]; break; }
+  reg.durationMin = dur;
+  var db = $('rgDur');
+  if (db) {
+    var ds = db.querySelectorAll('.opt');
+    for (var j = 0; j < ds.length; j++) ds[j].classList.toggle('on', +ds[j].getAttribute('data-v') === dur);
+  }
+  paintEstimate();
+  recalcRegAmount();
+}
+/* 迎え場所から行き先までの、およその距離と時間の候補。
+   場所の候補同士で一番近い組み合わせを選び、それでも送迎として
+   不自然な距離になる候補は出さない。候補は、押して採用するまで
+   金額にも時間にも使わない */
 function updateRegEstimate() {
   var box = $('rgDist');
   if (!box || !reg) return;
   var from = $('rgFrom').value.trim(), to = $('rgTo').value.trim();
-  if (!from || !to) { box.style.display = 'none'; reg.estKm = null; reg.estMin = null; clearAutoAmount(); recalcRegAmount(); return; }
+  if (!from || !to) { clearEstimate(box); return; }
+  /* 場所が変わったら、前の採用は持ち越さない */
+  reg.estAdopted = false; reg.estKm = null; reg.estMin = null;
+  clearAutoAmount(); recalcRegAmount();
   var scratch = { patientId: reg.patientId, fromPlace: from, toPlace: to };
-  Promise.all([regPlaceCoords(scratch, 'from', from), regPlaceCoords(scratch, 'to', to)]).then(function (cs) {
+  Promise.all([regPlaceCandidates(scratch, 'from', from), regPlaceCandidates(scratch, 'to', to)]).then(function (cs) {
     if (!reg || reg.step !== 'detail') return;
     var f2 = $('rgFrom'), t2 = $('rgTo'), box2 = $('rgDist');
     if (!f2 || !t2 || !box2) return;
     if (f2.value.trim() !== from || t2.value.trim() !== to) return; /* 途中で変わっていたら、古い結果は捨てる */
-    if (!cs[0] || !cs[1]) { box2.style.display = 'none'; reg.estKm = null; reg.estMin = null; clearAutoAmount(); recalcRegAmount(); return; }
-    var straight = CT.distanceM(cs[0], cs[1]);
-    if (straight === null) { box2.style.display = 'none'; reg.estKm = null; reg.estMin = null; clearAutoAmount(); recalcRegAmount(); return; }
-    var km = Math.round(straight / 1000 * ROAD_FACTOR * 10) / 10;
+    var best = null, bd = null;
+    (cs[0] || []).forEach(function (a) {
+      (cs[1] || []).forEach(function (b) {
+        var d = CT.distanceM(a, b);
+        if (d !== null && (bd === null || d < bd)) { bd = d; best = { d: d }; }
+      });
+    });
+    if (!best || bd > EST_MAX_STRAIGHT_M) { clearEstimate(box2); return; }
+    var km = Math.round(bd / 1000 * ROAD_FACTOR * 10) / 10;
     var min = Math.max(5, Math.round(km / AVG_SPEED_KMH * 60 / 5) * 5);
-    reg.estKm = km; reg.estMin = min;
-    box2.textContent = '迎え場所から行き先まで、およそ ' + km.toFixed(1) + 'km ・ 約' + min + '分です';
-    box2.style.display = '';
-    /* かかる時間の目安は、この目安の時間を最初の値にする（手で変えられる） */
-    var opts = [30, 60, 90, 120], dur = 120;
-    for (var i = 0; i < opts.length; i++) if (min <= opts[i]) { dur = opts[i]; break; }
-    if (reg.durationMin !== dur) {
-      reg.durationMin = dur;
-      var db = $('rgDur');
-      if (db) {
-        var ds = db.querySelectorAll('.opt');
-        for (var j = 0; j < ds.length; j++) ds[j].classList.toggle('on', +ds[j].getAttribute('data-v') === dur);
-      }
-    }
-    recalcRegAmount();
+    reg.estCandKm = km; reg.estCandMin = min;
+    paintEstimate();
+    updateTotalBar();
   });
 }
 
@@ -1564,7 +1654,7 @@ function renderBook() {
     JOB_TYPES.map(function (j) { return '<button class="opt' + (reg.jobType === j ? ' on' : '') + '" data-v="' + j + '">' + j + '</button>'; }).join('') + '</div>';
   h += '<label class="fl">迎え場所</label><input type="text" id="rgFrom" value="' + esc(reg.fromPlace) + '">' +
     '<label class="fl">行き先</label><input type="text" id="rgTo" value="' + esc(reg.toPlace) + '">' +
-    '<div class="gpsline" id="rgDist" style="display:none;"></div>' +
+    '<button type="button" class="estbox" id="rgDist" style="display:none;"><span class="estmain"></span><span class="estsub"></span></button>' +
     '<label class="fl">金額（円）</label><input type="number" id="rgAmount" inputmode="numeric" value="' + esc(reg.amount) + '" placeholder="例：4200">' +
     fareNoteHtml() +
     assistFeeHtml() +
@@ -1586,7 +1676,8 @@ function renderBook() {
     CT.payerBillTos().map(function (b) { return '<button class="opt' + (reg.billToId === b.id ? ' on' : '') + '" data-v="' + b.id + '">' + esc(b.name) + '</button>'; }).join('') + '</div>' +
     '<div class="row" style="margin-top:6px;"><input type="text" id="rgBillNew" placeholder="請求先を登録（例：○○病院）"><button class="btn" id="rgBillAdd" style="white-space:nowrap;">登録</button></div></div></div>';
   h += '<div class="row" style="margin-top:14px;"><button class="btn" id="regBack3">← 時刻を選び直す</button>' +
-    '<button class="btn main big grow" id="rgDone">この内容で登録する</button></div></div>';
+    '<button class="btn main big grow" id="rgDone">この内容で登録する</button></div></div>' +
+    '<div class="totalbar" id="rgTotal"><div class="tmain">合計　—</div><div class="tsub" style="display:none;"></div></div>';
   $('view-home').innerHTML = h;
   function single(id, fn) {
     var box = $(id); if (!box) return;
@@ -1627,12 +1718,15 @@ function renderBook() {
       recalcRegAmount();
     });
   }
-  /* 金額欄を手で直したら、自動計算より手入力を優先する */
-  $('rgAmount').addEventListener('input', function () { reg.amountManual = true; });
+  /* 金額欄を手で直したら、自動計算より手入力を優先する。別窓の合計も合わせる */
+  $('rgAmount').addEventListener('input', function () { reg.amountManual = true; updateTotalBar(); });
+  /* 距離と時間の目安は、押して採用する */
+  $('rgDist').addEventListener('click', adoptEstimate);
   /* 迎え場所・行き先が決まったら、およその距離と時間を出す */
   $('rgFrom').addEventListener('change', updateRegEstimate);
   $('rgTo').addEventListener('change', updateRegEstimate);
   updateRegEstimate();
+  updateTotalBar();
   single('rgDur', function (v) { reg.durationMin = +v; recalcRegAmount(); });
   single('rgPay', function (v) {
     reg.payPattern = v;
