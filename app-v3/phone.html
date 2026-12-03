@@ -1955,6 +1955,26 @@ function timeIssueLine(iss) {
   return '移動の時間がきつい仕事：' + esc(CT.fmtTime(iss.first)) + 'の仕事の行き先（' + esc(iss.first.toPlace) + '）から、' +
     esc(CT.fmtTime(iss.second)) + 'の仕事の迎え場所（' + esc(iss.second.fromPlace) + '）まで、目安で' + iss.need + '分かかります（間は' + iss.gap + '分です）';
 }
+/* 予約の取り消し（スマホ版）。タブレット側と同じく2度押しの確認つきで、
+   記録は消さず「取り消し」の状態にし、経過にも残す。取り消せるのは自分の予約だけ */
+var cancelArmId = null;
+function cancelBtnHtml(r) {
+  return '<div style="margin-top:12px;"><button class="btn danger" data-cancel="' + r.id + '">' +
+    (cancelArmId === r.id ? '本当に取り消しますか（もう一度押すと取り消し）' : 'この予約を取り消す') + '</button></div>';
+}
+function bindCancelBtns(root) {
+  var bs = root.querySelectorAll('[data-cancel]');
+  for (var i = 0; i < bs.length; i++) bs[i].addEventListener('click', function () {
+    var id = this.getAttribute('data-cancel');
+    var r = CT.reservation(id);
+    if (!r) return;
+    if (cancelArmId !== id) { cancelArmId = id; renderRequest(); return; }
+    cancelArmId = null;
+    if (reqSelId === id) reqSelId = null;
+    CT.setStage(r, 'cancelled', '取り消しました');
+    render();
+  });
+}
 function renderRequest() {
   var h = '<div class="scroll">';
   /* 「自分の予約」は、自分が入れた予約だけを出す（相手が入れた予約は出さない）。
@@ -1987,6 +2007,7 @@ function renderRequest() {
     }
     h += '<div class="note" style="margin-top:6px;">選んだ相手には、この予約の内容が届きます。受けるかどうかは相手が決めます。</div>';
     h += '<h2 class="sec">指名する相手</h2><div id="reqAction"></div>';
+    h += cancelBtnHtml(r);
   }
   /* 「返事待ち」は、自分が出した依頼だけ。自分宛に届いた依頼はここには出さない
      （受ける側の操作はホームで行う）。作成者の印が無い物は、今までどおり出す */
@@ -2003,7 +2024,8 @@ function renderRequest() {
         '<div class="jname">' + esc(p ? p.name : '') + 'さん</div>' +
         '<div class="sub">' + esc(x.jobType) + '　' + esc(x.fromPlace) + ' → ' + esc(x.toPlace) + '</div>' +
         '<div class="sub strong">' + esc(c ? c.name : '') + 'さんに依頼しています</div>' +
-        '<div style="margin-top:8px;"><button class="btn warn" data-stop="' + x.id + '">依頼をやめる</button></div></div>';
+        '<div style="margin-top:8px;"><button class="btn warn" data-stop="' + x.id + '">依頼をやめる</button></div>' +
+        cancelBtnHtml(x) + '</div>';
     }).join('');
   }
   /* 「決まっている仕事」は、自分が関わる仕事だけ（自分が受ける・自社で行く・
@@ -2020,7 +2042,9 @@ function renderRequest() {
         '<div class="top"><span class="time">' + esc(CT.fmtTime(x)) + '</span><span class="cdate">' + CT.fmtDateShort(x.date) + '</span><span class="grow"></span>' + chip(x.stage) + '</div>' +
         '<div class="jname">' + esc(p ? p.name : '') + 'さん</div>' +
         '<div class="sub">' + esc(x.jobType) + '　' + esc(x.fromPlace) + ' → ' + esc(x.toPlace) + '</div>' +
-        '<div class="sub">行く人：' + esc(c ? c.name : '') + ((c && !c.self) ? 'さん' : '') + '</div></div>';
+        '<div class="sub">行く人：' + esc(c ? c.name : '') + ((c && !c.self) ? 'さん' : '') + '</div>' +
+        /* 取り消せるのは、自分が入れた予約だけ（相手から受けた仕事は取り消さない） */
+        (x.createdBy === meId ? cancelBtnHtml(x) : '') + '</div>';
     }).join('');
   }
   h += '</div>';
@@ -2039,6 +2063,7 @@ function renderRequest() {
     CT.setStage(x, 'unrequested', (c3 ? c3.name + 'さんへの依頼' : '依頼') + 'をやめました');
     render();
   });
+  bindCancelBtns($('view-request'));
   if (r && r.stage === 'unrequested') renderReqAction(r);
 }
 function renderReqAction(r) {
@@ -2138,13 +2163,7 @@ function renderGroup() {
       unlink = '<div style="margin-top:12px;"><button class="btn warn" data-unlink="' + ct.id + '">連携を外す</button></div>' +
         '<div data-unlinkbox="' + ct.id + '"></div>';
     }
-    var docs = '';
-    if (!ct.inspectionExpiry && !ct.insuranceExpiry) {
-      docs = '<div class="kv"><div class="k">車検と保険</div><div class="v">まだ入っていません</div></div>';
-    } else {
-      docs = (ct.inspectionExpiry ? '<div class="kv"><div class="k">車検</div><div class="v">' + CT.fmtDate(ct.inspectionExpiry) + 'まで</div></div>' : '') +
-        (ct.insuranceExpiry ? '<div class="kv"><div class="k">保険</div><div class="v">' + CT.fmtDate(ct.insuranceExpiry) + 'まで</div></div>' : '');
-    }
+    /* 相手の電話番号と車検・保険の期限は、スマホでは出さない（タブレット側で見る） */
     return '<div class="card flat">' +
       '<div class="top"><span class="name">' + esc(ct.name) + 'さん</span>' +
       (ct.kana && ct.kana !== ct.name ? '<span style="font-size:14px;color:#5f7477;font-weight:700;">' + esc(ct.kana) + '</span>' : '') +
@@ -2154,8 +2173,6 @@ function renderGroup() {
       (ct.person && ct.person !== ct.kana && ct.person !== ct.name ? '<div class="kv"><div class="k">使う人</div><div class="v">' + esc(ct.person) + 'さん</div></div>' : '') +
       (ct.vehicle ? '<div class="kv"><div class="k">車両</div><div class="v">' + esc(ct.vehicle) + '</div></div>' : '') +
       (ct.canDo && ct.canDo.length ? '<div class="kv"><div class="k">できる事</div><div class="v">' + esc(ct.canDo.join('、')) + '</div></div>' : '') +
-      docs +
-      (ct.phone ? '<div class="kv"><div class="k">電話番号</div><div class="v">' + esc(ct.phone) + '</div></div>' : '') +
       (ct.registered ? '' : '<div class="kv"><div class="k">登録の状態</div><div class="v">まだ登録していません</div></div>') +
       invite + unlink + '</div>';
   }).join('');
