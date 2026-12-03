@@ -446,6 +446,9 @@ function render() {
   else if (curTab === 'group') renderGroup();
   else if (curTab === 'calendar') renderCalendar();
   else if (curTab === 'menu') renderMenuTab();
+  /* 知らせの音の基準は、本人が分かった最初の描画で張る（起動時は
+     取り込みの直後に本人を引き直すため、ここでも確かめる） */
+  checkNotifySounds();
 }
 
 /* ---------- 入口（登録の案内・登録・入り直し） ---------- */
@@ -905,6 +908,7 @@ function showLrBanner() {
   var b = $('lrBanner');
   if (!b) return;
   b.style.display = '';
+  playNotifySound('life');
   if (navigator.vibrate) { try { navigator.vibrate(200); } catch (e) {} }
   if (lr.bannerTimer) clearTimeout(lr.bannerTimer);
   lr.bannerTimer = setTimeout(hideLrBanner, 6000);
@@ -933,8 +937,8 @@ function onGpsPos(pos) {
   if (c) {
     var dFrom = c.from ? CT.distanceM(pos.coords, c.from) : null;
     var dTo = c.to ? CT.distanceM(pos.coords, c.to) : null;
-    if (!r.pickupAt && dFrom !== null && dFrom <= GPS_ARRIVE_M) { applyArrival(r, 'from', pos); return; }
-    if (!r.destAt && dTo !== null && dTo <= GPS_ARRIVE_M && (r.pickupAt || (dFrom !== null && dFrom > GPS_ARRIVE_M))) { applyArrival(r, 'to', pos); return; }
+    if (!r.pickupAt && dFrom !== null && dFrom <= GPS_ARRIVE_M) { applyArrival(r, 'from', pos); playNotifySound('mile'); return; }
+    if (!r.destAt && dTo !== null && dTo <= GPS_ARRIVE_M && (r.pickupAt || (dFrom !== null && dFrom > GPS_ARRIVE_M))) { applyArrival(r, 'to', pos); playNotifySound('mile'); return; }
   }
   paintGpsLine();
 }
@@ -2804,6 +2808,126 @@ function renderPrice() {
   });
 }
 
+/* ---------- 知らせの音 ----------
+   相手側から届いた節目（新しい依頼／受任／受けられなかった／到着・
+   合流・完了）と、生活道路に入った時に、短い音でも知らせる。
+   音は Web Audio で作る（ファイルは持たない）。ブラウザの決まりで、
+   最初に画面を触るまでは鳴らせないので、触った時に解錠し、解錠前は
+   無理に鳴らさない。音が出なくても、表示と振動はこれまでどおり動く。
+   自分でボタンを押した操作では鳴らさない（押した時点で画面に出る）。
+   検知は「前回見た状態との差」だけで行い、共有の状態には触れない。
+   アプリを開いた時点の分は、まとめて鳴らさず、見た事にする。 */
+var sndCtx = null;
+function sndUnlock() {
+  try {
+    if (!sndCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      sndCtx = new AC();
+    }
+    if (sndCtx.state === 'suspended') sndCtx.resume();
+  } catch (e) {}
+}
+document.addEventListener('pointerdown', sndUnlock, true);
+document.addEventListener('touchend', sndUnlock, true);
+function sndTone(freq, delay, dur, vol) {
+  var t = sndCtx.currentTime + delay;
+  var o = sndCtx.createOscillator();
+  var g = sndCtx.createGain();
+  o.type = 'sine';
+  o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g);
+  g.connect(sndCtx.destination);
+  o.start(t);
+  o.stop(t + dur + 0.05);
+}
+function playNotifySound(kind) {
+  try {
+    if (!sndCtx) return; /* まだ一度も触っていない時は鳴らさない */
+    if (sndCtx.state !== 'running') { sndUnlock(); return; }
+    if (kind === 'request') { sndTone(1046.5, 0, 0.16, 0.12); sndTone(1318.5, 0.13, 0.24, 0.12); }
+    else if (kind === 'accept') { sndTone(784, 0, 0.16, 0.12); sndTone(1046.5, 0.13, 0.24, 0.12); }
+    else if (kind === 'decline') { sndTone(587.3, 0, 0.18, 0.09); sndTone(440, 0.15, 0.28, 0.09); }
+    else if (kind === 'life') { sndTone(523.3, 0, 0.3, 0.07); }
+    else { sndTone(880, 0, 0.16, 0.11); sndTone(1174.7, 0.13, 0.24, 0.11); } /* mile＝到着・合流・完了 */
+  } catch (e) {}
+}
+var NOTIFY_KINDS = { accept: 1, arrive: 1, meet: 1, arrive2: 1, done: 1 };
+var notifyPrev = null;
+var notifyForId = null;
+function notifySnapshot() {
+  var counts = {}, waitMine = {}, waitFromMe = {};
+  var list = (CT.state && CT.state.reservations) || [];
+  for (var i = 0; i < list.length; i++) {
+    var r = list[i];
+    var n = 0;
+    var hs = r.history || [];
+    for (var j = 0; j < hs.length; j++) if (hs[j].kind && NOTIFY_KINDS[hs[j].kind]) n++;
+    if (n) counts[r.id] = n;
+    if (r.stage === 'waiting') {
+      if (r.contractorId === meId) waitMine[r.id] = 1;
+      else if (r.contractorId) waitFromMe[r.id] = 1;
+    }
+  }
+  return { counts: counts, waitMine: waitMine, waitFromMe: waitFromMe };
+}
+/* 自分の操作で増えた分は、鳴らさずに見た事にする */
+function notifySyncSeen() {
+  if (!me()) return;
+  notifyPrev = notifySnapshot();
+  notifyForId = meId;
+}
+(function () {
+  var origSetStage = CT.setStage;
+  var origLogHistory = CT.logHistory;
+  CT.setStage = function (r, stage, text, kind) {
+    var v = origSetStage(r, stage, text, kind);
+    notifySyncSeen();
+    return v;
+  };
+  CT.logHistory = function (r, text, kind) {
+    var v = origLogHistory(r, text, kind);
+    notifySyncSeen();
+    return v;
+  };
+})();
+function checkNotifySounds() {
+  if (!me()) return;
+  var cur = notifySnapshot();
+  if (!notifyPrev || notifyForId !== meId) { notifyPrev = cur; notifyForId = meId; return; }
+  var prev = notifyPrev;
+  notifyPrev = cur;
+  var kind = null;
+  var id1, id2;
+  for (id1 in cur.waitMine) if (!prev.waitMine[id1]) kind = 'request';
+  if (!kind) {
+    var list = (CT.state && CT.state.reservations) || [];
+    for (var i = 0; i < list.length && !kind; i++) {
+      var r = list[i];
+      var entries = (r.history || []).filter(function (x) { return x.kind && NOTIFY_KINDS[x.kind]; });
+      var before = prev.counts[r.id] || 0;
+      for (var k = before; k < entries.length; k++) {
+        if (entries[k].kind === 'accept') { kind = 'accept'; break; }
+        kind = 'mile';
+      }
+    }
+  }
+  if (!kind) {
+    for (id2 in prev.waitFromMe) {
+      if (cur.waitFromMe[id2]) continue;
+      var r2 = CT.reservation(id2);
+      if (r2 && r2.stage === 'unrequested' && !r2.contractorId && r2.history && r2.history.length) {
+        var last = r2.history[r2.history.length - 1];
+        if (last && String(last.text).indexOf('受けられなかった') >= 0) { kind = 'decline'; break; }
+      }
+    }
+  }
+  if (kind) playNotifySound(kind);
+}
+
 /* ---------- 始まり ---------- */
 (function () {
   var btns = $('tabbar').querySelectorAll('button');
@@ -2821,6 +2945,7 @@ document.addEventListener('touchmove', function (e) {
 setInterval(function () { renderBand(); }, 30000);
 render();
 function renderFromRemote() {
+  checkNotifySounds();
   var ae = document.activeElement;
   if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) return;
   render();
