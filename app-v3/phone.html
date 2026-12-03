@@ -162,6 +162,7 @@
   .collectbox .lab { font-size: 14px; font-weight: 900; color: #7a5410; }
   .collectbox .amt { font-size: 32px; font-weight: 900; color: #7a5410; line-height: 1.25; }
   label.fl { display: block; font-size: 13.5px; font-weight: 800; color: #5f7477; margin: 10px 0 4px; }
+  .candlab { font-size: 13px; font-weight: 800; color: #7a8a82; margin: 6px 0 4px; }
   input[type="text"], input[type="password"], input[type="tel"], input[type="number"], input[type="date"], input[type="time"], textarea, select {
     width: 100%; min-height: 48px; padding: 7px 11px; font-size: 16.5px; font-weight: 700;
     border: 2px solid #a8cfcb; border-radius: 10px; background: #fff; color: #1c2b26; font-family: inherit;
@@ -360,9 +361,19 @@ function chip(stage) {
   return '<span class="chip st-' + stage + '">' + CT.STAGE[stage] + '</span>';
 }
 function me() { return meId ? CT.contractor(meId) : null; }
+/* その仕事が自分の物か。業者さんに決まった仕事は contractorId がその人の番号で
+   分かるが、自社確定の仕事は contractorId が 'self' になり、それだけでは
+   誰の仕事か分からない。予約を作った人（createdBy。自社確定した時に、
+   確定した人が作った事になる）と合わせて見る。'self' でも、他の人が作って
+   自社確定した仕事は自分の物ではない */
+function isMine(r) {
+  if (!r || !meId) return false;
+  if (r.contractorId === meId) return true;
+  return r.contractorId === 'self' && r.createdBy === meId;
+}
 function myJobs(stageList) {
   return S.reservations.filter(function (r) {
-    return r.contractorId === meId && stageList.indexOf(r.stage) >= 0;
+    return isMine(r) && stageList.indexOf(r.stage) >= 0;
   }).sort(function (a, b) {
     if (a.date !== b.date) return a.date < b.date ? -1 : 1;
     return CT.timeToMin(a.time) - CT.timeToMin(b.time);
@@ -931,7 +942,7 @@ function feedLifeRoad(pos) {
 function onGpsPos(pos) {
   gps.lastPos = pos; gps.errText = '';
   var r = gps.resId ? CT.reservation(gps.resId) : null;
-  if (!r || r.stage !== 'doing' || r.contractorId !== meId) { stopGps(); return; }
+  if (!r || r.stage !== 'doing' || !isMine(r)) { stopGps(); return; }
   feedLifeRoad(pos);
   var c = gps.coords;
   if (c) {
@@ -1135,7 +1146,7 @@ function renderHome() {
 /* ---------- 仕事の詳しい内容 ---------- */
 function renderDetail() {
   var r = CT.reservation(detailId);
-  if (!r || r.contractorId !== meId) { homeMode = 'list'; renderHome(); return; }
+  if (!r || !isMine(r)) { homeMode = 'list'; renderHome(); return; }
   var p = CT.patient(r.patientId);
   var insts = r.instructions || [];
   if (insts.length > (r.instRead || 0)) { r.instRead = insts.length; CT.save(); }
@@ -1287,6 +1298,58 @@ function choosePatient(p) {
   reg.step = reg.date ? 'time' : 'date';
   renderBook();
 }
+/* その患者さんの過去の予約から、よく出てくる場所を多い順に返す。
+   元は共有状態の予約だけ（新しい項目は作らない）。取り消した予約は数えない。
+   同じ回数なら、新しい日付の物を先にする。候補は最大4件 */
+function patientPlaceCands(patientId, key) {
+  var tally = {};
+  for (var i = 0; i < S.reservations.length; i++) {
+    var r = S.reservations[i];
+    if (r.patientId !== patientId || r.stage === 'cancelled') continue;
+    var v = (r[key] || '').trim();
+    if (!v) continue;
+    if (!tally[v]) tally[v] = { name: v, n: 0, last: '' };
+    tally[v].n++;
+    if (String(r.date || '') > tally[v].last) tally[v].last = String(r.date || '');
+  }
+  return Object.keys(tally).map(function (k) { return tally[k]; })
+    .sort(function (a, b) { return (b.n - a.n) || (a.last < b.last ? 1 : a.last > b.last ? -1 : 0); })
+    .slice(0, 4).map(function (x) { return x.name; });
+}
+/* 迎え場所・行き先の候補の並び。履歴が無ければ何も出さない */
+function placeCandHtml(which) {
+  var cands = patientPlaceCands(reg.patientId, which === 'from' ? 'fromPlace' : 'toPlace');
+  if (!cands.length) return '';
+  var cur = which === 'from' ? reg.fromPlace : reg.toPlace;
+  return '<div class="candlab">よく行く場所</div><div class="optrow" id="rgCand-' + which + '">' +
+    cands.map(function (c) {
+      return '<button class="opt' + (c === cur ? ' on' : '') + '" data-v="' + esc(c) + '">' + esc(c) + '</button>';
+    }).join('') + '</div>';
+}
+/* 入力欄の今の値に合わせて、候補の選ばれている印を付け直す */
+function syncPlaceCands() {
+  [['from', 'rgFrom'], ['to', 'rgTo']].forEach(function (pair) {
+    var box = $('rgCand-' + pair[0]), inp = $(pair[1]);
+    if (!box || !inp) return;
+    var v = inp.value.trim();
+    var bs = box.querySelectorAll('.opt');
+    for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('on', bs[i].getAttribute('data-v') === v);
+  });
+}
+/* 候補を押したら、入力欄へ入れて距離の目安も出し直す */
+function wirePlaceCands(which) {
+  var box = $('rgCand-' + which);
+  if (!box) return;
+  var inp = $(which === 'from' ? 'rgFrom' : 'rgTo');
+  var bs = box.querySelectorAll('.opt');
+  for (var i = 0; i < bs.length; i++) bs[i].addEventListener('click', function () {
+    var v = this.getAttribute('data-v');
+    inp.value = v;
+    if (which === 'from') reg.fromPlace = v; else reg.toPlace = v;
+    syncPlaceCands();
+    updateRegEstimate();
+  });
+}
 /* ---------- 自分の料金（ユーザー毎に、共有状態の自分の記録へ保存する） ---------- */
 function myRateRecord() {
   if (!meId) return null;
@@ -1399,9 +1462,12 @@ function regBreakdown() {
 function recalcRegAmount() {
   if (!reg || reg.amountManual) { updateTotalBar(); return; }
   var f = farePart();
-  if (f === null) { updateTotalBar(); return; }
-  var sum = f;
-  reg.assistSel.forEach(function (s) { sum += (s.price || 0); });
+  var asum = 0;
+  reg.assistSel.forEach(function (s) { asum += (s.price || 0); });
+  /* 運賃が出ない時（距離制で目安をまだ使っていない時など）でも、
+     選んだ介助の分は金額に乗せる。運賃が入っていない事は合計の窓で伝える */
+  if (f === null && asum === 0) { updateTotalBar(); return; }
+  var sum = (f || 0) + asum;
   reg.amount = sum;
   var inp = $('rgAmount');
   if (inp) inp.value = sum;
@@ -1430,6 +1496,7 @@ function updateTotalBar() {
     var f = farePart();
     var rates = myRates();
     if (f !== null) parts.push(rates.mode === 'time' ? '時間制の運賃 ' + f.toLocaleString('ja-JP') + '円' : '運賃 ' + f.toLocaleString('ja-JP') + '円');
+    else if (reg.assistSel.length) parts.push('運賃はまだ入っていません');
     else if (fareConfigured(rates) && rates.mode === 'distance' && reg.estCandKm !== null && !reg.estAdopted) parts.push('運賃は、距離の目安を使うと入ります');
     var asum = 0;
     reg.assistSel.forEach(function (s) { asum += (s.price || 0); });
@@ -1584,7 +1651,7 @@ function renderBook() {
     $('view-home').innerHTML = h;
     $('bkSelf').addEventListener('click', function () {
       var dr3 = CT.reservation(reg.doneId);
-      if (dr3) { dr3.contractorId = 'self'; CT.setStage(dr3, 'fixed', '自社で受ける事にしました'); }
+      if (dr3) { dr3.contractorId = 'self'; dr3.createdBy = meId; CT.setStage(dr3, 'fixed', '自社で受ける事にしました'); }
       reg = null; homeMode = 'list'; render();
     });
     $('bkReq').addEventListener('click', function () {
@@ -1700,7 +1767,9 @@ function renderBook() {
   h += '<label class="fl" style="margin-top:0;">仕事の種類</label><div class="optrow" id="rgJob">' +
     JOB_TYPES.map(function (j) { return '<button class="opt' + (reg.jobType === j ? ' on' : '') + '" data-v="' + j + '">' + j + '</button>'; }).join('') + '</div>';
   h += '<label class="fl">迎え場所</label><input type="text" id="rgFrom" value="' + esc(reg.fromPlace) + '">' +
+    placeCandHtml('from') +
     '<label class="fl">行き先</label><input type="text" id="rgTo" value="' + esc(reg.toPlace) + '">' +
+    placeCandHtml('to') +
     '<button type="button" class="estbox" id="rgDist" style="display:none;"><span class="estmain"></span><span class="estsub"></span></button>' +
     '<label class="fl">金額（円）</label><input type="number" id="rgAmount" inputmode="numeric" value="' + esc(reg.amount) + '" placeholder="例：4200">' +
     fareNoteHtml() +
@@ -1771,8 +1840,10 @@ function renderBook() {
   /* 距離と時間の目安は、押して採用する */
   $('rgDist').addEventListener('click', adoptEstimate);
   /* 迎え場所・行き先が決まったら、およその距離と時間を出す */
-  $('rgFrom').addEventListener('change', updateRegEstimate);
-  $('rgTo').addEventListener('change', updateRegEstimate);
+  $('rgFrom').addEventListener('change', function () { syncPlaceCands(); updateRegEstimate(); });
+  $('rgTo').addEventListener('change', function () { syncPlaceCands(); updateRegEstimate(); });
+  wirePlaceCands('from');
+  wirePlaceCands('to');
   updateRegEstimate();
   updateTotalBar();
   single('rgDur', function (v) { reg.durationMin = +v; recalcRegAmount(); });
@@ -1812,6 +1883,7 @@ function renderBook() {
       billKind: reg.payPattern === 'bill' ? (reg.billKind || 'self') : null,
       billToId: (reg.payPattern === 'bill' && reg.billKind === 'payer') ? reg.billToId : null,
       contractorId: null, stage: 'unrequested', progress: '', handoverNote: '',
+      createdBy: meId,
       history: [{ at: CT.today(), text: '予約を入れました' }]
     };
     S.reservations.push(r); CT.save();
@@ -1915,12 +1987,15 @@ function renderReqAction(r) {
   var box = $('reqAction'); if (!box) return;
   var pIssues = CT.patientTimeIssues(r);
   var pBlocked = pIssues.some(function (x) { return x.kind === 'overlap'; });
-  var selfIssues = CT.contractorTimeIssues('self', r);
+  /* 自社の判定は「自分の番号」で見る。自分の予定・自分宛の仕事・自社確定の
+     仕事の全部と重なりを見るため（'self' のままでは自分の予定が見えない） */
+  var selfIssues = CT.contractorTimeIssues(meId, r);
   var selfBlocked = pBlocked || selfIssues.some(function (x) { return x.kind !== 'travel'; });
   var h = '<button class="pick" data-req="self"' + (selfBlocked ? ' disabled' : '') + '><span class="n">自社で行く</span>' +
     selfIssues.map(function (iss) { return timeIssueSpan(iss); }).join('') +
     '</button>';
   S.contractors.forEach(function (ct) {
+    if (meId && ct.id === meId) return; /* 自分自身は指名の相手に出さない（自社は先頭の「自社で行く」で足りる） */
     var missing = CT.missingCanDo(r, ct);
     var tIssues = CT.contractorTimeIssues(ct.id, r);
     var blocked = pBlocked || missing.length > 0 || tIssues.some(function (x) { return x.kind !== 'travel'; });
@@ -1950,7 +2025,7 @@ function renderReqAction(r) {
       '<button class="btn" id="reqNo">キャンセル</button></div>';
     $('reqYes').addEventListener('click', function () {
       r.contractorId = cid;
-      if (isSelf) { CT.setStage(r, 'fixed', '自社で受ける事にしました'); }
+      if (isSelf) { r.createdBy = meId; CT.setStage(r, 'fixed', '自社で受ける事にしました'); }
       else { CT.setStage(r, 'waiting', target.name + 'さんに依頼しました'); }
       render();
     });
@@ -1965,13 +2040,16 @@ function renderGroup() {
   var h = '<div class="scroll">';
   h += '<h2 class="sec">繋がっている相手</h2>';
   var m = me();
+  /* 相手の一覧に自分は入れない（自分のカードは上に別に出ている。
+     ここに自分が出ると、自分で自分の連携を外せてしまう） */
+  var partners = S.contractors.filter(function (ct) { return ct.id !== meId; });
   if (m) {
     h += '<div class="card flat"><div class="top"><span class="name">自分（' + esc(m.name) + 'さん）</span><span class="grow"></span><span class="regok">登録済</span></div>' +
       (m.vehicle ? '<div class="kv"><div class="k">車両</div><div class="v">' + esc(m.vehicle) + '</div></div>' : '') +
       (m.canDo && m.canDo.length ? '<div class="kv"><div class="k">できる事</div><div class="v">' + esc(m.canDo.join('、')) + '</div></div>' : '') +
       '<div class="note" style="margin-top:5px;">自分の内容は、メニューの「自分の情報」で変えられます。</div></div>';
   }
-  h += '<div class="row" style="margin:10px 0 12px;"><span class="grow" style="font-weight:800;">協力業者さん ' + S.contractors.length + '人</span>' +
+  h += '<div class="row" style="margin:10px 0 12px;"><span class="grow" style="font-weight:800;">協力業者さん ' + partners.length + '人</span>' +
     '<button class="btn main" id="ctAddBtn">＋ 協力業者さんを登録</button></div>';
   if (groupFormOpen) {
     h += '<div class="card flat">' +
@@ -1986,7 +2064,7 @@ function renderGroup() {
       '<label class="fl">保険の期限</label><input type="date" id="ncIns">' +
       '<div style="margin-top:14px;"><button class="btn main" id="ncGo">登録する</button></div></div>';
   }
-  h += S.contractors.map(function (ct) {
+  h += partners.map(function (ct) {
     var invite = '';
     if (!ct.registered) {
       var remainTxt = '出したばかりです';
@@ -2023,7 +2101,7 @@ function renderGroup() {
       (ct.registered ? '' : '<div class="kv"><div class="k">登録の状態</div><div class="v">まだ登録していません</div></div>') +
       invite + unlink + '</div>';
   }).join('');
-  if (!S.contractors.length && !groupFormOpen) h += '<div class="empty">協力業者さんはまだいません。上のボタンから登録できます。</div>';
+  if (!partners.length && !groupFormOpen) h += '<div class="empty">協力業者さんはまだいません。上のボタンから登録できます。</div>';
   h += '<div class="note">相手ごとに繋がります。ほかの相手の事は、この画面には出ません。</div>';
   h += '</div>';
   $('view-group').innerHTML = h;
@@ -2094,7 +2172,7 @@ function renderCalendar() {
     var jobs = S.reservations.filter(function (r) { return r.date === ds && r.stage !== 'cancelled'; });
     var dots = '';
     jobs.forEach(function (r) {
-      if (r.contractorId === meId || r.contractorId === 'self') {
+      if (isMine(r)) {
         dots += '<span class="dot ' + (r.stage === 'waiting' ? 'dot-wait' : 'dot-own') + '"></span>';
       }
     });
@@ -2132,7 +2210,7 @@ function renderCalendar() {
   for (var j2 = 0; j2 < cjs.length; j2++) cjs[j2].addEventListener('click', function () {
     var r = CT.reservation(this.getAttribute('data-cjob'));
     if (!r) return;
-    if (r.contractorId === meId) openDetail(r.id, 'calendar');
+    if (isMine(r)) openDetail(r.id, 'calendar');
     else if (r.stage === 'unrequested') { reqSelId = r.id; goTab('request'); }
   });
   $('calBook').addEventListener('click', function () { startBook(calSel); });
