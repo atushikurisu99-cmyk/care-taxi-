@@ -1012,7 +1012,7 @@ function bindJobCards(root) {
     var r = CT.reservation(this.getAttribute('data-decline'));
     var nm = me().name;
     r.contractorId = null;
-    CT.setStage(r, 'unrequested', nm + 'さんが受けられなかったので、まだ依頼していない状態に戻りました');
+    CT.setStage(r, 'unrequested', nm + 'さんが受けられなかったので、依頼は無しになりました');
     render();
   });
   var acts = root.querySelectorAll('.heroact');
@@ -1181,7 +1181,7 @@ function renderDetail() {
   var dec = $('dDecline');
   if (dec) dec.addEventListener('click', function () {
     var nm = me().name; r.contractorId = null;
-    CT.setStage(r, 'unrequested', nm + 'さんが受けられなかったので、まだ依頼していない状態に戻りました');
+    CT.setStage(r, 'unrequested', nm + 'さんが受けられなかったので、依頼は無しになりました');
     homeMode = 'list'; detailId = null; render();
   });
   var df = $('dFlow');
@@ -1447,7 +1447,7 @@ function renderBook() {
         '<div class="jname">' + esc(dp ? dp.name : '') + 'さん</div>' +
         '<div class="sub">' + esc(dr.jobType) + '　' + esc(dr.fromPlace) + ' → ' + esc(dr.toPlace) + '</div></div>';
     }
-    h += '<button class="btn main big" id="bkReq" style="margin-top:8px;">この予約を依頼する</button>' +
+    h += '<button class="btn main big" id="bkReq" style="margin-top:8px;">相手に依頼する</button>' +
       '<button class="btn big" id="bkHome" style="margin-top:9px;">ホームへ戻る</button></div>';
     $('view-home').innerHTML = h;
     $('bkReq').addEventListener('click', function () {
@@ -1700,9 +1700,9 @@ function renderRequest() {
   var unreq = sortedRes(S.reservations.filter(function (r) { return r.stage === 'unrequested' && r.date >= CT.today(); }));
   if (reqSelId && !unreq.some(function (r) { return r.id === reqSelId; })) reqSelId = null;
   if (!reqSelId && unreq.length) reqSelId = unreq[0].id;
-  h += '<h2 class="sec">依頼したい予約</h2>';
+  h += '<h2 class="sec">自分の予約</h2>';
   if (!unreq.length) {
-    h += '<div class="empty">まだ依頼していない予約はありません。</div>' +
+    h += '<div class="empty">予約は入っていません</div>' +
       '<button class="btn main big" id="rqBook">＋ 予約を受ける</button>';
   } else {
     h += unreq.map(function (r) {
@@ -1721,6 +1721,7 @@ function renderRequest() {
         (pHasOverlap ? 'この仕事は、まだ依頼できません' : '同じ患者さんの別の仕事との間で、移動の時間がきついです') + '</span>' +
         pIssues.map(function (iss) { return '<div>' + timeIssueLine(iss) + '</div>'; }).join('') + '</div>';
     }
+    h += '<div class="note" style="margin-top:6px;">選んだ相手には、この予約の内容が届きます。受けるかどうかは相手が決めます。</div>';
     h += '<h2 class="sec">指名する相手</h2><div id="reqAction"></div>';
   }
   var waiting = sortedRes(S.reservations.filter(function (x) { return x.stage === 'waiting'; }));
@@ -1750,7 +1751,6 @@ function renderRequest() {
         '<div class="sub">行く人：' + esc(c ? c.name : '') + ((c && !c.self) ? 'さん' : '') + '</div></div>';
     }).join('');
   }
-  h += '<div class="note" style="margin-top:6px;">依頼した相手には、この予約の内容が届きます。受けるかどうかは相手が決めます。</div>';
   h += '</div>';
   $('view-request').innerHTML = h;
   var qb = $('rqBook');
@@ -1925,7 +1925,7 @@ function renderGroup() {
     var box = $('view-group').querySelector('[data-unlinkbox="' + cid + '"]');
     if (!box || !ct3) return;
     box.innerHTML = '<div class="caution" style="margin-top:10px;"><span class="ct">連携を外しますか</span>' +
-      esc(ct3.name) + 'さんの登録と、その方の自分の予定が消えます。終わっていない仕事は「まだ依頼していない」に戻ります。' +
+      esc(ct3.name) + 'さんの登録と、その方の自分の予定が消えます。終わっていない仕事は、誰にも依頼していない状態に戻ります。' +
       '<div class="row" style="margin-top:9px;"><button class="btn danger" id="unlinkYes">外す</button><button class="btn" id="unlinkNo">やめる</button></div></div>';
     $('unlinkYes').addEventListener('click', function () {
       CT.unlinkContractor(ct3.loginId).then(function () { render(); });
