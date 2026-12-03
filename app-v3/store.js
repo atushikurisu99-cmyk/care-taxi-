@@ -606,6 +606,144 @@
     return false;
   }
 
+  /* ---------- 生活道路の判定（根拠は公式データだけ） ----------
+     姉妹アプリ ZenN と同じ土台。根拠は JARTIC（日本道路交通情報センター）の
+     交通規制情報から作った判定データ（data/liferoad-hiroshima.json、
+     速度規制が30km/hの区間と、ゾーン30の区域）だけに限る。
+     データに無い道・データの範囲の外では、判定は「分からない」のままで、
+     通知は出ない。道路種別のような別の材料では判定しない。
+     判定の物差しも ZenN と同じ：今いる位置から一番近い規制区間まで16m以内で、
+     その区間の規制が30km/h（またはゾーン30の中）の時だけ「生活道路」とし、
+     3回続けて当たって初めて通知側に倒す（出る時は2回続けて外れたら戻す）。
+     位置の精度が悪い回は、数に入れない。 */
+  var LR_URL = 'data/liferoad-hiroshima.json';
+  var LR_GATE_M = 16;
+  var LR_ON_COUNT = 3;
+  var LR_OFF_COUNT = 2;
+  var LR_ACC_LIMIT = 50;
+  var lrIndex = null;
+  var lrLoadStarted = false;
+  var lrJudge = { key: null, pendingOn: 0, pendingOff: 0, active: false, ready: false };
+  function lrSnapshot() {
+    return { ready: lrJudge.ready, active: lrJudge.active, kind: lrJudge.key, justOn: false, justOff: false };
+  }
+  function lrBuildIndex(data) {
+    var CELL = 0.0025, EXP = 0.0003;
+    var idx = new Map();
+    for (var fi = 0; fi < data.features.length; fi++) {
+      var f = data.features[fi];
+      var pts = (f && Array.isArray(f.coords)) ? f.coords : [];
+      var minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity, seen = false;
+      for (var i = 0; i < pts.length; i++) {
+        var x = Number(pts[i] && pts[i][0]), y = Number(pts[i] && pts[i][1]);
+        if (!isFinite(x) || !isFinite(y)) continue;
+        seen = true;
+        if (x < minLon) minLon = x; if (x > maxLon) maxLon = x;
+        if (y < minLat) minLat = y; if (y > maxLat) maxLat = y;
+      }
+      if (!seen) continue;
+      var cx0 = Math.floor((minLon - EXP) / CELL), cx1 = Math.floor((maxLon + EXP) / CELL);
+      var cy0 = Math.floor((minLat - EXP) / CELL), cy1 = Math.floor((maxLat + EXP) / CELL);
+      for (var cx = cx0; cx <= cx1; cx++) for (var cy = cy0; cy <= cy1; cy++) {
+        var k = cx + ':' + cy;
+        var arr = idx.get(k);
+        if (!arr) { arr = []; idx.set(k, arr); }
+        arr.push(f);
+      }
+    }
+    return idx;
+  }
+  function lrCandidates(lon, lat) {
+    var CELL = 0.0025;
+    var cx = Math.floor(lon / CELL), cy = Math.floor(lat / CELL);
+    var out = [], seen = new Set();
+    for (var dx = -1; dx <= 1; dx++) for (var dy = -1; dy <= 1; dy++) {
+      var arr = lrIndex.get((cx + dx) + ':' + (cy + dy));
+      if (arr) for (var i = 0; i < arr.length; i++) if (!seen.has(arr[i])) { seen.add(arr[i]); out.push(arr[i]); }
+    }
+    return out;
+  }
+  function lrPointInPolygon(lon, lat, ring) {
+    var inside = false;
+    for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      var xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+      if (((yi > lat) !== (yj > lat)) && (lon < (xj - xi) * (lat - yi) / (yj - yi) + xi)) inside = !inside;
+    }
+    return inside;
+  }
+  /* 点と線分（[経度,緯度] の組）の間の距離（メートル） */
+  function lrSegDistM(lon, lat, a, b) {
+    var scaleX = 111320 * Math.cos(lat * Math.PI / 180), scaleY = 111320;
+    var ax = (a[0] - lon) * scaleX, ay = (a[1] - lat) * scaleY;
+    var bx = (b[0] - lon) * scaleX, by = (b[1] - lat) * scaleY;
+    var dx = bx - ax, dy = by - ay;
+    var len2 = dx * dx + dy * dy;
+    var t = len2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len2)) : 0;
+    return Math.hypot(ax + t * dx, ay + t * dy);
+  }
+  function lrFeatureDistM(f, lon, lat) {
+    var pts = f.coords;
+    if (!Array.isArray(pts) || pts.length < 2) return null;
+    /* ゾーン30などの区域（形が '3'）の中にいる時は、その区域の道にいると見る */
+    if (String(f.shape) === '3' && pts.length >= 3 && lrPointInPolygon(lon, lat, pts)) return 0;
+    var best = Infinity;
+    for (var i = 1; i < pts.length; i++) {
+      var d = lrSegDistM(lon, lat, pts[i - 1], pts[i]);
+      if (d < best) best = d;
+    }
+    return best;
+  }
+  /* 今の位置に対する判定材料。一番近い規制区間が30km/h規制かゾーン30の時だけ
+     { kind } を返し、それ以外（近い区間が無い・近い区間が30km/h規制でない）は null */
+  function lrEvidence(lat, lon) {
+    var cands = lrCandidates(lon, lat);
+    var best = null;
+    for (var i = 0; i < cands.length; i++) {
+      var f = cands[i];
+      var speed = Number(f.speed);
+      if (!isFinite(speed)) continue;
+      var d = lrFeatureDistM(f, lon, lat);
+      if (d === null) continue;
+      if (!best || d < best.d) best = { d: d, f: f };
+    }
+    if (!best || best.d > LR_GATE_M) return null;
+    if (best.f.zone30) return { kind: 'zone30' };
+    if (Number(best.f.speed) === 30) return { kind: 'speed30' };
+    return null;
+  }
+  function lrStartLoad() {
+    fetch(LR_URL, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+      if (d && Array.isArray(d.features)) { lrIndex = lrBuildIndex(d); lrJudge.ready = true; }
+    }).catch(function () { /* データが取れない間は判定しない（通知は出ない） */ });
+  }
+  /* 位置が1回届くたびに呼ぶ。返り値：{ ready, active, kind, justOn, justOff }
+     justOn は「生活道路に入った」と分かった、その回だけ true になる */
+  function lifeRoadUpdate(pos) {
+    if (!lrLoadStarted) { lrLoadStarted = true; lrStartLoad(); }
+    var snap = lrSnapshot();
+    if (!pos || !pos.coords || !lrIndex) return snap;
+    var acc = pos.coords.accuracy;
+    if (typeof acc === 'number' && isFinite(acc) && acc > LR_ACC_LIMIT) return snap;
+    var ev = lrEvidence(pos.coords.latitude, pos.coords.longitude);
+    var justOn = false, justOff = false;
+    if (ev) {
+      if (lrJudge.key === ev.kind) lrJudge.pendingOn++;
+      else { lrJudge.key = ev.kind; lrJudge.pendingOn = 1; }
+      lrJudge.pendingOff = 0;
+      if (!lrJudge.active && lrJudge.pendingOn >= LR_ON_COUNT) { lrJudge.active = true; justOn = true; }
+    } else {
+      lrJudge.pendingOn = 0;
+      lrJudge.pendingOff++;
+      if (lrJudge.active && lrJudge.pendingOff >= LR_OFF_COUNT) { lrJudge.active = false; lrJudge.key = null; justOff = true; }
+    }
+    snap = lrSnapshot();
+    snap.justOn = justOn; snap.justOff = justOff;
+    return snap;
+  }
+  function lifeRoadReset() {
+    lrJudge.key = null; lrJudge.pendingOn = 0; lrJudge.pendingOff = 0; lrJudge.active = false;
+  }
+
   window.CT = {
     get state() { return state; },
     save: save,
@@ -635,6 +773,8 @@
     placeAddress: placeAddress,
     geocode: geocode,
     placeCoords: placeCoords,
+    lifeRoadUpdate: lifeRoadUpdate,
+    lifeRoadReset: lifeRoadReset,
     distanceM: distanceM,
     fmtDistance: fmtDistance,
     payerBillTos: payerBillTos,
