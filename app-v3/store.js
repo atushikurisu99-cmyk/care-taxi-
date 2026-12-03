@@ -396,24 +396,61 @@
     }
     return '';
   }
-  /* 住所から座標を引く（国土地理院の住所検索。キーは要らない）。取れなければ null。
-     返ってくる座標は [経度, 緯度] の順なので、ここで並べ替える。 */
-  function geocode(address) {
+  /* 住所から座標の候補を引く（国土地理院の住所検索。キーは要らない）。
+     同じ地名は全国に複数ある（例：「中区富士見町」は横浜・名古屋・広島）ので、
+     先頭の候補をそのまま使うと遠方の同名地を拾ってしまう。候補は全部返し、
+     選ぶのは呼び出し側（もう一方の地点に近い方、等）に任せる。
+     返ってくる座標は [経度, 緯度] の順なので、ここで並べ替える。
+     日本の範囲の外の座標は候補に入れない。 */
+  function inJapan(c) {
+    return c && typeof c.lat === 'number' && typeof c.lng === 'number' &&
+      c.lat >= 24 && c.lat <= 46.5 && c.lng >= 122 && c.lng <= 147;
+  }
+  function geocodeAll(address) {
     var q = String(address || '').replace(/（[^）]*）/g, '').trim();
-    if (!q) return Promise.resolve(null);
+    if (!q) return Promise.resolve([]);
     return fetch('https://msearch.gsi.go.jp/address-search/AddressSearch?q=' + encodeURIComponent(q))
       .then(function (res) { return res.json(); })
       .then(function (list) {
-        if (list && list.length && list[0].geometry && list[0].geometry.coordinates) {
-          var c = list[0].geometry.coordinates;
-          if (typeof c[0] === 'number' && typeof c[1] === 'number') return { lat: c[1], lng: c[0] };
-        }
-        return null;
-      }).catch(function () { return null; });
+        var out = [];
+        (list || []).forEach(function (it) {
+          var co = it && it.geometry && it.geometry.coordinates;
+          if (co && typeof co[0] === 'number' && typeof co[1] === 'number') {
+            var c = { lat: co[1], lng: co[0], title: (it.properties && it.properties.title) || '' };
+            if (inJapan(c)) out.push(c);
+          }
+        });
+        return out;
+      }).catch(function () { return []; });
+  }
+  /* 候補の中から、基準の地点（near）に一番近い物を選ぶ。near が無ければ、
+     住所の言葉が候補の表題に一番よく合う物（都道府県・市を含む）を選ぶ */
+  function pickCandidate(list, address, near) {
+    if (!list || !list.length) return null;
+    if (near) {
+      var best = null, bd = null;
+      list.forEach(function (c) {
+        var d = distanceM(near, c);
+        if (d !== null && (bd === null || d < bd)) { bd = d; best = c; }
+      });
+      if (best) return best;
+    }
+    var q = String(address || '');
+    var pref = q.match(/(北海道|青森県|岩手県|宮城県|秋田県|山形県|福島県|茨城県|栃木県|群馬県|埼玉県|千葉県|東京都|神奈川県|新潟県|富山県|石川県|福井県|山梨県|長野県|岐阜県|静岡県|愛知県|三重県|滋賀県|京都府|大阪府|兵庫県|奈良県|和歌山県|鳥取県|島根県|岡山県|広島県|山口県|徳島県|香川県|愛媛県|高知県|福岡県|佐賀県|長崎県|熊本県|大分県|宮崎県|鹿児島県|沖縄県)/);
+    if (pref) {
+      for (var i = 0; i < list.length; i++) if (list[i].title.indexOf(pref[1]) === 0) return list[i];
+    }
+    return list[0];
+  }
+  /* 住所から座標を引く。near（もう一方の地点など）があれば、それに一番
+     近い候補を選ぶ。同名の遠方地を黙って採用しないための物 */
+  function geocode(address, near) {
+    return geocodeAll(address).then(function (list) { return pickCandidate(list, address, near || null); });
   }
   /* 予約の場所の座標。記録にあればそれを使い、無ければ住所から引いて
-     予約の記録に残す（fromLat/fromLng・toLat/toLng）。次からは引き直さない。 */
-  function placeCoords(r, which) {
+     予約の記録に残す（fromLat/fromLng・toLat/toLng）。次からは引き直さない。
+     near は、もう一方の地点の座標（候補が複数ある時の選び分けに使う） */
+  function placeCoords(r, which, near) {
     var latKey = which === 'from' ? 'fromLat' : 'toLat';
     var lngKey = which === 'from' ? 'fromLng' : 'toLng';
     if (typeof r[latKey] === 'number' && typeof r[lngKey] === 'number') {
@@ -421,7 +458,7 @@
     }
     var addr = placeAddress(r, which);
     if (!addr) return Promise.resolve(null);
-    return geocode(addr).then(function (c) {
+    return geocode(addr, near || null).then(function (c) {
       if (c) { r[latKey] = c.lat; r[lngKey] = c.lng; save(); }
       return c;
     });
@@ -772,6 +809,7 @@
     billToName: billToName,
     placeAddress: placeAddress,
     geocode: geocode,
+    geocodeAll: geocodeAll,
     placeCoords: placeCoords,
     lifeRoadUpdate: lifeRoadUpdate,
     lifeRoadReset: lifeRoadReset,
