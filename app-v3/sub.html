@@ -504,17 +504,17 @@ function renderEntry() {
   var h = '<div class="scroll">';
   h += '<h2 class="sec">登録の案内</h2>';
   if (inviteGone) {
-    h += '<div class="notice">この案内は時間が過ぎて消えました<span class="sub2">元請けさんに新しい案内を頼んでください</span></div>';
+    h += '<div class="notice">この案内は時間が過ぎて消えました<span class="sub2">新しい案内を頼んでください</span></div>';
   }
   if (pending.length) {
-    h += '<div class="notice">登録の案内が届いています<span class="sub2">元請けさんから、あなたへの案内です</span></div>';
+    h += '<div class="notice">登録の案内が届いています<span class="sub2">あなたへの案内です</span></div>';
     h += pending.map(function (ct) {
       return '<button class="pick" data-invite="' + ct.id + '"><span class="n">' + esc(ct.name) + '</span>' +
         '<span class="s">押すと、登録が始まります</span></button>';
     }).join('');
-    h += '<div class="note" style="margin-top:10px;">この案内は30分だけ使えます。過ぎた時は、元請けさんに新しい案内を頼んでください。</div>';
+    h += '<div class="note" style="margin-top:10px;">この案内は30分だけ使えます。過ぎた時は、新しい案内を頼んでください。</div>';
   } else if (!inviteGone) {
-    h += '<div class="empty">登録の案内はまだ届いていません。元請けさんが協力業者さんを登録すると、ここに出ます。</div>';
+    h += '<div class="empty">登録の案内はまだ届いていません。協力業者さんを登録すると、ここに出ます。</div>';
   }
   /* 前に登録した事がある方が、端末に覚えていた印を見つけられない時に、
      自分の名前を選んで、そのまま入り直せるようにする */
@@ -547,7 +547,7 @@ function renderExpired() {
   $('view-plans').classList.remove('on');
   $('view-me').classList.remove('on');
   var h = '<div class="scroll">' +
-    '<div class="notice">この案内は時間が過ぎて消えました<span class="sub2">元請けさんに新しい案内を頼んでください</span></div>' +
+    '<div class="notice">この案内は時間が過ぎて消えました<span class="sub2">新しい案内を頼んでください</span></div>' +
     '<div style="margin-top:14px;"><button class="btn" id="expBack">戻る</button></div></div>';
   $('view-jobs').innerHTML = h;
   $('expBack').addEventListener('click', function () { entryStep = 'top'; inviteGone = false; render(); });
@@ -572,7 +572,7 @@ function renderRegForm() {
     '<label class="fl">電話番号（入れなくても大丈夫です）</label><input type="tel" id="rgPhone" value="' + esc(regDraft.phone) + '" placeholder="例：090-0000-0000">' +
     '<label class="fl">できる事（当てはまる物を全部選んでください）</label><div class="optrow" id="rgCan">' +
     CT.CANDO_OPTS.map(function (c) { return '<button class="opt' + (regCanDo.indexOf(c) >= 0 ? ' on' : '') + '" data-v="' + c + '">' + c + '</button>'; }).join('') + '</div>' +
-    '<div class="note" style="margin-top:5px;">仕事に合う依頼が届くように、元請けさんに伝わります。後から「自分の情報」で変えられます。</div>' +
+    '<div class="note" style="margin-top:5px;">仕事に合う依頼が届くように伝わります。後から「自分の情報」で変えられます。</div>' +
     (entryErr ? '<div style="color:#a33b3b;font-weight:800;margin-top:10px;">' + esc(entryErr) + '</div>' : '') +
     '<div class="row" style="margin-top:12px;"><button class="btn main grow" id="rgGo" style="min-height:56px;">登録する</button>' +
     '<button class="btn" id="rgBack">戻る</button></div></div>';
@@ -615,7 +615,7 @@ function renderRegDone() {
   $('view-me').classList.remove('on');
   var m = me();
   var h = '<div class="scroll">' +
-    '<div class="notice">登録ができました<span class="sub2">元請けさんにも伝わりました</span></div>' +
+    '<div class="notice">登録ができました</div>' +
     '<div class="note" style="font-size:14.5px;">' + esc(m ? m.name : '') + 'さん、これから仕事が届くと、この画面に出ます。</div>' +
     '<div style="margin-top:14px;"><button class="btn main big" id="doneGo">仕事の画面へ</button></div></div>';
   $('view-jobs').innerHTML = h;
@@ -687,13 +687,13 @@ function renderMe() {
     '<label class="fl">電話番号（入れなくても大丈夫です）</label><input type="tel" id="mePhone" value="' + esc(phoneVal) + '" placeholder="例：090-0000-0000">' +
     '<label class="fl">できる事（当てはまる物を全部選んでください）</label><div class="optrow" id="meCan">' +
     CT.CANDO_OPTS.map(function (c) { return '<button class="opt' + (meCanDo.indexOf(c) >= 0 ? ' on' : '') + '" data-v="' + c + '">' + c + '</button>'; }).join('') + '</div>' +
-    '<div class="note" style="margin-top:5px;">仕事に合う依頼が届くように、元請けさんに伝わります。</div>' +
+    '<div class="note" style="margin-top:5px;">仕事に合う依頼が届くように伝わります。</div>' +
     '<h2 class="sec">地図アプリ</h2>' +
     '<div class="note">仕事の住所から地図を開く時に使うアプリです。この端末に入っているアプリを選んでください。</div>' +
     '<div class="optrow" id="meMapApp" style="margin-top:7px;">' +
     MAP_APPS.map(function (a) { return '<button class="opt' + (mapApp() === a.id ? ' on' : '') + '" data-mapapp="' + a.id + '">' + a.name + '</button>'; }).join('') + '</div>' +
     '<h2 class="sec">車検と保険</h2>' +
-    '<div class="note">期限が近づいた時に、元請けさんと自分に分かるようにするための物です。</div>' +
+    '<div class="note">期限が近づいた時に分かるようにするための物です。</div>' +
     docBlock('insp', '車検の期限', '車検証の写真', meDocs.inspDate, meDocs.inspImg, 'meInspDate', 'meInspFile', 'meInspDel') +
     docBlock('ins', '保険の期限', '保険の証券の写真', meDocs.insDate, meDocs.insImg, 'meInsDate', 'meInsFile', 'meInsDel') +
     (meErr ? '<div style="color:#a33b3b;font-weight:800;margin-top:10px;">' + esc(meErr) + '</div>' : '') +
@@ -757,7 +757,7 @@ function renderMe() {
       inspectionImage: meDocs.inspImg || null, insuranceImage: meDocs.insImg || null
     }).then(function (res) {
       if (res.ok) {
-        meMsg = '元請けさんに伝わりました。';
+        meMsg = '伝わりました。';
         meCanDo = null; meDocs = null; meDraft = { kana: null, phone: null };
         render();
       } else { meErr = '今は送れませんでした。少し待って、もう一度押してください。'; renderMe(); }
@@ -851,7 +851,7 @@ function bindJobCards(root) {
     var r = CT.reservation(this.getAttribute('data-decline'));
     var nm = me().name;
     r.contractorId = null;
-    CT.setStage(r, 'unrequested', nm + 'さんが受けられなかったので、まだ依頼していない状態に戻りました');
+    CT.setStage(r, 'unrequested', nm + 'さんが受けられなかったので、依頼は無しになりました');
     render();
   });
   var acts = root.querySelectorAll('.heroact');
@@ -914,7 +914,7 @@ function renderDetail() {
   /* 申し送り（任意）：一番上に置く。下に押し込まれると、画面が固定の端末で押せなくなるため */
   if (r.stage === 'doing' || r.stage === 'done') {
     var noteVal = (noteDrafts[r.id] !== undefined) ? noteDrafts[r.id] : (r.handoverNote || '');
-    var noteMsg = (noteSavedFor[r.id] && noteVal === (r.handoverNote || '')) ? '残しました。元請けさんに伝わります。' : '';
+    var noteMsg = (noteSavedFor[r.id] && noteVal === (r.handoverNote || '')) ? '残しました。伝わります。' : '';
     h += '<h2 class="sec" style="margin-top:0;">申し送り</h2>' +
       '<div class="note" style="margin-bottom:5px;">患者さんの様子や、次に気をつける事があれば書いてください。書かなくても構いません。</div>' +
       '<textarea id="dNote" placeholder="例：診察が長引きました">' + esc(noteVal) + '</textarea>' +
@@ -986,7 +986,7 @@ function renderDetail() {
   var dec = $('dDecline');
   if (dec) dec.addEventListener('click', function () {
     var nm = me().name; r.contractorId = null;
-    CT.setStage(r, 'unrequested', nm + 'さんが受けられなかったので、まだ依頼していない状態に戻りました');
+    CT.setStage(r, 'unrequested', nm + 'さんが受けられなかったので、依頼は無しになりました');
     detailId = null; render();
   });
   var df = $('dFlow');
@@ -1013,7 +1013,7 @@ function renderDetail() {
     noteDrafts[r.id] = v;
     noteSavedFor[r.id] = true;
     CT.logHistory(r, '申し送りを残しました'); CT.save();
-    $('dNoteMsg').textContent = '残しました。元請けさんに伝わります。';
+    $('dNoteMsg').textContent = '残しました。伝わります。';
   });
   syncGps();
 }
@@ -1026,7 +1026,7 @@ function renderPlans() {
       return CT.timeToMin(a.start) - CT.timeToMin(b.start);
     });
   var h = '<div class="scroll">';
-  h += '<div class="note" style="font-size:14px;margin-bottom:9px;">ここに入れた時間には、新しい依頼は入らなくなります。元請けさんには、その時間に予定がある事だけが伝わり、中身は見えません。</div>';
+  h += '<div class="note" style="font-size:14px;margin-bottom:9px;">ここに入れた時間には、新しい依頼は入らなくなります。他の方には、その時間に予定がある事だけが伝わり、中身は見えません。</div>';
   h += '<div class="card" style="cursor:default;">' +
     '<label class="fl" style="margin-top:0;">日付</label><input type="date" id="plDate" value="' + CT.today() + '">' +
     '<div class="row"><div class="grow"><label class="fl">始め</label><input type="time" id="plStart" value="12:00"></div>' +
