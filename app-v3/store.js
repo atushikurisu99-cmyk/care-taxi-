@@ -617,7 +617,11 @@
     }
     for (i = 0; i < state.reservations.length; i++) {
       var o = state.reservations[i];
-      if (o.id === r.id || o.contractorId !== contractorId || o.date !== r.date) continue;
+      if (o.id === r.id || o.date !== r.date) continue;
+      /* 自社確定の仕事（contractorId='self'）は、確定した人の仕事として数える。
+         作った人の記録が無い物は、これまでどおり 'self' の仕事として扱う */
+      var owner = o.contractorId === 'self' ? (o.createdBy || 'self') : o.contractorId;
+      if (owner !== contractorId) continue;
       if (o.stage !== 'waiting' && o.stage !== 'fixed' && o.stage !== 'doing') continue;
       var iss = pairIssue(r, o);
       if (iss) out.push({ job: o, kind: iss.kind, need: iss.need, gap: iss.gap, first: iss.first, second: iss.second });
