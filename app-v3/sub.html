@@ -553,17 +553,23 @@ function renderExpired() {
   $('expBack').addEventListener('click', function () { entryStep = 'top'; inviteGone = false; render(); });
 }
 var regCanDo = [];
+/* 登録フォームの下書き。描き直されても、入力した読み仮名・電話番号と
+   「できる事」の選択が消えないようにする（対象の業者さんが変わったら入れ直す） */
+var regDraft = { forId: null, kana: '', phone: '' };
 function renderRegForm() {
   var ct = entryContractor();
   if (!ct) { entryStep = 'expired'; renderExpired(); return; }
   if (ct.registered) { entryStep = 'top'; renderEntry(); return; }
-  regCanDo = (ct.canDo || []).slice();
+  if (regDraft.forId !== ct.id) {
+    regDraft = { forId: ct.id, kana: ct.kana || '', phone: ct.phone || '' };
+    regCanDo = (ct.canDo || []).slice();
+  }
   var h = '<div class="scroll">' +
     '<h2 class="sec">' + esc(ct.name) + 'さんの登録</h2>' +
     '<div class="note" style="font-size:14.5px;margin-bottom:4px;">お名前を確認してください。</div>' +
     '<div class="kv"><div class="k">業者さん</div><div class="v">' + esc(ct.name) + '</div></div>' +
-    '<label class="fl">名前の読み仮名（フリガナ）</label><input type="text" id="rgKana" value="' + esc(ct.kana || '') + '" placeholder="例：さいとう">' +
-    '<label class="fl">電話番号（入れなくても大丈夫です）</label><input type="tel" id="rgPhone" value="' + esc(ct.phone || '') + '" placeholder="例：090-0000-0000">' +
+    '<label class="fl">名前の読み仮名（フリガナ）</label><input type="text" id="rgKana" value="' + esc(regDraft.kana) + '" placeholder="例：さいとう">' +
+    '<label class="fl">電話番号（入れなくても大丈夫です）</label><input type="tel" id="rgPhone" value="' + esc(regDraft.phone) + '" placeholder="例：090-0000-0000">' +
     '<label class="fl">できる事（当てはまる物を全部選んでください）</label><div class="optrow" id="rgCan">' +
     CT.CANDO_OPTS.map(function (c) { return '<button class="opt' + (regCanDo.indexOf(c) >= 0 ? ' on' : '') + '" data-v="' + c + '">' + c + '</button>'; }).join('') + '</div>' +
     '<div class="note" style="margin-top:5px;">仕事に合う依頼が届くように、元請けさんに伝わります。後から「自分の情報」で変えられます。</div>' +
@@ -578,6 +584,8 @@ function renderRegForm() {
     if (ix >= 0) { regCanDo.splice(ix, 1); this.classList.remove('on'); }
     else { regCanDo.push(v); this.classList.add('on'); }
   });
+  var rk = $('rgKana'); if (rk) rk.addEventListener('input', function () { regDraft.kana = this.value; });
+  var rp2 = $('rgPhone'); if (rp2) rp2.addEventListener('input', function () { regDraft.phone = this.value; });
   $('rgBack').addEventListener('click', function () { entryStep = 'top'; entryErr = ''; render(); });
   $('rgGo').addEventListener('click', function () {
     var kana = $('rgKana').value.trim();
@@ -587,6 +595,7 @@ function renderRegForm() {
     var btn = $('rgGo'); btn.disabled = true; btn.textContent = '登録しています…';
     CT.registerContractor({ loginId: ct.loginId, person: ct.person || ct.name, kana: kana, phone: phone, canDo: regCanDo.slice() }).then(function (res) {
       if (res.ok) {
+        regDraft = { forId: null, kana: '', phone: '' };
         meId = res.contractor.id;
         try { localStorage.setItem(MEKEY, meId); } catch (e) {}
         entryStep = 'done'; render();
@@ -763,6 +772,18 @@ function instLine(r) {
   if (r.instructions && r.instructions.length) return '<div class="sub strong" style="color:#123f7b;">指示が ' + r.instructions.length + ' 件あります</div>';
   return '';
 }
+/* 受ける側の重なり判定。自分の決まった仕事・自分の予定と重なる依頼は受けられない
+   （スマホ版と同じ線。移動がきついだけの物は止めない） */
+function acceptIssues(r) {
+  return CT.contractorTimeIssues(meId, r).filter(function (x) {
+    if (x.kind === 'plan') return true;
+    return x.kind === 'overlap' && x.job && (x.job.stage === 'fixed' || x.job.stage === 'doing');
+  });
+}
+function acceptIssueText(x) {
+  if (x.kind === 'plan') return 'この時間は、自分の予定が入っています';
+  return 'この時間は、別の仕事が入っています（' + CT.fmtTime(x.job) + '　' + (x.job.fromPlace || '') + ' → ' + (x.job.toPlace || '') + '）';
+}
 function jobCard(r, withButtons, compact) {
   var p = CT.patient(r.patientId);
   if (compact) {
@@ -779,9 +800,11 @@ function jobCard(r, withButtons, compact) {
   if (r.payPattern === 'collect') h += '<div class="sub strong" style="color:#7a5410;">当日現金払いで ' + CT.fmtMoney(r.amount) + ' を受け取る仕事です</div>';
   h += instLine(r);
   if (withButtons) {
+    var aIss = acceptIssues(r);
     h += '<div class="row" style="margin-top:9px;">' +
-      '<button class="btn main grow" data-accept="' + r.id + '">受けます</button>' +
+      '<button class="btn main grow" data-accept="' + r.id + '"' + (aIss.length ? ' disabled' : '') + '>受けます</button>' +
       '<button class="btn warn grow" data-decline="' + r.id + '">受けられません</button></div>';
+    if (aIss.length) h += '<div class="sub strong" style="color:#a33b3b;margin-top:6px;">' + aIss.map(acceptIssueText).join('<br>') + '</div>';
   }
   return h + '</div>';
 }
@@ -819,6 +842,7 @@ function bindJobCards(root) {
   var acc = root.querySelectorAll('[data-accept]');
   for (var j = 0; j < acc.length; j++) acc[j].addEventListener('click', function () {
     var r = CT.reservation(this.getAttribute('data-accept'));
+    if (acceptIssues(r).length) { render(); return; }
     CT.setStage(r, 'fixed', me().name + 'さんが受けました', 'accept');
     render();
   });
@@ -923,8 +947,10 @@ function renderDetail() {
   /* 進み具合のボタン */
   h += '<div style="margin-top:14px;">';
   if (r.stage === 'waiting') {
-    h += '<div class="row"><button class="btn main grow" id="dAccept" style="min-height:56px;">受けます</button>' +
+    var aIssD = acceptIssues(r);
+    h += '<div class="row"><button class="btn main grow" id="dAccept" style="min-height:56px;"' + (aIssD.length ? ' disabled' : '') + '>受けます</button>' +
       '<button class="btn warn grow" id="dDecline" style="min-height:56px;">受けられません</button></div>';
+    if (aIssD.length) h += '<div class="note" style="color:#a33b3b;font-weight:800;margin-top:7px;">' + aIssD.map(acceptIssueText).join('<br>') + '</div>';
   } else if (r.stage === 'fixed' || r.stage === 'doing') {
     h += arrivalLines(r);
     if (r.stage === 'doing' && gpsNextTarget(r)) h += '<div class="gpsline" id="gpsLine"></div>';
@@ -953,7 +979,10 @@ function renderDetail() {
     openMap(r, this.getAttribute('data-map'));
   });
   var acc = $('dAccept');
-  if (acc) acc.addEventListener('click', function () { CT.setStage(r, 'fixed', me().name + 'さんが受けました', 'accept'); renderDetail(); });
+  if (acc) acc.addEventListener('click', function () {
+    if (acceptIssues(r).length) { renderDetail(); return; }
+    CT.setStage(r, 'fixed', me().name + 'さんが受けました', 'accept'); renderDetail();
+  });
   var dec = $('dDecline');
   if (dec) dec.addEventListener('click', function () {
     var nm = me().name; r.contractorId = null;
