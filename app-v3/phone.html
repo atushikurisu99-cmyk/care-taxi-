@@ -182,6 +182,14 @@
     color: #6d5c00; text-align: center; line-height: 1.45;
   }
   .notice .sub2 { display: block; font-size: 14px; font-weight: 800; margin-top: 1px; }
+  /* 生活道路の知らせ：入った時に帯の下へ出し、少ししたら自動で消える。操作は求めない */
+  .lr-banner {
+    flex: 0 0 auto; background: #fff3a6; border-bottom: 3px solid #d8c400;
+    color: #6d5c00; font-size: 19px; font-weight: 900; text-align: center;
+    padding: 10px 12px; line-height: 1.4;
+  }
+  .lr-banner .sub2 { display: block; font-size: 14px; font-weight: 800; margin-top: 1px; }
+  .lr-line { font-size: 14.5px; font-weight: 900; color: #6d5c00; margin-top: 4px; line-height: 1.4; }
   .planrow {
     display: flex; align-items: center; background: #fff; border: 2px solid #d3e4e2;
     border-radius: 12px; padding: 9px 12px; margin-bottom: 7px; font-size: 15.5px;
@@ -269,6 +277,7 @@
     </div>
     <div class="band-screen" id="bandScreen">ホーム</div>
   </div>
+  <div class="lr-banner" id="lrBanner" style="display:none;">生活道路に入りました<span class="sub2">ゆっくり走ってください</span></div>
   <main>
     <section class="view on" id="view-home"></section>
     <section class="view" id="view-request"></section>
@@ -825,6 +834,10 @@ function gpsJob() {
 function stopGps() {
   if (gps.watchId !== null && navigator.geolocation) { try { navigator.geolocation.clearWatch(gps.watchId); } catch (e) {} }
   gps.watchId = null; gps.resId = null; gps.coords = null; gps.coordsFor = null;
+  lr.active = false;
+  CT.lifeRoadReset();
+  hideLrBanner();
+  paintLr();
 }
 function syncGps() {
   var r = gpsJob();
@@ -848,10 +861,40 @@ function syncGps() {
   }
   paintGpsLine();
 }
+/* ---------- 生活道路の知らせ ----------
+   判定は store.js 側（根拠は公式データだけ）。ここは出し方だけを持つ。
+   入った時に帯の下へ知らせを出し、少ししたら自動で消える。運転の邪魔を
+   しないよう、押す操作は求めない。生活道路にいる間は、今の仕事の
+   カードにも小さい行を残す。 */
+var lr = { active: false, bannerTimer: null };
+function showLrBanner() {
+  var b = $('lrBanner');
+  if (!b) return;
+  b.style.display = '';
+  if (navigator.vibrate) { try { navigator.vibrate(200); } catch (e) {} }
+  if (lr.bannerTimer) clearTimeout(lr.bannerTimer);
+  lr.bannerTimer = setTimeout(hideLrBanner, 6000);
+}
+function hideLrBanner() {
+  var b = $('lrBanner');
+  if (b) b.style.display = 'none';
+  if (lr.bannerTimer) { clearTimeout(lr.bannerTimer); lr.bannerTimer = null; }
+}
+function paintLr() {
+  var el = $('lrLine');
+  if (el) el.style.display = lr.active ? '' : 'none';
+}
+function feedLifeRoad(pos) {
+  var s = CT.lifeRoadUpdate(pos);
+  lr.active = !!s.active;
+  if (s.justOn) showLrBanner();
+  paintLr();
+}
 function onGpsPos(pos) {
   gps.lastPos = pos; gps.errText = '';
   var r = gps.resId ? CT.reservation(gps.resId) : null;
   if (!r || r.stage !== 'doing' || r.contractorId !== meId) { stopGps(); return; }
+  feedLifeRoad(pos);
   var c = gps.coords;
   if (c) {
     var dFrom = c.from ? CT.distanceM(pos.coords, c.from) : null;
@@ -882,6 +925,7 @@ function gpsLineText() {
 function paintGpsLine() {
   var el = $('gpsLine');
   if (el) el.textContent = gpsLineText();
+  paintLr();
 }
 function arrivalLines(r) {
   var h = '';
@@ -936,6 +980,7 @@ function heroCard(r, isDoing) {
   h += instLine(r);
   h += arrivalLines(r);
   if (isDoing && gpsNextTarget(r)) h += '<div class="hsub" id="gpsLine"></div>';
+  if (isDoing) h += '<div class="lr-line" id="lrLine" style="display:none;">生活道路です。ゆっくり走ってください</div>';
   h += '<div class="hact"><button class="btn main big heroact" data-act="' + na.act + '">' + na.label + '</button>';
   if (isDoing && r.progress === 'arrived') {
     h += '<button class="btn big heroact" data-act="departDest" style="margin-top:8px;">乗せて出発します</button>';
@@ -1176,6 +1221,7 @@ function startBook(presetDate) {
   reg = {
     step: 'patient', patientId: null, date: presetDate || null, time: null,
     jobType: '', fromPlace: '', toPlace: '', conditions: [], equipment: [], attendant: '',
+    assistSel: [], estKm: null, estMin: null, amountManual: false,
     amount: '', payPattern: 'collect', billKind: null, billToId: null, durationMin: 60,
     doneId: null
   };
@@ -1203,6 +1249,183 @@ function choosePatient(p) {
   reg.step = reg.date ? 'time' : 'date';
   renderBook();
 }
+/* ---------- 自分の料金（ユーザー毎に、共有状態の自分の記録へ保存する） ---------- */
+function myRateRecord() {
+  if (!meId) return null;
+  for (var i = 0; i < S.contractors.length; i++) if (S.contractors[i].id === meId) return S.contractors[i];
+  return null;
+}
+function myRates() {
+  var ct = myRateRecord();
+  var r = (ct && ct.rates) || {};
+  var items = [];
+  (r.assistItems || []).forEach(function (x) {
+    if (x && x.name) items.push({ name: String(x.name), price: +x.price || 0 });
+  });
+  function num(v) { return (typeof v === 'number' && isFinite(v) && v > 0) ? v : null; }
+  return {
+    mode: r.mode === 'time' ? 'time' : 'distance',
+    baseFare: num(r.baseFare),     /* 距離制：初乗の料金（円） */
+    baseKm: num(r.baseKm),         /* 距離制：初乗で走れる距離（km） */
+    addFare: num(r.addFare),       /* 距離制：加算の料金（円） */
+    addM: num(r.addM),             /* 距離制：加算の距離（m） */
+    timeFare: num(r.timeFare),     /* 時間制：単位時間あたりの料金（円） */
+    timeUnitMin: num(r.timeUnitMin), /* 時間制：単位時間（分） */
+    region: r.region || null,      /* 初期値に使った地域の運賃表 */
+    assistItems: items
+  };
+}
+/* 選んでいる方式の料金が、金額の目安を出せるだけ入っているか */
+function fareConfigured(rates) {
+  if (rates.mode === 'time') return rates.timeFare !== null && rates.timeUnitMin !== null;
+  return rates.baseFare !== null && rates.baseKm !== null && rates.addFare !== null && rates.addM !== null;
+}
+/* 運賃の部分だけの計算。距離制は「初乗＋距離の加算」、時間制は
+   「かかる時間の目安」から。計算できなければ null */
+function farePart() {
+  var rates = myRates();
+  if (!fareConfigured(rates)) return null;
+  if (rates.mode === 'time') {
+    return Math.ceil((reg.durationMin || 60) / rates.timeUnitMin) * rates.timeFare;
+  }
+  if (reg.estKm === null || reg.estKm === undefined) return null;
+  var fare = rates.baseFare;
+  var extraM = (reg.estKm - rates.baseKm) * 1000;
+  if (extraM > 0) fare += Math.ceil(extraM / rates.addM) * rates.addFare;
+  return fare;
+}
+function saveRates(rates) {
+  var ct = myRateRecord();
+  if (!ct) return;
+  ct.rates = rates;
+  CT.save();
+}
+/* ---------- 地域の運賃表（料金設定の初期値の元） ----------
+   運賃は地域ごとに違うので、初期値は地域の運賃表から入れる。
+   試作では、裏付けの取れた広島の公表値だけを入れる。他の地域は、
+   運賃表が確認できてから足す（無い地域は初期値を出さず、自分で入れる形） */
+var FARE_TABLES = [
+  { id: 'hiroshima', name: '広島県', prefCode: '34',
+    distance: { baseFare: 800, baseKm: 1.5, addFare: 100, addM: 300 },
+    time: { timeFare: 3600, timeUnitMin: 30 } }
+];
+function fareTableById(id) {
+  for (var i = 0; i < FARE_TABLES.length; i++) if (FARE_TABLES[i].id === id) return FARE_TABLES[i];
+  return null;
+}
+/* 座標から地域の運賃表を引く（国土地理院の逆引き。キーは要らない）。
+   市区町村コードの先頭2桁（都道府県）で照らす。合う表が無ければ null */
+function regionFromCoords(lat, lng) {
+  var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 8000) : null;
+  var opt = ctrl ? { signal: ctrl.signal } : {};
+  return fetch('https://mreversegeocode.gsi.go.jp/reverse-geocoder/LonLatToAddress?lat=' + lat + '&lon=' + lng, opt)
+    .then(function (res) { if (timer) clearTimeout(timer); return res.json(); })
+    .then(function (j) {
+      var cd = (j && j.results && j.results.muniCd) ? String(j.results.muniCd) : '';
+      if (!cd) return null;
+      var pref = cd.slice(0, 2);
+      for (var i = 0; i < FARE_TABLES.length; i++) if (FARE_TABLES[i].prefCode === pref) return FARE_TABLES[i];
+      return null;
+    }).catch(function () { return null; });
+}
+/* 介助の選択肢（自分の料金設定に登録した項目から作る） */
+function assistFeeHtml() {
+  var rates = myRates();
+  if (!rates.assistItems.length) {
+    return '<label class="fl">介助</label>' +
+      '<div class="note" style="font-size:14.5px;">介助の料金は、まだ登録されていません。メニューの「自分の料金の設定」で登録すると、ここで選べるようになります。</div>';
+  }
+  return '<label class="fl">介助（当てはまる物を全部）</label><div class="optrow" id="rgAssist">' +
+    rates.assistItems.map(function (it) {
+      var on = reg.assistSel.some(function (s) { return s.name === it.name; });
+      return '<button class="opt' + (on ? ' on' : '') + '" data-v="' + esc(it.name) + '">' + esc(it.name) + '（' + CT.fmtMoney(it.price) + '）</button>';
+    }).join('') + '</div>';
+}
+/* 予約の内訳の文章（タブレット側で「内訳：」と出る、これまでの書き方に合わせる） */
+function regBreakdown() {
+  var parts = [];
+  var rates = myRates();
+  var f = farePart();
+  if (f !== null) {
+    if (rates.mode === 'time') parts.push('時間制の運賃（' + (reg.durationMin || 60) + '分） ' + f.toLocaleString('ja-JP') + '円');
+    else parts.push('運賃 ' + f.toLocaleString('ja-JP') + '円');
+  }
+  reg.assistSel.forEach(function (s) {
+    parts.push(s.name + ' ' + (s.price || 0).toLocaleString('ja-JP') + '円');
+  });
+  return parts.join(' ＋ ');
+}
+/* 金額の自動計算：方式ごとの運賃＋選んだ介助の合計。金額欄を手で直したら、そちらを優先する */
+function recalcRegAmount() {
+  if (!reg || reg.amountManual) return;
+  var f = farePart();
+  if (f === null) return;
+  var sum = f;
+  reg.assistSel.forEach(function (s) { sum += (s.price || 0); });
+  reg.amount = sum;
+  var inp = $('rgAmount');
+  if (inp) inp.value = sum;
+}
+/* 料金が未設定の時の案内（金額の目安は設定してから出る） */
+function fareNoteHtml() {
+  if (fareConfigured(myRates())) return '';
+  return '<div class="note" style="font-size:14.5px;">自分の料金を設定すると、金額の目安が自動で出ます。メニューの「自分の料金の設定」で入れられます。</div>';
+}
+/* 迎え場所・行き先の座標。患者さんの記録から引けなければ、住所らしい
+   入力の時だけ住所そのものを引く。それでも分からなければ null（目安は出さない） */
+function regPlaceCoords(scratch, which, typed) {
+  return CT.placeCoords(scratch, which).then(function (c) {
+    if (c) return c;
+    if (/(市|区|町|村|郡)/.test(typed)) return CT.geocode(typed);
+    return null;
+  });
+}
+/* 目安が出せなくなったら、前に出していた自動の金額は消す（古い目安を残さない）。
+   手で直した金額は消さない。時間制は、この後で時間の目安から出し直す */
+function clearAutoAmount() {
+  if (!reg || reg.amountManual) return;
+  reg.amount = '';
+  var inp = $('rgAmount');
+  if (inp) inp.value = '';
+}
+var ROAD_FACTOR = 1.3;   /* 直線の距離から、道のりのおよその目安を出すための係数 */
+var AVG_SPEED_KMH = 25;  /* 市街地を走る速さのおよその目安 */
+/* 迎え場所から行き先までの、およその距離と時間。分からない時は出さない */
+function updateRegEstimate() {
+  var box = $('rgDist');
+  if (!box || !reg) return;
+  var from = $('rgFrom').value.trim(), to = $('rgTo').value.trim();
+  if (!from || !to) { box.style.display = 'none'; reg.estKm = null; reg.estMin = null; clearAutoAmount(); recalcRegAmount(); return; }
+  var scratch = { patientId: reg.patientId, fromPlace: from, toPlace: to };
+  Promise.all([regPlaceCoords(scratch, 'from', from), regPlaceCoords(scratch, 'to', to)]).then(function (cs) {
+    if (!reg || reg.step !== 'detail') return;
+    var f2 = $('rgFrom'), t2 = $('rgTo'), box2 = $('rgDist');
+    if (!f2 || !t2 || !box2) return;
+    if (f2.value.trim() !== from || t2.value.trim() !== to) return; /* 途中で変わっていたら、古い結果は捨てる */
+    if (!cs[0] || !cs[1]) { box2.style.display = 'none'; reg.estKm = null; reg.estMin = null; clearAutoAmount(); recalcRegAmount(); return; }
+    var straight = CT.distanceM(cs[0], cs[1]);
+    if (straight === null) { box2.style.display = 'none'; reg.estKm = null; reg.estMin = null; clearAutoAmount(); recalcRegAmount(); return; }
+    var km = Math.round(straight / 1000 * ROAD_FACTOR * 10) / 10;
+    var min = Math.max(5, Math.round(km / AVG_SPEED_KMH * 60 / 5) * 5);
+    reg.estKm = km; reg.estMin = min;
+    box2.textContent = '迎え場所から行き先まで、およそ ' + km.toFixed(1) + 'km ・ 約' + min + '分です';
+    box2.style.display = '';
+    /* かかる時間の目安は、この目安の時間を最初の値にする（手で変えられる） */
+    var opts = [30, 60, 90, 120], dur = 120;
+    for (var i = 0; i < opts.length; i++) if (min <= opts[i]) { dur = opts[i]; break; }
+    if (reg.durationMin !== dur) {
+      reg.durationMin = dur;
+      var db = $('rgDur');
+      if (db) {
+        var ds = db.querySelectorAll('.opt');
+        for (var j = 0; j < ds.length; j++) ds[j].classList.toggle('on', +ds[j].getAttribute('data-v') === dur);
+      }
+    }
+    recalcRegAmount();
+  });
+}
+
 function stepsBar(cur) {
   var names = ['患者さん', '日付', '時刻', '内容'];
   var keys = ['patient', 'date', 'time', 'detail'];
@@ -1341,9 +1564,10 @@ function renderBook() {
     JOB_TYPES.map(function (j) { return '<button class="opt' + (reg.jobType === j ? ' on' : '') + '" data-v="' + j + '">' + j + '</button>'; }).join('') + '</div>';
   h += '<label class="fl">迎え場所</label><input type="text" id="rgFrom" value="' + esc(reg.fromPlace) + '">' +
     '<label class="fl">行き先</label><input type="text" id="rgTo" value="' + esc(reg.toPlace) + '">' +
+    '<div class="gpsline" id="rgDist" style="display:none;"></div>' +
     '<label class="fl">金額（円）</label><input type="number" id="rgAmount" inputmode="numeric" value="' + esc(reg.amount) + '" placeholder="例：4200">' +
-    '<label class="fl">付き添い</label><div class="optrow" id="rgAtt">' +
-    ['なし', '付き添いあり'].map(function (c) { return '<button class="opt' + ((reg.attendant || 'なし') === c ? ' on' : '') + '" data-v="' + c + '">' + c + '</button>'; }).join('') + '</div>' +
+    fareNoteHtml() +
+    assistFeeHtml() +
     '<label class="fl">かかる時間の目安</label><div class="optrow" id="rgDur">' +
     [30, 60, 90, 120].map(function (c) { return '<button class="opt' + (reg.durationMin === c ? ' on' : '') + '" data-v="' + c + '">' + c + '分</button>'; }).join('') + '</div>' +
     '<label class="fl">患者さんの状態（当てはまる物を全部）</label><div class="optrow" id="rgCond">' +
@@ -1386,8 +1610,30 @@ function renderBook() {
   single('rgJob', function (v) { reg.jobType = v; });
   multi('rgCond', reg.conditions);
   multi('rgEq', reg.equipment);
-  single('rgAtt', function (v) { reg.attendant = (v === 'なし' ? '' : v); });
-  single('rgDur', function (v) { reg.durationMin = +v; });
+  /* 介助は、自分の料金設定の項目から複数選ぶ */
+  var abox = $('rgAssist');
+  if (abox) {
+    var abs = abox.querySelectorAll('.opt');
+    for (var ai = 0; ai < abs.length; ai++) abs[ai].addEventListener('click', function () {
+      var nm = this.getAttribute('data-v');
+      var ix = -1;
+      for (var j2 = 0; j2 < reg.assistSel.length; j2++) if (reg.assistSel[j2].name === nm) ix = j2;
+      if (ix >= 0) { reg.assistSel.splice(ix, 1); this.classList.remove('on'); }
+      else {
+        var rs = myRates(), it = null;
+        for (var k2 = 0; k2 < rs.assistItems.length; k2++) if (rs.assistItems[k2].name === nm) it = rs.assistItems[k2];
+        if (it) { reg.assistSel.push({ name: it.name, price: it.price || 0 }); this.classList.add('on'); }
+      }
+      recalcRegAmount();
+    });
+  }
+  /* 金額欄を手で直したら、自動計算より手入力を優先する */
+  $('rgAmount').addEventListener('input', function () { reg.amountManual = true; });
+  /* 迎え場所・行き先が決まったら、およその距離と時間を出す */
+  $('rgFrom').addEventListener('change', updateRegEstimate);
+  $('rgTo').addEventListener('change', updateRegEstimate);
+  updateRegEstimate();
+  single('rgDur', function (v) { reg.durationMin = +v; recalcRegAmount(); });
   single('rgPay', function (v) {
     reg.payPattern = v;
     $('rgBillTo').style.display = (v === 'bill') ? '' : 'none';
@@ -1416,7 +1662,10 @@ function renderBook() {
       durationMin: reg.durationMin, jobType: reg.jobType,
       fromPlace: reg.fromPlace, toPlace: reg.toPlace,
       conditions: reg.conditions.slice(), equipment: reg.equipment.slice(),
-      attendant: reg.attendant, amount: reg.amount,
+      attendant: reg.assistSel.map(function (s) { return s.name; }).join('、'),
+      assistItems: reg.assistSel.map(function (s) { return { name: s.name, price: s.price || 0 }; }),
+      breakdown: reg.amountManual ? '' : regBreakdown(),
+      amount: reg.amount,
       payPattern: reg.payPattern,
       billKind: reg.payPattern === 'bill' ? (reg.billKind || 'self') : null,
       billToId: (reg.payPattern === 'bill' && reg.billKind === 'payer') ? reg.billToId : null,
@@ -2236,17 +2485,191 @@ function renderPv() {
   });
 }
 
-/* ---------- 自分の料金の設定（今回は仮置き） ---------- */
+/* ---------- 自分の料金の設定 ---------- */
+var priceMsg = '';
+var priceInitMsg = '';
+var priceFareDraft = null;  /* 地域の運賃表から入れた、保存前の初期値 */
+function applyFareTable(t) {
+  var cur = priceFareDraft || myRates();
+  priceFareDraft = {
+    mode: cur.mode,
+    baseFare: t.distance.baseFare, baseKm: t.distance.baseKm,
+    addFare: t.distance.addFare, addM: t.distance.addM,
+    timeFare: t.time.timeFare, timeUnitMin: t.time.timeUnitMin,
+    region: t.id
+  };
+  priceInitMsg = t.name + 'の運賃を入れました。直す所があれば直して、保存してください。';
+  renderPrice();
+}
 function renderPrice() {
+  var rates = myRates();
+  var fareSrc = priceFareDraft || rates;
   var h = '<div class="scroll">' +
     '<div style="margin-bottom:10px;"><button class="btn" id="prBack">← メニューへ戻る</button></div>' +
-    '<h2 class="sec">自分の料金の設定</h2>' +
+    '<h2 class="sec">自分の料金の設定</h2>';
+  if (priceMsg) { h += '<div class="notice">' + esc(priceMsg) + '</div>'; priceMsg = ''; }
+  var rec = myRateRecord();
+  if (!rec || !rec.rates) {
+    /* 初回だけ：地域の運賃表から初期値を入れる入口を出す */
+    h += '<h2 class="sec">料金の初期値</h2><div class="card flat">' +
+      '<div class="note" style="font-size:14.5px;">運賃は地域ごとに違います。お住まいの地域の運賃表を、最初の値として入れられます。入れた後は、自分の料金に合わせて直せます。</div>';
+    if (priceInitMsg) { h += '<div style="font-weight:800;margin-top:8px;">' + esc(priceInitMsg) + '</div>'; priceInitMsg = ''; }
+    h += '<div style="margin-top:10px;"><button class="btn main" id="prGeo">今いる場所から入れる</button></div>' +
+      '<label class="fl">地域を手で選ぶ</label><div class="optrow" id="prRegion">' +
+      FARE_TABLES.map(function (t) {
+        return '<button class="opt' + (priceFareDraft && priceFareDraft.region === t.id ? ' on' : '') + '" data-region="' + t.id + '">' + esc(t.name) + '</button>';
+      }).join('') +
+      '<button class="opt' + (priceFareDraft && !priceFareDraft.region ? ' on' : '') + '" data-region="">自分で入れる</button></div>' +
+      '</div>';
+  }
+  h += '<h2 class="sec">運賃の決め方</h2>' +
     '<div class="card flat">' +
-    '<div style="font-size:17px;font-weight:800;margin-bottom:6px;">この画面は、これから作ります</div>' +
-    '<div class="note" style="font-size:14.5px;">自社の料金を、項目ごとに入れられるようにする予定です。入れた料金は自分の画面の中だけの物で、他の業者さんに金額が見える事はありません。</div>' +
-    '</div></div>';
+    '<label class="fl" style="margin-top:0;">方式</label>' +
+    '<div class="optrow" id="prMode">' +
+    '<button class="opt' + (fareSrc.mode === 'distance' ? ' on' : '') + '" data-v="distance">距離制</button>' +
+    '<button class="opt' + (fareSrc.mode === 'time' ? ' on' : '') + '" data-v="time">時間制</button></div>' +
+    '<div style="font-weight:900;margin-top:12px;">距離制の料金</div>' +
+    '<label class="fl">初乗の料金（円）</label>' +
+    '<input type="number" id="prBaseFare" inputmode="numeric" value="' + (fareSrc.baseFare || '') + '" placeholder="例：800">' +
+    '<label class="fl">初乗で走れる距離（km）</label>' +
+    '<input type="number" id="prBaseKm" inputmode="decimal" value="' + (fareSrc.baseKm || '') + '" placeholder="例：1.5">' +
+    '<label class="fl">加算の料金（円）</label>' +
+    '<input type="number" id="prAddFare" inputmode="numeric" value="' + (fareSrc.addFare || '') + '" placeholder="例：100">' +
+    '<label class="fl">加算の距離（m）</label>' +
+    '<input type="number" id="prAddM" inputmode="numeric" value="' + (fareSrc.addM || '') + '" placeholder="例：300">' +
+    '<div style="font-weight:900;margin-top:14px;">時間制の料金</div>' +
+    '<label class="fl">何分までごとに（分）</label>' +
+    '<input type="number" id="prTimeUnit" inputmode="numeric" value="' + (fareSrc.timeUnitMin || '') + '" placeholder="例：30">' +
+    '<label class="fl">その料金（円）</label>' +
+    '<input type="number" id="prTimeFare" inputmode="numeric" value="' + (fareSrc.timeFare || '') + '" placeholder="例：3600">' +
+    '<div style="margin-top:12px;"><button class="btn main" id="prFareSave">保存する</button></div>' +
+    '<div class="note" style="margin-top:8px;">距離制は「初乗＋距離の加算」、時間制は「かかる時間の目安」から、予約の金額の目安を出します。</div>' +
+    '</div>';
+  h += '<h2 class="sec">介助の料金</h2>';
+  if (!rates.assistItems.length) {
+    h += '<div class="empty">介助の項目は、まだ登録されていません。</div>';
+  }
+  h += rates.assistItems.map(function (it, ix) {
+    return '<div class="row" style="margin-bottom:8px;">' +
+      '<input type="text" class="grow" id="prName' + ix + '" value="' + esc(it.name) + '" placeholder="項目の名前">' +
+      '<input type="number" id="prPrice' + ix + '" inputmode="numeric" value="' + it.price + '" style="width:104px;flex:none;" placeholder="円">' +
+      '<button class="btn small" data-prsave="' + ix + '" style="flex:none;">残す</button>' +
+      '<button class="btn small danger" data-prdel="' + ix + '" style="flex:none;">消す</button></div>';
+  }).join('');
+  h += '<div class="card flat"><label class="fl" style="margin-top:0;">項目を足す</label>' +
+    '<div class="row"><input type="text" class="grow" id="prNewName" placeholder="例：院内の付き添い">' +
+    '<input type="number" id="prNewPrice" inputmode="numeric" style="width:104px;flex:none;" placeholder="円"></div>' +
+    '<div style="margin-top:10px;"><button class="btn main" id="prAdd">追加する</button></div>' +
+    '<div class="note" style="margin-top:8px;">例：院内の付き添い／階段の介助／乗る・降りる時の介助 など、自分の所の項目を入れてください。</div></div>';
+  h += '<div class="note">入れた料金は自分の画面の中だけの物で、他の業者さんに金額が見える事はありません。</div>';
+  h += '</div>';
   $('view-menu').innerHTML = h;
-  $('prBack').addEventListener('click', function () { menuMode = 'top'; render(); });
+  $('prBack').addEventListener('click', function () { priceFareDraft = null; priceInitMsg = ''; menuMode = 'top'; render(); });
+  var geoBtn = $('prGeo');
+  if (geoBtn) geoBtn.addEventListener('click', function () {
+    if (!navigator.geolocation) {
+      priceInitMsg = 'この端末では場所が取れませんでした。地域を手で選ぶか、自分で入れてください。';
+      renderPrice(); return;
+    }
+    geoBtn.disabled = true; geoBtn.textContent = '場所を調べています…';
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      regionFromCoords(pos.coords.latitude, pos.coords.longitude).then(function (t) {
+        if (t) applyFareTable(t);
+        else {
+          priceInitMsg = 'この地域の運賃表は、まだ用意がありません。地域を手で選ぶか、自分で入れてください。';
+          renderPrice();
+        }
+      });
+    }, function () {
+      priceInitMsg = '場所が取れませんでした。地域を手で選ぶか、自分で入れてください。';
+      renderPrice();
+    }, { timeout: 10000 });
+  });
+  var rgb = $('prRegion');
+  if (rgb) {
+    var rbs = rgb.querySelectorAll('[data-region]');
+    for (var ri = 0; ri < rbs.length; ri++) rbs[ri].addEventListener('click', function () {
+      var id = this.getAttribute('data-region');
+      if (id) { var t2 = fareTableById(id); if (t2) applyFareTable(t2); }
+      else {
+        priceFareDraft = { mode: (priceFareDraft || rates).mode, baseFare: null, baseKm: null, addFare: null, addM: null, timeFare: null, timeUnitMin: null, region: null };
+        priceInitMsg = '初期値なしで、自分で入れます。';
+        renderPrice();
+      }
+    });
+  }
+  var pm = $('prMode');
+  if (pm) {
+    var pbs = pm.querySelectorAll('.opt');
+    for (var pi = 0; pi < pbs.length; pi++) pbs[pi].addEventListener('click', function () {
+      var sib = pm.querySelectorAll('.opt');
+      for (var pj = 0; pj < sib.length; pj++) sib[pj].classList.remove('on');
+      this.classList.add('on');
+    });
+  }
+  $('prFareSave').addEventListener('click', function () {
+    var mode = 'distance';
+    var onBtn = $('prMode').querySelector('.opt.on');
+    if (onBtn) mode = onBtn.getAttribute('data-v');
+    function val(id) { var v = $(id).value.trim(); return v === '' ? null : +v; }
+    function bad(id) { $(id).focus(); return true; }
+    var r2 = myRates();
+    var baseFare = val('prBaseFare'), baseKm = val('prBaseKm'), addFare = val('prAddFare'), addM = val('prAddM');
+    var timeUnit = val('prTimeUnit'), timeFare = val('prTimeFare');
+    if (mode === 'distance') {
+      if (!(baseFare > 0)) { bad('prBaseFare'); return; }
+      if (!(baseKm > 0)) { bad('prBaseKm'); return; }
+      if (!(addFare > 0)) { bad('prAddFare'); return; }
+      if (!(addM > 0)) { bad('prAddM'); return; }
+    } else {
+      if (!(timeUnit > 0)) { bad('prTimeUnit'); return; }
+      if (!(timeFare > 0)) { bad('prTimeFare'); return; }
+    }
+    r2.mode = mode;
+    r2.baseFare = baseFare > 0 ? Math.round(baseFare) : null;
+    r2.baseKm = baseKm > 0 ? baseKm : null;
+    r2.addFare = addFare > 0 ? Math.round(addFare) : null;
+    r2.addM = addM > 0 ? Math.round(addM) : null;
+    r2.timeUnitMin = timeUnit > 0 ? Math.round(timeUnit) : null;
+    r2.timeFare = timeFare > 0 ? Math.round(timeFare) : null;
+    if (priceFareDraft) { r2.region = priceFareDraft.region || null; priceFareDraft = null; }
+    saveRates(r2);
+    priceMsg = '保存しました';
+    renderPrice();
+  });
+  var sv = $('view-menu').querySelectorAll('[data-prsave]');
+  for (var i = 0; i < sv.length; i++) sv[i].addEventListener('click', function () {
+    var ix = +this.getAttribute('data-prsave');
+    var nm = $('prName' + ix).value.trim();
+    if (!nm) { $('prName' + ix).focus(); return; }
+    var pr = parseInt($('prPrice' + ix).value, 10);
+    var r3 = myRates();
+    if (ix < r3.assistItems.length) {
+      r3.assistItems[ix] = { name: nm, price: isNaN(pr) ? 0 : Math.max(0, pr) };
+      saveRates(r3);
+    }
+    priceMsg = '保存しました';
+    renderPrice();
+  });
+  var dl = $('view-menu').querySelectorAll('[data-prdel]');
+  for (var j = 0; j < dl.length; j++) dl[j].addEventListener('click', function () {
+    var ix2 = +this.getAttribute('data-prdel');
+    var r4 = myRates();
+    r4.assistItems.splice(ix2, 1);
+    saveRates(r4);
+    priceMsg = '消しました';
+    renderPrice();
+  });
+  $('prAdd').addEventListener('click', function () {
+    var nm2 = $('prNewName').value.trim();
+    if (!nm2) { $('prNewName').focus(); return; }
+    var pr2 = parseInt($('prNewPrice').value, 10);
+    var r5 = myRates();
+    r5.assistItems.push({ name: nm2, price: isNaN(pr2) ? 0 : Math.max(0, pr2) });
+    saveRates(r5);
+    priceMsg = '追加しました';
+    renderPrice();
+  });
 }
 
 /* ---------- 始まり ---------- */
