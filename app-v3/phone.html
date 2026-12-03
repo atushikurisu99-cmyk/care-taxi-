@@ -1578,9 +1578,15 @@ function renderBook() {
         '<div class="jname">' + esc(dp ? dp.name : '') + 'さん</div>' +
         '<div class="sub">' + esc(dr.jobType) + '　' + esc(dr.fromPlace) + ' → ' + esc(dr.toPlace) + '</div></div>';
     }
-    h += '<button class="btn main big" id="bkReq" style="margin-top:8px;">相手に依頼する</button>' +
-      '<button class="btn big" id="bkHome" style="margin-top:9px;">ホームへ戻る</button></div>';
+    h += '<button class="btn main big" id="bkSelf" style="margin-top:8px;">自社で行く</button>' +
+      '<button class="btn" id="bkReq" style="width:100%;margin-top:9px;">相手に依頼する</button>' +
+      '<button class="btn" id="bkHome" style="width:100%;margin-top:9px;">ホームへ戻る</button></div>';
     $('view-home').innerHTML = h;
+    $('bkSelf').addEventListener('click', function () {
+      var dr3 = CT.reservation(reg.doneId);
+      if (dr3) { dr3.contractorId = 'self'; CT.setStage(dr3, 'fixed', '自社で受ける事にしました'); }
+      reg = null; homeMode = 'list'; render();
+    });
     $('bkReq').addEventListener('click', function () {
       reqSelId = reg.doneId; reg = null; homeMode = 'list';
       goTab('request');
