@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>介護タクシー 元請けさんの画面（試作v3）</title>
+<title>ライマネ（試作v3）</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; }
@@ -512,7 +512,7 @@
     <button class="btn" id="menuOpenBtn" style="min-height:58px;min-width:58px;font-size:22px;padding:8px 12px;">＞</button>
     <div>
       <div class="date" id="hDate"></div>
-      <div class="who">元請けさんの画面（試作）</div>
+      <div class="who">ライマネ（試作）</div>
     </div>
     <div class="spacer"></div>
     <button class="btn main" id="hRegBtn" style="min-height:58px;font-size:19px;">＋ 予約を入れる</button>
@@ -1106,10 +1106,10 @@ function dayStatusHtml() {
   });
   /* 閉じている時は題名だけのボタン（もう片方が開いている間、右列の中に出る）。押すと中身が全部出る */
   if (!tlPanelOpen.status) {
-    return '<button type="button" class="tlonly" id="tlStatusPanel" data-tltoggle="status">下請けさんの状態</button>';
+    return '<button type="button" class="tlonly" id="tlStatusPanel" data-tltoggle="status">協力業者さんの状態</button>';
   }
   return '<div class="tlpanel open" id="tlStatusPanel">' +
-    '<div class="tlphead" data-tltoggle="status"><h3>下請けさんの状態</h3><span class="tlpbtn">閉じる</span></div>' +
+    '<div class="tlphead" data-tltoggle="status"><h3>協力業者さんの状態</h3><span class="tlpbtn">閉じる</span></div>' +
     '<div class="tlbody">' + rows.join('') + '</div></div>';
 }
 /* 右列の下の枠「請求書等の予定」。請求日が決まっている宛て先ごとに、
@@ -2122,7 +2122,7 @@ function renderMenu() {
   h += '<button class="pick" data-menu="billtos"><span class="n">請求先</span>' +
     '<span class="s" style="display:block;">請求先の名前（' + CT.payerBillTos().length + '件）</span></button>';
   h += '<button class="pick" data-menu="settings"><span class="n">設定</span>' +
-    '<span class="s" style="display:block;">元請けの名前・請求書のひな形・支払い日の決め方</span></button>';
+    '<span class="s" style="display:block;">自分の名前・請求書のひな形・支払い日の決め方</span></button>';
   h += '</div>';
   $('view-menu').innerHTML = h;
   var btns = $('view-menu').querySelectorAll('[data-menu]');
@@ -2169,7 +2169,7 @@ function renderBillTos() {
 function renderSettings() {
   var h = '<div class="scroll">';
   h += '<div style="margin-bottom:10px;"><button class="btn" id="stBack">← メニューへ戻る</button></div>';
-  h += '<h2 class="sec">元請けの名前</h2>' +
+  h += '<h2 class="sec">自分の名前</h2>' +
     '<div class="card" style="cursor:default;">' +
     '<div class="note" style="margin-bottom:6px;">協力業者さんの画面に、「○○さんからの仕事」と出ます。</div>' +
     '<label class="fl">名前や屋号</label><input type="text" id="setPrimeName" value="' + esc(S.settings.primeName || '') + '" placeholder="例：介護タクシー ○○">' +
