@@ -118,6 +118,11 @@
   var localDirty = false;  /* この端末に、まだ送っていない変更があるか */
   var conflict = false;    /* 他の端末が先に更新していた（次の取り込みでサーバーに合わせる） */
   var pushTimer = null, pushInFlight = false, pushPending = false;
+  var syncedState = null;  /* サーバーと一致している事が分かっている状態の控え（競合時の重ね合わせの土台） */
+  var merging = false;     /* 競合の取り直し・重ね合わせの最中か */
+  var pushRetries = 0;     /* 競合のやり直し回数（上限を超えたら画面に知らせる） */
+  var saveError = false;   /* 保存できていない事を画面に出しているか */
+  function snapOf(st) { try { return JSON.parse(JSON.stringify(st)); } catch (e) { return null; } }
 
   function syncMeta() {
     try { var m = JSON.parse(localStorage.getItem(SYNCKEY)); if (m && typeof m.rev === 'number') return m; } catch (e) {}
@@ -141,6 +146,7 @@
     state = remoteState;
     persist(state);
     setRev(rev);
+    syncedState = snapOf(state);
     /* サーバーを取り込んだ時点で、この端末はサーバーと一致している。
        未送信扱いを消し、古い内容で後から上書きしないようにする。 */
     localDirty = false;
@@ -155,17 +161,23 @@
   function doPush() {
     pushTimer = null;
     if (!syncReady) { pushTimer = setTimeout(doPush, 600); return; }
-    if (conflict) return; /* 競合中は黙って潰さない。取り込みでサーバーに合わせてから直す */
     if (!localDirty) return;
-    if (pushInFlight) { pushPending = true; return; }
+    if (pushInFlight || merging) { pushPending = true; return; }
     localDirty = false; /* ここで送る分は送信対象。送信中の追加保存は save() が再び dirty にする */
     pushInFlight = true;
+    var sentSnap = snapOf(state);
     apiFetch('/state', 'PUT', { baseRev: syncMeta().rev, state: state }).then(function (res) {
       pushInFlight = false;
       if (res.status === 200 && res.json && res.json.ok) {
         setRev(res.json.rev);
+        syncedState = sentSnap;
+        pushRetries = 0;
+        clearSaveError();
       } else if (res.status === 409) {
-        conflict = true; /* 相手が先に更新していた。次の取り込みでサーバーに合わせる */
+        /* 相手が先に保存していた。黙って消さず、最新の状態を取り直して
+           自分の変更を重ね、保存をやり直す */
+        retryAfterConflict();
+        return;
       } else {
         localDirty = true;
       }
@@ -176,9 +188,126 @@
       if (pushPending) { pushPending = false; schedulePush(); }
     });
   }
+  /* 競合した時のやり直し：サーバーの最新を取り直し、前回一致していた状態
+     （syncedState）と比べて自分が変えた分だけを、最新の方へ重ねてから送り直す。
+     重ね合わせは「物（id）ごと」に行うので、相手の変更は消えない。
+     それでも保存できない時は、変更を端末に残したまま、画面に知らせる */
+  function retryAfterConflict() {
+    if (pushRetries >= 3) {
+      pushRetries = 0;
+      localDirty = true;
+      notifySaveError();
+      if (pushPending) { pushPending = false; schedulePush(); }
+      return;
+    }
+    pushRetries += 1;
+    merging = true;
+    apiFetch('/state').then(function (res) {
+      merging = false;
+      var j = res.json;
+      if (res.status === 200 && j && j.exists && j.state) {
+        state = mergeOnto(j.state, syncedState, state);
+        persist(state);
+        setRev(j.rev);
+        syncedState = snapOf(j.state);
+        localDirty = true;
+        schedulePush();
+      } else {
+        localDirty = true;
+        notifySaveError();
+      }
+      if (pushPending) { pushPending = false; schedulePush(); }
+    }).catch(function () {
+      merging = false;
+      localDirty = true;
+      notifySaveError();
+      if (pushPending) { pushPending = false; }
+    });
+  }
+  function mergeOnto(remote, base, local) {
+    var out = {};
+    var keys = {};
+    var k;
+    if (remote) for (k in remote) keys[k] = 1;
+    if (local) for (k in local) keys[k] = 1;
+    if (base) for (k in base) keys[k] = 1;
+    for (k in keys) {
+      var rv = remote ? remote[k] : undefined;
+      var lv = local ? local[k] : undefined;
+      var bv = base ? base[k] : undefined;
+      if (Array.isArray(lv) || Array.isArray(rv)) {
+        out[k] = mergeList(Array.isArray(rv) ? rv : [], Array.isArray(bv) ? bv : [], Array.isArray(lv) ? lv : []);
+      } else if (lv !== undefined || rv !== undefined) {
+        /* 自分が変えた物は自分の値、触っていない物はサーバーの値 */
+        out[k] = (JSON.stringify(lv) !== JSON.stringify(bv)) ? lv : rv;
+      }
+    }
+    return out;
+  }
+  function mergeList(remoteList, baseList, localList) {
+    function byId(list) {
+      var m = {};
+      for (var i = 0; i < list.length; i++) { var e = list[i]; if (e && e.id !== undefined) m[e.id] = e; }
+      return m;
+    }
+    var rMap = byId(remoteList), bMap = byId(baseList), lMap = byId(localList);
+    var out = [];
+    var used = {};
+    var i, e, le, be;
+    for (i = 0; i < remoteList.length; i++) {
+      e = remoteList[i];
+      if (!e || e.id === undefined) { out.push(e); continue; }
+      used[e.id] = 1;
+      if (!(e.id in lMap)) {
+        if (e.id in bMap) continue; /* 前回あった物を自分が消した → 出さない */
+        out.push(e); /* 相手が新しく足した物 → 残す */
+        continue;
+      }
+      le = lMap[e.id]; be = bMap[e.id];
+      if (be !== undefined && JSON.stringify(le) === JSON.stringify(be)) out.push(e); /* 自分は触っていない → サーバーの物 */
+      else out.push(le); /* 自分が変えた物 → 自分の物 */
+    }
+    for (i = 0; i < localList.length; i++) {
+      e = localList[i];
+      if (!e || e.id === undefined || used[e.id] || (e.id in rMap)) continue;
+      if ((e.id in bMap) && JSON.stringify(e) === JSON.stringify(bMap[e.id])) continue; /* 相手が消した物で、自分は触っていない → 戻さない */
+      out.push(e); /* 自分が新しく足した物（と、相手が消したが自分が変えた物） */
+      used[e.id] = 1;
+    }
+    return out;
+  }
+  /* 保存できなかった事を、黙って消さず画面に出す。保存できたら消える */
+  var bannerEl = null;
+  function showSaveBanner(show) {
+    if (typeof document === 'undefined' || !document.body) return;
+    if (show) {
+      if (!bannerEl) {
+        bannerEl = document.createElement('div');
+        bannerEl.id = 'ctSaveBanner';
+        bannerEl.setAttribute('style', 'position:fixed;top:0;left:0;right:0;z-index:9999;background:#a33b3b;color:#fff;font-size:15px;font-weight:800;text-align:center;padding:12px 10px;');
+        bannerEl.textContent = '保存できませんでした。電波の良い所で、もう一度操作してください（押すと、もう一度保存します）';
+        bannerEl.addEventListener('click', function () { pushRetries = 0; if (localDirty) schedulePush(); });
+        document.body.appendChild(bannerEl);
+      }
+      bannerEl.style.display = '';
+    } else if (bannerEl) {
+      bannerEl.style.display = 'none';
+    }
+  }
+  function notifySaveError() {
+    saveError = true;
+    showSaveBanner(true);
+    try { window.dispatchEvent(new CustomEvent('ct-save-error')); } catch (e) {}
+  }
+  function clearSaveError() {
+    if (!saveError) return;
+    saveError = false;
+    showSaveBanner(false);
+    try { window.dispatchEvent(new CustomEvent('ct-save-ok')); } catch (e) {}
+  }
   function forcePush(st, done) {
     apiFetch('/state', 'PUT', { force: true, state: st }).then(function (res) {
-      if (res.status === 200 && res.json && res.json.ok) setRev(res.json.rev);
+      if (res.status === 200 && res.json && res.json.ok) { setRev(res.json.rev); syncedState = snapOf(st); }
       if (done) done(res.status === 200);
     }).catch(function () { if (done) done(false); });
   }
@@ -788,6 +917,8 @@
   window.CT = {
     get state() { return state; },
     save: save,
+    saveFailed: function () { return saveError; },
+    retrySave: function () { pushRetries = 0; if (localDirty) schedulePush(); },
     reseed: reseed,
     newId: newId,
     today: today,
