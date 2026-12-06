@@ -9,7 +9,7 @@
   var KEY = 'caretaxi-v3-state-1';
   var SEEDKEY = 'caretaxi-v3-seed-1';
   var SYNCKEY = 'caretaxi-v3-sync-1';
-  var API_BASE = 'https://caretaxi-sync-v3.atushi-works.workers.dev';
+  var API_BASE = 'https://caretaxi-sync-v3.relationship-service.workers.dev';
 
   /* ---------- 日付の道具 ---------- */
   function pad(n) { return (n < 10 ? '0' : '') + n; }
