@@ -255,6 +255,7 @@
   .day .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 0 1px; }
   .dot-own { background: #12808a; }
   .dot-wait { background: #d8a400; }
+  .dot-pend { background: transparent; border: 2px solid #93a8ab; box-sizing: border-box; }
   .day.sel { border: 2px solid #12808a; background: #e8f5f4; padding: 6px 0 7px; }
   .day.today .dn { color: #0d6e78; }
   .legend { font-size: 12px; color: #5f7477; margin-bottom: 10px; }
@@ -2241,7 +2242,7 @@ function renderCalendar() {
   h += '<div class="row" style="margin-bottom:12px;"><button class="btn" id="calPrev">← 前の週</button>' +
     '<span class="grow" style="text-align:center;font-weight:900;">' + CT.fmtDate(days[0]) + '〜' + CT.fmtDate(days[6]) + '</span>' +
     '<button class="btn" id="calNext">次の週 →</button></div>';
-  h += '<div class="legend"><span class="dot dot-own"></span>自分の仕事<span class="dot dot-wait"></span>返事待ち</div>';
+  h += '<div class="legend"><span class="dot dot-own"></span>自分の仕事<span class="dot dot-wait"></span>返事待ち<span class="dot dot-pend"></span>まだ決まっていない</div>';
   h += '<div class="week">' + days.map(function (ds) {
     var d = CT.parse(ds);
     var jobs = S.reservations.filter(function (r) { return r.date === ds && r.stage !== 'cancelled'; });
@@ -2249,6 +2250,8 @@ function renderCalendar() {
     jobs.forEach(function (r) {
       if (isMine(r)) {
         dots += '<span class="dot ' + (r.stage === 'waiting' ? 'dot-wait' : 'dot-own') + '"></span>';
+      } else if (r.stage === 'unrequested' && (!r.createdBy || r.createdBy === meId)) {
+        dots += '<span class="dot dot-pend"></span>';
       }
     });
     return '<button type="button" class="day' + (ds === CT.today() ? ' today' : '') + (ds === calSel ? ' sel' : '') + '" data-day="' + ds + '">' +
@@ -2256,13 +2259,19 @@ function renderCalendar() {
       '<span class="dots">' + dots + '</span></button>';
   }).join('') + '</div>';
   /* 日の仕事の一覧は、ドットと同じく自分の仕事だけ（担当が自分・自社確定で
-     作ったのが自分・自分に依頼されている仕事）。他人の仕事は出さない */
+     作ったのが自分・自分に依頼されている仕事）。他人の仕事は出さない。
+     加えて、自分が入れた「まだ決まっていない」予約も別枠で出す（依頼する画面の
+     「自分の予約」と同じ物。登録したのにカレンダーに無い、を無くすため） */
   var list = sortedRes(S.reservations.filter(function (r) { return r.date === calSel && r.stage !== 'cancelled' && isMine(r); }));
+  var pend = sortedRes(S.reservations.filter(function (r) { return r.date === calSel && r.stage === 'unrequested' && (!r.createdBy || r.createdBy === meId); }));
   h += '<h2 class="sec">' + CT.fmtDate(calSel) + 'の仕事</h2>';
   h += '<div class="card flat">';
-  if (!list.length) {
+  if (!list.length && !pend.length) {
     h += '<div class="empty">この日の仕事は入っていません。</div>';
-  } else {
+  } else if (!list.length) {
+    h += '<div class="empty">決まっている仕事はありません。</div>';
+  }
+  if (list.length) {
     h += list.map(function (r) {
       var p = CT.patient(r.patientId);
       var c = r.contractorId ? CT.contractor(r.contractorId) : null;
@@ -2274,6 +2283,17 @@ function renderCalendar() {
     }).join('');
   }
   h += '</div>';
+  if (pend.length) {
+    h += '<h2 class="sec">まだ決まっていません</h2>';
+    h += '<div class="card flat">';
+    h += pend.map(function (r) {
+      var p = CT.patient(r.patientId);
+      return '<div class="caljob" data-cjob="' + r.id + '"><div class="ct2">' + esc(CT.fmtTime(r)) + '</div><div class="cb">' +
+        '<span class="cn">' + esc(p ? p.name : '') + 'さん</span>' +
+        '<div class="cr">' + esc(r.jobType) + '／' + esc(r.fromPlace) + ' → ' + esc(r.toPlace) + '</div></div></div>';
+    }).join('');
+    h += '</div>';
+  }
   h += '<button class="btn main big" id="calBook">＋ この日の予約を受ける</button>';
   h += '</div>';
   $('view-calendar').innerHTML = h;
