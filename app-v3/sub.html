@@ -237,9 +237,15 @@ function esc(s) {
 }
 function chip(stage) { return '<span class="chip st-' + stage + '">' + CT.STAGE[stage] + '</span>'; }
 function me() { return meId ? CT.contractor(meId) : null; }
+/* 自分の仕事の定義はスマホ版と揃える（担当が自分、または自社で作ったのが自分） */
+function isMine(r) {
+  if (!r || !meId) return false;
+  if (r.contractorId === meId) return true;
+  return r.contractorId === 'self' && r.createdBy === meId;
+}
 function myJobs(stageList) {
   return S.reservations.filter(function (r) {
-    return r.contractorId === meId && stageList.indexOf(r.stage) >= 0;
+    return isMine(r) && stageList.indexOf(r.stage) >= 0;
   }).sort(function (a, b) {
     if (a.date !== b.date) return a.date < b.date ? -1 : 1;
     return CT.timeToMin(a.time) - CT.timeToMin(b.time);
@@ -395,7 +401,7 @@ function syncGps() {
 function onGpsPos(pos) {
   gps.lastPos = pos; gps.errText = '';
   var r = gps.resId ? CT.reservation(gps.resId) : null;
-  if (!r || r.stage !== 'doing' || r.contractorId !== meId) { stopGps(); return; }
+  if (!r || r.stage !== 'doing' || !isMine(r)) { stopGps(); return; }
   var c = gps.coords;
   if (c) {
     var dFrom = c.from ? CT.distanceM(pos.coords, c.from) : null;
@@ -902,7 +908,7 @@ function renderJobs() {
 /* ---------- 仕事の詳しい内容 ---------- */
 function renderDetail() {
   var r = CT.reservation(detailId);
-  if (!r || r.contractorId !== meId) { detailId = null; renderJobs(); return; }
+  if (!r || !isMine(r)) { detailId = null; renderJobs(); return; }
   var p = CT.patient(r.patientId);
   /* 詳しい内容を開いたら、指示は読んだ事にする（件数だけを持つ） */
   var insts = r.instructions || [];
