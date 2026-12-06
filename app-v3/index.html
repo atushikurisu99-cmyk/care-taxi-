@@ -1456,6 +1456,7 @@ function openResDetail(id) {
         attendant: r.attendant || '',
         amount: r.amount, payPattern: r.payPattern, billKind: rdest.kind, billToId: rdest.billToId,
         contractorId: null, stage: 'unrequested', progress: '', handoverNote: '',
+        createdBy: 'prime',
         breakdown: r.breakdown || '',
         timeNote: t ? '' : '時刻は未定です。終わり次第、連絡が来ます。',
         returnOf: r.id, instructions: [],
@@ -1765,6 +1766,7 @@ function renderReg() {
       billKind: reg.payPattern === 'bill' ? (reg.billKind || 'self') : null,
       billToId: (reg.payPattern === 'bill' && reg.billKind === 'payer') ? reg.billToId : null,
       contractorId: null, stage: 'unrequested', progress: '', handoverNote: '',
+      createdBy: 'prime',
       history: [{ at: CT.today() + ' ' + '登録', text: '予約を入れました' }]
     };
     S.reservations.push(r); CT.save();
