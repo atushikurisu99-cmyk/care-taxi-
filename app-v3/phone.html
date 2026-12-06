@@ -1979,9 +1979,9 @@ function bindCancelBtns(root) {
 function renderRequest() {
   var h = '<div class="scroll">';
   /* 「自分の予約」は、自分が入れた予約だけを出す（相手が入れた予約は出さない）。
-     作成者の印が無い物は、これまでのデータの扱いを壊さないよう、今までどおり出す */
+     作成者の印が無い物・タブレット側で作られた物は出さない（2026-12-07に予備の扱いを外した） */
   var unreq = sortedRes(S.reservations.filter(function (r) {
-    return r.stage === 'unrequested' && r.date >= CT.today() && (!r.createdBy || r.createdBy === meId);
+    return r.stage === 'unrequested' && r.date >= CT.today() && r.createdBy === meId;
   }));
   if (reqSelId && !unreq.some(function (r) { return r.id === reqSelId; })) reqSelId = null;
   if (!reqSelId && unreq.length) reqSelId = unreq[0].id;
@@ -2011,9 +2011,9 @@ function renderRequest() {
     h += cancelBtnHtml(r);
   }
   /* 「返事待ち」は、自分が出した依頼だけ。自分宛に届いた依頼はここには出さない
-     （受ける側の操作はホームで行う）。作成者の印が無い物は、今までどおり出す */
+     （受ける側の操作はホームで行う）。作成者の印が自分の物だけを出す */
   var waiting = sortedRes(S.reservations.filter(function (x) {
-    return x.stage === 'waiting' && (!x.createdBy || x.createdBy === meId);
+    return x.stage === 'waiting' && x.createdBy === meId;
   }));
   if (waiting.length) {
     h += '<h2 class="sec">返事待ち</h2>';
@@ -2250,7 +2250,7 @@ function renderCalendar() {
     jobs.forEach(function (r) {
       if (isMine(r)) {
         dots += '<span class="dot ' + (r.stage === 'waiting' ? 'dot-wait' : 'dot-own') + '"></span>';
-      } else if (r.stage === 'unrequested' && (!r.createdBy || r.createdBy === meId)) {
+      } else if (r.stage === 'unrequested' && r.createdBy === meId) {
         dots += '<span class="dot dot-pend"></span>';
       }
     });
@@ -2263,7 +2263,7 @@ function renderCalendar() {
      加えて、自分が入れた「まだ決まっていない」予約も別枠で出す（依頼する画面の
      「自分の予約」と同じ物。登録したのにカレンダーに無い、を無くすため） */
   var list = sortedRes(S.reservations.filter(function (r) { return r.date === calSel && r.stage !== 'cancelled' && isMine(r); }));
-  var pend = sortedRes(S.reservations.filter(function (r) { return r.date === calSel && r.stage === 'unrequested' && (!r.createdBy || r.createdBy === meId); }));
+  var pend = sortedRes(S.reservations.filter(function (r) { return r.date === calSel && r.stage === 'unrequested' && r.createdBy === meId; }));
   h += '<h2 class="sec">' + CT.fmtDate(calSel) + 'の仕事</h2>';
   h += '<div class="card flat">';
   if (!list.length && !pend.length) {
