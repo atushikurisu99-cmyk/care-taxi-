@@ -282,6 +282,17 @@
   .menurow .mt { display: block; font-size: 17px; font-weight: 800; color: #1c2b26; }
   .menurow .ms { display: block; font-size: 13px; color: #5f7477; margin-top: 2px; }
   .menurow .arr { font-size: 18px; color: #7a8a82; flex: none; }
+  /* メニューの大きなカード（2列）。間隔は margin で作る */
+  .menugrid { overflow: hidden; }
+  .menucard {
+    float: left; width: 49%; box-sizing: border-box;
+    background: #ffffff; border: 1px solid #d3e4e2; border-radius: 12px;
+    padding: 24px 8px 20px; margin: 0 2% 12px 0; text-align: center;
+    cursor: pointer; font-family: inherit; color: #1c2b26;
+  }
+  .menucard.r { margin-right: 0; }
+  .menucard .mic { display: block; font-size: 32px; }
+  .menucard .mt { display: block; font-size: 20px; font-weight: 900; margin-top: 9px; }
   .regok { font-size: 12px; font-weight: 900; color: #0d5a52; background: #cdeee9; border-radius: 999px; padding: 2px 8px; }
   /* 請求書（画面で見る形） */
   .paper {
@@ -414,7 +425,7 @@ var curTab = 'home';
 var homeMode = 'list';      /* list | detail | book */
 var detailId = null;
 var detailFrom = 'home';    /* detail を開いた元のタブ */
-var menuMode = 'top';       /* top | karte | kartePt | money | price | plans | me */
+var menuMode = 'top';       /* top | karte | kartePt | money | price | me */
 var karteId = null;
 var reqSelId = null;
 
@@ -555,7 +566,7 @@ function renderRegForm() {
     '<label class="fl">電話番号（入れなくても大丈夫です）</label><input type="tel" id="rgPhone" value="' + esc(regDraft.phone) + '" placeholder="例：090-0000-0000">' +
     '<label class="fl">できる事（当てはまる物を全部選んでください）</label><div class="optrow" id="rgCan">' +
     CT.CANDO_OPTS.map(function (c) { return '<button class="opt' + (regCanDo.indexOf(c) >= 0 ? ' on' : '') + '" data-v="' + c + '">' + c + '</button>'; }).join('') + '</div>' +
-    '<div class="note" style="margin-top:5px;">仕事に合う依頼が届くように伝わります。後から「自分の情報」で変えられます。</div>' +
+    '<div class="note" style="margin-top:5px;">仕事に合う依頼が届くように伝わります。後から「自社設定」で変えられます。</div>' +
     (entryErr ? '<div style="color:#a33b3b;font-weight:800;margin-top:10px;">' + esc(entryErr) + '</div>' : '') +
     '<div class="row" style="margin-top:12px;"><button class="btn main grow" id="rgGo" style="min-height:56px;">登録する</button>' +
     '<button class="btn" id="rgBack">戻る</button></div></div>';
@@ -603,7 +614,7 @@ function renderRegDone() {
   $('doneGo').addEventListener('click', function () { entryStep = 'top'; render(); });
 }
 
-/* ---------- 自分の情報（メニューの中） ---------- */
+/* ---------- 自社設定（メニューの中） ---------- */
 var meCanDo = null;
 var meDocs = null;
 var meDraft = { kana: null, phone: null };
@@ -673,9 +684,11 @@ function renderMe() {
   var phoneVal = meDraft.phone !== null ? meDraft.phone : (m.phone || '');
   var h = '<div class="scroll">' +
     '<div style="margin-bottom:10px;"><button class="btn" id="meBack">← メニューへ戻る</button></div>' +
-    '<h2 class="sec">自分の情報</h2>' +
+    '<h2 class="sec">自社設定</h2>' +
     '<div class="kv"><div class="k">業者さん</div><div class="v">' + esc(m.name) + '</div></div>' +
     (m.vehicle ? '<div class="kv"><div class="k">車両</div><div class="v">' + esc(m.vehicle) + '</div></div>' : '') +
+    '<button class="menurow" type="button" id="mePrice" style="margin-top:10px;"><span class="mic">💴</span>' +
+    '<span class="mtx"><span class="mt">料金設定</span></span><span class="arr">›</span></button>' +
     '<label class="fl">名前の読み仮名（フリガナ）</label><input type="text" id="meKana" value="' + esc(kanaVal) + '" placeholder="例：たかぎ">' +
     '<label class="fl">電話番号（入れなくても大丈夫です）</label><input type="tel" id="mePhone" value="' + esc(phoneVal) + '" placeholder="例：090-0000-0000">' +
     '<label class="fl">できる事（当てはまる物を全部選んでください）</label><div class="optrow" id="meCan">' +
@@ -695,6 +708,7 @@ function renderMe() {
     '</div>';
   $('view-menu').innerHTML = h;
   $('meBack').addEventListener('click', function () { menuMode = 'top'; render(); });
+  $('mePrice').addEventListener('click', function () { menuMode = 'price'; render(); });
   var canBox = $('meCan');
   var cbs = canBox.querySelectorAll('.opt');
   for (var i = 0; i < cbs.length; i++) cbs[i].addEventListener('click', function () {
@@ -759,7 +773,8 @@ function renderMe() {
   });
 }
 
-/* ---------- 自分の予定（メニューの中） ---------- */
+/* ---------- 自分の予定（カレンダーの中） ---------- */
+var planDate = null;   /* 予定の画面を開いた時に、日付の欄へ先に入れておく日 */
 function renderPlans() {
   var mine = S.privatePlans.filter(function (p) { return p.contractorId === meId; })
     .sort(function (a, b) {
@@ -767,10 +782,10 @@ function renderPlans() {
       return CT.timeToMin(a.start) - CT.timeToMin(b.start);
     });
   var h = '<div class="scroll">';
-  h += '<div style="margin-bottom:10px;"><button class="btn" id="plBack">← メニューへ戻る</button></div>';
+  h += '<div style="margin-bottom:10px;"><button class="btn" id="plBack">← カレンダーへ戻る</button></div>';
   h += '<div class="note" style="font-size:14px;margin-bottom:9px;">ここに入れた時間には、新しい依頼は入らなくなります。他の方には、その時間に予定がある事だけが伝わり、中身は見えません。</div>';
   h += '<div class="card flat">' +
-    '<label class="fl" style="margin-top:0;">日付</label><input type="date" id="plDate" value="' + CT.today() + '">' +
+    '<label class="fl" style="margin-top:0;">日付</label><input type="date" id="plDate" value="' + (planDate || CT.today()) + '">' +
     '<div class="row"><div class="grow"><label class="fl">始め</label><input type="time" id="plStart" value="12:00"></div>' +
     '<div class="grow"><label class="fl">終わり</label><input type="time" id="plEnd" value="13:00"></div></div>' +
     '<label class="fl">予定の名前（自分だけに見えます）</label><input type="text" id="plTitle" placeholder="例：私用">' +
@@ -783,17 +798,23 @@ function renderPlans() {
       '<button class="btn danger small" data-del="' + p.id + '">消す</button></div>';
   }).join('') : '<div class="empty">予定は入っていません。</div>';
   h += '</div>';
-  $('view-menu').innerHTML = h;
-  $('plBack').addEventListener('click', function () { menuMode = 'top'; render(); });
+  $('view-calendar').innerHTML = h;
+  $('plBack').addEventListener('click', function () {
+    var d = $('plDate').value;
+    if (d) { calSel = d; calAnchor = weekStartOf(d); }
+    calMode = 'top'; render();
+  });
   $('plAdd').addEventListener('click', function () {
     var date = $('plDate').value, st = $('plStart').value, en = $('plEnd').value;
     if (!date || !st || !en) return;
+    planDate = date;
     S.privatePlans.push({ id: CT.newId('pp'), contractorId: meId, date: date, start: st, end: en, title: $('plTitle').value.trim() || '予定' });
     CT.save(); renderPlans();
   });
-  var dels = $('view-menu').querySelectorAll('[data-del]');
+  var dels = $('view-calendar').querySelectorAll('[data-del]');
   for (var i = 0; i < dels.length; i++) dels[i].addEventListener('click', function () {
     var id = this.getAttribute('data-del');
+    planDate = $('plDate').value || planDate;
     S.privatePlans = S.privatePlans.filter(function (p) { return p.id !== id; });
     CT.save(); renderPlans();
   });
@@ -1497,7 +1518,7 @@ function assistFeeHtml() {
   var rates = myRates();
   if (!rates.assistItems.length) {
     return '<label class="fl">介助</label>' +
-      '<div class="note" style="font-size:14.5px;">介助の料金は、まだ登録されていません。メニューの「自分の料金の設定」で登録すると、ここで選べるようになります。</div>';
+      '<div class="note" style="font-size:14.5px;">介助の料金は、まだ登録されていません。メニューの「自社設定」の中の「料金設定」で登録すると、ここで選べるようになります。</div>';
   }
   return '<label class="fl">介助（当てはまる物を全部）</label><div class="optrow" id="rgAssist">' +
     rates.assistItems.map(function (it) {
@@ -1569,7 +1590,7 @@ function updateTotalBar() {
 /* 料金が未設定の時の案内（金額の目安は設定してから出る） */
 function fareNoteHtml() {
   if (fareConfigured(myRates())) return '';
-  return '<div class="note" style="font-size:14.5px;">自分の料金を設定すると、金額の目安が出ます。メニューの「自分の料金の設定」で入れられます。</div>';
+  return '<div class="note" style="font-size:14.5px;">自分の料金を設定すると、金額の目安が出ます。メニューの「自社設定」の中の「料金設定」で入れられます。</div>';
 }
 /* 迎え場所・行き先の座標の候補。患者さんの記録の住所から引き、引けなければ
    住所らしい入力の時だけ入力そのものから引く。同名の場所が全国にあるので、
@@ -2167,7 +2188,7 @@ function renderGroup() {
     h += '<div class="card flat"><div class="top"><span class="name">自分（' + esc(m.name) + 'さん）</span><span class="grow"></span><span class="regok">登録済</span></div>' +
       (m.vehicle ? '<div class="kv"><div class="k">車両</div><div class="v">' + esc(m.vehicle) + '</div></div>' : '') +
       (m.canDo && m.canDo.length ? '<div class="kv"><div class="k">できる事</div><div class="v">' + esc(m.canDo.join('、')) + '</div></div>' : '') +
-      '<div class="note" style="margin-top:5px;">自分の内容は、メニューの「自分の情報」で変えられます。</div></div>';
+      '<div class="note" style="margin-top:5px;">自分の内容は、メニューの「自社設定」で変えられます。</div></div>';
   }
   h += '<div class="row" style="margin:10px 0 12px;"><span class="grow" style="font-weight:800;">協力業者さん ' + partners.length + '人</span>' +
     '<button class="btn main" id="ctAddBtn">＋ 協力業者さんを登録</button></div>';
@@ -2270,7 +2291,9 @@ function renderGroup() {
 function weekStartOf(s) { var d = CT.parse(s); var n = (d.getDay() + 6) % 7; return CT.addDays(s, -n); }
 var calAnchor = null;
 var calSel = null;
+var calMode = 'top';   /* top | plans（自分の予定の画面） */
 function renderCalendar() {
+  if (calMode === 'plans') return renderPlans();
   if (!calAnchor) { calAnchor = weekStartOf(CT.today()); calSel = CT.today(); }
   var days = [];
   for (var i = 0; i < 7; i++) days.push(CT.addDays(calAnchor, i));
@@ -2300,15 +2323,28 @@ function renderCalendar() {
      「自分の予約」と同じ物。登録したのにカレンダーに無い、を無くすため） */
   var list = sortedRes(S.reservations.filter(function (r) { return r.date === calSel && r.stage !== 'cancelled' && isMine(r); }));
   var pend = sortedRes(S.reservations.filter(function (r) { return r.date === calSel && r.stage === 'unrequested' && r.createdBy === meId; }));
+  /* その日の自分の予定も、仕事と同じ一覧に時刻順で混ぜて出す（自分の予定は
+     自分にだけ見える。見せ方はホームの「今日の自分の仕事」と同じ形） */
+  var dPlans = S.privatePlans.filter(function (p) { return p.contractorId === meId && p.date === calSel; });
+  var items = [];
+  list.forEach(function (r) { items.push({ t: CT.timeToMin(r.time), r: r }); });
+  dPlans.forEach(function (p) { items.push({ t: CT.timeToMin(p.start), p: p }); });
+  items.sort(function (a, b) { return a.t - b.t; });
   h += '<h2 class="sec">' + CT.fmtDate(calSel) + 'の仕事</h2>';
   h += '<div class="card flat">';
-  if (!list.length && !pend.length) {
+  if (!items.length && !pend.length) {
     h += '<div class="empty">この日の仕事は入っていません。</div>';
   } else if (!list.length) {
     h += '<div class="empty">決まっている仕事はありません。</div>';
   }
-  if (list.length) {
-    h += list.map(function (r) {
+  if (items.length) {
+    h += items.map(function (it) {
+      if (it.p) {
+        return '<div class="caljob" data-plan="' + it.p.id + '"><div class="ct2">' + esc(it.p.start) + '</div><div class="cb">' +
+          '<span class="planname">自分の予定</span> <span class="chip st-unreq">' + esc(it.p.title) + '</span>' +
+          '<div class="cr">' + esc(it.p.end) + 'まで</div></div></div>';
+      }
+      var r = it.r;
       var p = CT.patient(r.patientId);
       var c = r.contractorId ? CT.contractor(r.contractorId) : null;
       var mine = (r.contractorId === meId);
@@ -2330,6 +2366,7 @@ function renderCalendar() {
     }).join('');
     h += '</div>';
   }
+  h += '<button class="btn big" id="calPlan" style="margin-bottom:10px;">＋ 自分の予定を入れる</button>';
   h += '<button class="btn main big" id="calBook">＋ この日の予約を受ける</button>';
   h += '</div>';
   $('view-calendar').innerHTML = h;
@@ -2347,6 +2384,13 @@ function renderCalendar() {
     else if (r.stage === 'unrequested') { reqSelId = r.id; goTab('request'); }
   });
   $('calBook').addEventListener('click', function () { startBook(calSel); });
+  $('calPlan').addEventListener('click', function () {
+    planDate = calSel; calMode = 'plans'; renderCalendar();
+  });
+  var pls = $('view-calendar').querySelectorAll('[data-plan]');
+  for (var k2 = 0; k2 < pls.length; k2++) pls[k2].addEventListener('click', function () {
+    planDate = calSel; calMode = 'plans'; renderCalendar();
+  });
 }
 
 /* ---------- メニュー ---------- */
@@ -2355,24 +2399,16 @@ function renderMenuTab() {
   if (menuMode === 'kartePt') return renderKartePt();
   if (menuMode === 'money') return renderMoney();
   if (menuMode === 'price') return renderPrice();
-  if (menuMode === 'plans') return renderPlans();
   if (menuMode === 'me') return renderMe();
   renderMenuTop();
 }
 function renderMenuTop() {
-  var h = '<div class="scroll">';
-  h += '<button class="menurow" type="button" data-menu="karte"><span class="mic">📖</span>' +
-    '<span class="mtx"><span class="mt">カルテ</span><span class="ms">患者さんの一覧と、これまでの記録（' + S.patients.length + '人）</span></span><span class="arr">›</span></button>';
-  h += '<button class="menurow" type="button" data-menu="money"><span class="mic">🧾</span>' +
-    '<span class="mtx"><span class="mt">請求と支払</span><span class="ms">請求書を作る、支払いの確認</span></span><span class="arr">›</span></button>';
-  h += '<button class="menurow" type="button" data-menu="price"><span class="mic">💴</span>' +
-    '<span class="mtx"><span class="mt">自分の料金の設定</span><span class="ms">自社の料金を項目ごとに入力します</span></span><span class="arr">›</span></button>';
-  h += '<button class="menurow" type="button" data-menu="group"><span class="mic">🤝</span>' +
-    '<span class="mtx"><span class="mt">協力業者さん</span><span class="ms">仕事を依頼し合う相手の一覧</span></span><span class="arr">›</span></button>';
-  h += '<button class="menurow" type="button" data-menu="plans"><span class="mic">🗓</span>' +
-    '<span class="mtx"><span class="mt">自分の予定</span><span class="ms">依頼を受けられない時間を入れる</span></span><span class="arr">›</span></button>';
-  h += '<button class="menurow" type="button" data-menu="me"><span class="mic">👤</span>' +
-    '<span class="mtx"><span class="mt">自分の情報</span><span class="ms">名前の読み仮名・できる事・車検と保険</span></span><span class="arr">›</span></button>';
+  var h = '<div class="scroll"><div class="menugrid">';
+  h += '<button class="menucard" type="button" data-menu="karte"><span class="mic">📖</span><span class="mt">カルテ</span></button>';
+  h += '<button class="menucard r" type="button" data-menu="money"><span class="mic">🧾</span><span class="mt">請求と支払</span></button>';
+  h += '<button class="menucard" type="button" data-menu="group"><span class="mic">🤝</span><span class="mt">協力業者</span></button>';
+  h += '<button class="menucard r" type="button" data-menu="me"><span class="mic">👤</span><span class="mt">自社設定</span></button>';
+  h += '</div>';
   h += '<div class="note">料金は自分の画面の中だけの物です。他の業者さんに金額が見える事はありません。</div>';
   h += '</div>';
   $('view-menu').innerHTML = h;
@@ -2813,7 +2849,7 @@ function renderPv() {
   });
 }
 
-/* ---------- 自分の料金の設定 ---------- */
+/* ---------- 料金設定（自社設定の中） ---------- */
 var priceMsg = '';
 var priceInitMsg = '';
 var priceFareDraft = null;  /* 地域の運賃表から入れた、保存前の初期値 */
@@ -2833,8 +2869,8 @@ function renderPrice() {
   var rates = myRates();
   var fareSrc = priceFareDraft || rates;
   var h = '<div class="scroll">' +
-    '<div style="margin-bottom:10px;"><button class="btn" id="prBack">← メニューへ戻る</button></div>' +
-    '<h2 class="sec">自分の料金の設定</h2>';
+    '<div style="margin-bottom:10px;"><button class="btn" id="prBack">← 自社設定へ戻る</button></div>' +
+    '<h2 class="sec">料金設定</h2>';
   if (priceMsg) { h += '<div class="notice">' + esc(priceMsg) + '</div>'; priceMsg = ''; }
   var rec = myRateRecord();
   if (!rec || !rec.rates) {
@@ -2892,7 +2928,7 @@ function renderPrice() {
   h += '<div class="note">入れた料金は自分の画面の中だけの物で、他の業者さんに金額が見える事はありません。</div>';
   h += '</div>';
   $('view-menu').innerHTML = h;
-  $('prBack').addEventListener('click', function () { priceFareDraft = null; priceInitMsg = ''; menuMode = 'top'; render(); });
+  $('prBack').addEventListener('click', function () { priceFareDraft = null; priceInitMsg = ''; menuMode = 'me'; render(); });
   var geoBtn = $('prGeo');
   if (geoBtn) geoBtn.addEventListener('click', function () {
     if (!navigator.geolocation) {
