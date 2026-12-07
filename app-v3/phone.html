@@ -295,6 +295,10 @@
   .paper .num { text-align: right; white-space: nowrap; }
   .paper .p-total { font-size: 18px; font-weight: 900; text-align: right; margin-top: 10px; }
   .paper .p-stamp { font-size: 13px; color: #a33b3b; border: 2px solid #a33b3b; border-radius: 8px; padding: 2px 8px; margin-left: 8px; vertical-align: 3px; }
+  /* 初期の流れ（?first=1 の時だけ使う部品） */
+  .fr-code { font-size: 32px !important; text-align: center; letter-spacing: 10px; min-height: 68px !important; }
+  .fr-err { color: #a33b3b; font-weight: 800; margin-top: 10px; line-height: 1.55; font-size: 15.5px; }
+  .fr-codeview { font-size: 40px; font-weight: 900; letter-spacing: 12px; text-align: center; color: #14424a; margin: 8px 0 4px; }
 </style>
 </head>
 <body>
@@ -336,6 +340,9 @@ try { meId = localStorage.getItem(MEKEY); } catch (e) {}
    画面の中で人を切り替える操作は置かない */
 var demoMeLogin = null;
 try { demoMeLogin = new URLSearchParams(location.search).get('me'); } catch (e) {}
+/* 初期の流れの試作用パラメータ（?first=1）。通常起動では常に null で、既存の動きには触らない */
+var firstParam = null;
+try { firstParam = new URLSearchParams(location.search).get('first'); } catch (e) {}
 function resolveDemoMe() {
   /* URLに ?me= が付いている時は、入る人はURLで決まる。端末に残った
      前回の人は見ない。保存値は、?me= が無い時にだけ使う */
@@ -426,6 +433,12 @@ function bandTitle() {
   return 'ホーム';
 }
 function renderBand() {
+  if (typeof FR !== 'undefined' && FR && FR.on) {
+    var fd = new Date();
+    $('bandDate').textContent = CT.fmtDate(CT.today()) + ' ' + (fd.getHours() < 10 ? '0' : '') + fd.getHours() + ':' + (fd.getMinutes() < 10 ? '0' : '') + fd.getMinutes();
+    $('bandScreen').textContent = FR.band || 'はじめる';
+    return;
+  }
   var d = new Date();
   $('bandDate').textContent = CT.fmtDate(CT.today()) + ' ' + (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
   $('bandScreen').textContent = bandTitle();
@@ -444,6 +457,7 @@ function goTab(tab) {
   render();
 }
 function render() {
+  if (typeof FR !== 'undefined' && FR && FR.on) { renderFirstRun(); return; }
   S = CT.state;
   resolveDemoMe();
   renderBand();
@@ -3118,6 +3132,531 @@ function checkNotifySounds() {
     }
   }
   if (kind) playNotifySound(kind);
+}
+
+/* ---------- 初期の流れ（?first=1 の時だけ開く、試作用の独立した入り口） ----------
+   設計：first-run-design-20261207。共有サーバー（store.js の先）には一切書かない。
+   状態はこの端末の中（localStorage）だけに持ち、通常起動の動きには触らない。
+   段階1〜2は画面の形、段階3〜5は端末内だけの状態で最後まで歩ける形にする */
+var FRKEY = 'caretaxi-v3-firstrun-v1';
+var FR = {
+  on: firstParam === '1',
+  step: 'code', band: 'はじめる', err: '',
+  code: '', noCode: false, setupDone: false, returnTo: '',
+  name: '', shop: '',
+  priceDone: false, priceMin: 30, priceYen: 3600, assistYen: 1000,
+  candoDone: false, cando: [],
+  patients: [], reservations: [], invites: [],
+  ptDraft: { name: '', kana: '', phone: '' },
+  karteId: null, bk: null, lastResId: null, returnRes: null
+};
+function frSave() { try { localStorage.setItem(FRKEY, JSON.stringify(FR)); } catch (e) {} }
+function frLoad() {
+  try {
+    var d = JSON.parse(localStorage.getItem(FRKEY));
+    if (d && typeof d === 'object') { for (var k in d) { if (k !== 'on') FR[k] = d[k]; } }
+  } catch (e) {}
+  FR.err = '';
+}
+if (FR.on) frLoad();
+var frSeq = 0;
+function frId(p) { frSeq++; return p + Date.now().toString(36) + frSeq; }
+function frPatient(id) { for (var i = 0; i < FR.patients.length; i++) if (FR.patients[i].id === id) return FR.patients[i]; return null; }
+function frRes(id) { for (var i = 0; i < FR.reservations.length; i++) if (FR.reservations[i].id === id) return FR.reservations[i]; return null; }
+function frJoined() { return FR.invites.filter(function (v) { return v.joined; }).length; }
+function frYen(n) { return Number(n || 0).toLocaleString('ja-JP') + '円'; }
+function frErrHtml() { return FR.err ? '<div class="fr-err">' + esc(FR.err) + '</div>' : ''; }
+function frGo(step) { FR.step = step; FR.err = ''; frSave(); renderFirstRun(); }
+function frSet(band, h) {
+  FR.band = band;
+  var d = new Date();
+  $('bandDate').textContent = CT.fmtDate(CT.today()) + ' ' + (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
+  $('bandScreen').textContent = band;
+  $('view-home').innerHTML = '<div class="scroll">' + h + '</div>';
+}
+function renderFirstRun() {
+  var tb = $('tabbar'); if (tb) tb.style.display = 'none';
+  $('view-home').classList.add('on');
+  $('view-request').classList.remove('on');
+  $('view-group').classList.remove('on');
+  $('view-calendar').classList.remove('on');
+  $('view-menu').classList.remove('on');
+  var s = FR.step;
+  if (s === 'code') frViewCode();
+  else if (s === 'line') frViewLine();
+  else if (s === 's-name') frViewSetupName();
+  else if (s === 's-price') frViewSetupPrice();
+  else if (s === 's-cando') frViewSetupCando();
+  else if (s === 'pt-new') frViewPtNew();
+  else if (s === 'karte') frViewKarte();
+  else if (s === 'bk-date' || s === 'bk-time' || s === 'bk-place' || s === 'bk-kind' || s === 'bk-check') frViewBook();
+  else if (s === 'bk-done') frViewBookDone();
+  else if (s === 'connect') frViewConnect();
+  else frViewHome();
+}
+
+/* 段階1：最初の画面。招待コードの入力欄と「招待コードが無い方」の入口だけ */
+function frViewCode() {
+  var h = '<h2 class="sec">招待コードを入れてください</h2>' +
+    '<div class="note" style="font-size:15px;margin-bottom:10px;">LINEで届いた、6桁の数字です。</div>' +
+    '<input type="text" class="fr-code" id="frCodeIn" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" value="' + esc(FR.code) + '">' +
+    frErrHtml() +
+    '<h2 class="sec" style="margin-top:24px;">招待コードが無い方</h2>' +
+    '<button type="button" class="pick" id="frNoCode"><span class="n">招待コードが無い方</span><span class="s">押すと、コードなしで始める画面に進みます</span></button>';
+  frSet('はじめる', h);
+  $('frCodeIn').addEventListener('input', function () {
+    var v = this.value.replace(/[^0-9]/g, '');
+    if (v !== this.value) this.value = v;
+    FR.code = v;
+    if (v.length !== 6) return;
+    /* 試作用の見せ方：000000 は「コードが違います」、999999 は「時間が過ぎています」になる */
+    if (v === '000000') { FR.code = ''; FR.err = 'コードが違います。もう一度入れてください。'; frSave(); renderFirstRun(); return; }
+    if (v === '999999') { FR.code = ''; FR.err = 'このコードは、使える時間が過ぎています。送った人に、新しいコードを頼んでください。'; frSave(); renderFirstRun(); return; }
+    FR.noCode = false; FR.code = '';
+    frGo('line');
+  });
+  $('frNoCode').addEventListener('click', function () { FR.noCode = true; frGo('line'); });
+}
+
+/* 段階1の続き：LINEでログイン（画面の形だけ。本物のLINE連携はネイティブで作る） */
+function frViewLine() {
+  var h = '<h2 class="sec">本人確認をします</h2>' +
+    '<div class="note" style="font-size:15px;margin-bottom:12px;">' +
+    (FR.noCode ? '招待コードなしで始めます。繋がりは、まだありません。' : '招待コードを受け付けました。') +
+    '<br>本人確認のため、LINEでログインしてください。</div>' +
+    '<button type="button" class="btn main big" id="frLineGo">LINEでログイン</button>' +
+    '<div style="margin-top:12px;"><button type="button" class="btn" id="frLineBack">戻る</button></div>';
+  frSet('はじめる', h);
+  $('frLineGo').addEventListener('click', function () { frGo(FR.setupDone ? 'home' : 's-name'); });
+  $('frLineBack').addEventListener('click', function () { frGo('code'); });
+}
+
+/* 段階2-1：名前と屋号（名前だけ必須） */
+function frViewSetupName() {
+  var h = '<h2 class="sec">あなたの名前を入れてください</h2>' +
+    '<label class="fl">名前</label><input type="text" id="frName" value="' + esc(FR.name) + '" placeholder="例：山田">' +
+    '<label class="fl">屋号（入れなくても大丈夫です）</label><input type="text" id="frShop" value="' + esc(FR.shop) + '" placeholder="例：介護タクシー ○○">' +
+    frErrHtml() +
+    '<div style="margin-top:16px;"><button type="button" class="btn main big" id="frNameNext">次へ</button></div>';
+  frSet('最初の設定', h);
+  $('frName').addEventListener('input', function () { FR.name = this.value; });
+  $('frShop').addEventListener('input', function () { FR.shop = this.value; });
+  $('frNameNext').addEventListener('click', function () {
+    if (!FR.name.trim()) { FR.err = '名前を入れてください。'; frSave(); renderFirstRun(); return; }
+    frGo('s-price');
+  });
+}
+
+/* 段階2-2：料金。地域（広島市）の料金が最初から入っていて、直すだけの形。
+   数字は広島市の公表料金の例（時間制30分ごとに3,600円、乗降介助1,000円） */
+function frViewSetupPrice() {
+  var h = '<h2 class="sec">料金を決めます</h2>' +
+    '<div class="note" style="font-size:15px;margin-bottom:6px;">広島市の料金が、最初から入っています。変える所だけ、数字を直してください。</div>' +
+    '<div class="kv"><div class="k">地域</div><div class="v">広島市</div></div>' +
+    '<label class="fl">時間制の料金</label>' +
+    '<div class="row"><input type="number" id="frPMin" value="' + FR.priceMin + '"><span style="font-weight:800;white-space:nowrap;">分ごとに</span><input type="number" id="frPYen" value="' + FR.priceYen + '"><span style="font-weight:800;">円</span></div>' +
+    '<label class="fl">乗降介助（1回）</label>' +
+    '<div class="row"><input type="number" id="frPAssist" value="' + FR.assistYen + '"><span style="font-weight:800;">円</span></div>' +
+    frErrHtml() +
+    '<div style="margin-top:16px;"><button type="button" class="btn main big" id="frPriceGo">この料金で始める</button></div>' +
+    '<div style="margin-top:10px;"><button type="button" class="btn" id="frPriceLater">後で</button></div>';
+  frSet('最初の設定', h);
+  $('frPMin').addEventListener('input', function () { FR.priceMin = parseInt(this.value, 10) || 0; });
+  $('frPYen').addEventListener('input', function () { FR.priceYen = parseInt(this.value, 10) || 0; });
+  $('frPAssist').addEventListener('input', function () { FR.assistYen = parseInt(this.value, 10) || 0; });
+  $('frPriceGo').addEventListener('click', function () {
+    if (!(FR.priceMin > 0) || !(FR.priceYen > 0)) { FR.err = '料金の数字を入れてください。'; frSave(); renderFirstRun(); return; }
+    FR.priceDone = true; frAfterPrice();
+  });
+  $('frPriceLater').addEventListener('click', function () { FR.priceDone = false; frAfterPrice(); });
+}
+function frAfterPrice() {
+  if (FR.returnTo === 'home') { FR.returnTo = ''; frGo('home'); }
+  else frGo('s-cando');
+}
+
+/* 段階2-3：できる事と資機材。選ぶだけ。「後で」も選べる */
+function frViewSetupCando() {
+  var h = '<h2 class="sec">できる事を選んでください</h2>' +
+    '<div class="note" style="font-size:15px;margin-bottom:6px;">車に積んでいる物と、できる介助を全部選んでください。後から変えられます。</div>' +
+    '<div class="optrow" id="frCandoRow">' +
+    CT.CANDO_OPTS.map(function (c) { return '<button type="button" class="opt' + (FR.cando.indexOf(c) >= 0 ? ' on' : '') + '" data-v="' + c + '">' + c + '</button>'; }).join('') + '</div>' +
+    '<div style="margin-top:16px;"><button type="button" class="btn main big" id="frCandoGo">次へ</button></div>' +
+    '<div style="margin-top:10px;"><button type="button" class="btn" id="frCandoLater">後で</button></div>';
+  frSet('最初の設定', h);
+  var bs = $('frCandoRow').querySelectorAll('.opt');
+  for (var i = 0; i < bs.length; i++) bs[i].addEventListener('click', function () {
+    var v = this.getAttribute('data-v'); var ix = FR.cando.indexOf(v);
+    if (ix >= 0) { FR.cando.splice(ix, 1); this.classList.remove('on'); }
+    else { FR.cando.push(v); this.classList.add('on'); }
+    frSave();
+  });
+  $('frCandoGo').addEventListener('click', function () { FR.candoDone = true; FR.setupDone = true; frGo('home'); });
+  $('frCandoLater').addEventListener('click', function () { FR.candoDone = false; FR.setupDone = true; frGo('home'); });
+}
+
+/* 段階3〜5の土台：ホーム。「最初にやる事」は、終わった物から消えていく */
+function frViewHome() {
+  var h = '';
+  var todos = [];
+  if (!FR.patients.length) todos.push('pt');
+  if (!FR.priceDone) todos.push('price');
+  if (!FR.candoDone) todos.push('cando');
+  if (!frJoined()) todos.push('connect');
+  if (todos.length) {
+    h += '<h2 class="sec">最初にやる事</h2>';
+    if (todos.indexOf('pt') >= 0) h += '<button type="button" class="btn main big" id="frTodoPt" style="margin-bottom:10px;">患者さんを登録する</button>';
+    if (todos.indexOf('price') >= 0) h += '<button type="button" class="pick" data-fr="price"><span class="n">料金を入れる</span><span class="s">広島市の料金が入っています。確かめてください</span></button>';
+    if (todos.indexOf('cando') >= 0) h += '<button type="button" class="pick" data-fr="cando"><span class="n">できる事を選ぶ</span><span class="s">車に積んでいる物と、できる介助です</span></button>';
+    if (todos.indexOf('connect') >= 0) {
+      var pend = FR.invites.filter(function (v) { return v.sent && !v.joined; }).length;
+      h += '<button type="button" class="pick" data-fr="connect"><span class="n">業者さんと繋がる</span><span class="s">' + (pend ? '招待した相手は、まだ入っていません' : '招待コードを作って、LINEで送ります') + '</span></button>';
+    }
+  }
+  if (FR.patients.length) {
+    h += '<h2 class="sec">患者さん</h2>';
+    h += FR.patients.map(function (p) {
+      return '<button type="button" class="pick" data-pt="' + p.id + '"><span class="n">' + esc(p.name) + 'さん</span><span class="s">' + esc(p.kana) + '</span></button>';
+    }).join('');
+    h += '<button type="button" class="btn" id="frAddPt">患者さんを登録する</button>';
+    h += '<div style="margin-top:16px;"><button type="button" class="btn main big" id="frBookStart">予約を入れる</button></div>';
+  }
+  if (FR.reservations.length) {
+    h += '<h2 class="sec">予約</h2>';
+    var list = FR.reservations.slice().sort(function (a, b) {
+      if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+      return a.time < b.time ? -1 : 1;
+    });
+    h += list.map(function (r) {
+      var p = frPatient(r.patientId);
+      var chipHtml = r.stage === 'waiting' ? '<span class="chip st-waiting">返事待ち</span>'
+        : r.stage === 'self' ? '<span class="chip st-fixed">自社で行く</span>'
+        : '<span class="chip st-unreq">まだ決まっていません</span>';
+      var inner = '<div class="top"><span class="time">' + esc(r.time) + '</span><span class="name">' + esc(p ? p.name : '') + 'さん</span><span class="cdate">' + CT.fmtDateShort(r.date) + '</span></div>' +
+        '<div class="sub">' + esc(r.kind) + '／' + esc(r.from) + ' → ' + esc(r.to) + '</div>' +
+        '<div style="margin-top:5px;">' + chipHtml + (r.amount ? '<span style="font-weight:800;margin-left:8px;">' + frYen(r.amount) + '</span>' : '') + '</div>';
+      if (r.stage === 'unrequested') return '<div class="card" data-res="' + r.id + '">' + inner + '</div>';
+      return '<div class="card flat">' + inner + '</div>';
+    }).join('');
+  }
+  h += '<div style="margin-top:26px;"><button type="button" class="btn small" id="frReset">最初からやり直す（この試作だけ）</button></div>';
+  frSet('ホーム', h);
+  var tp = $('frTodoPt'); if (tp) tp.addEventListener('click', function () { frGo('pt-new'); });
+  var rows = document.querySelectorAll('#view-home [data-fr]');
+  for (var i = 0; i < rows.length; i++) rows[i].addEventListener('click', function () {
+    var k = this.getAttribute('data-fr');
+    if (k === 'price') { FR.returnTo = 'home'; frGo('s-price'); }
+    else if (k === 'cando') frGo('s-cando');
+    else if (k === 'connect') frGo('connect');
+  });
+  var pts = document.querySelectorAll('#view-home [data-pt]');
+  for (var j = 0; j < pts.length; j++) pts[j].addEventListener('click', function () {
+    FR.karteId = this.getAttribute('data-pt'); frGo('karte');
+  });
+  var ap = $('frAddPt'); if (ap) ap.addEventListener('click', function () { frGo('pt-new'); });
+  var bk = $('frBookStart'); if (bk) bk.addEventListener('click', function () { frStartBook(null); });
+  var rs = document.querySelectorAll('#view-home [data-res]');
+  for (var m = 0; m < rs.length; m++) rs[m].addEventListener('click', function () {
+    FR.lastResId = this.getAttribute('data-res'); frGo('bk-done');
+  });
+  $('frReset').addEventListener('click', function () {
+    if (window.confirm('最初からやり直しますか？')) {
+      try { localStorage.removeItem(FRKEY); } catch (e) {}
+      location.reload();
+    }
+  });
+}
+
+/* 段階3：最初の患者さん。打つのは名前とフリガナだけ（電話番号は任意） */
+function frViewPtNew() {
+  var d = FR.ptDraft;
+  var h = '<h2 class="sec">患者さんを登録します</h2>' +
+    '<label class="fl">名前</label><input type="text" id="frPtName" value="' + esc(d.name) + '" placeholder="例：田中 健一">' +
+    '<label class="fl">フリガナ</label><input type="text" id="frPtKana" value="' + esc(d.kana) + '" placeholder="例：タナカ ケンイチ">' +
+    '<label class="fl">電話番号（入れなくても大丈夫です）</label><input type="tel" id="frPtPhone" value="' + esc(d.phone) + '">' +
+    frErrHtml() +
+    '<div style="margin-top:16px;"><button type="button" class="btn main big" id="frPtGo">登録する</button></div>' +
+    '<div style="margin-top:10px;"><button type="button" class="btn" id="frPtBack">戻る</button></div>';
+  frSet('患者さんの登録', h);
+  $('frPtName').addEventListener('input', function () { FR.ptDraft.name = this.value; });
+  $('frPtKana').addEventListener('input', function () { FR.ptDraft.kana = this.value; });
+  $('frPtPhone').addEventListener('input', function () { FR.ptDraft.phone = this.value; });
+  $('frPtBack').addEventListener('click', function () { frGo('home'); });
+  $('frPtGo').addEventListener('click', function () {
+    var nm = FR.ptDraft.name.trim(), kn = FR.ptDraft.kana.trim();
+    if (!nm || !kn) { FR.err = '名前とフリガナを入れてください。'; frSave(); renderFirstRun(); return; }
+    var p = { id: frId('frpt'), name: nm, kana: kn, phone: FR.ptDraft.phone.trim(), caution: '', places: [] };
+    FR.patients.push(p);
+    FR.ptDraft = { name: '', kana: '', phone: '' };
+    FR.karteId = p.id;
+    frGo('karte');
+  });
+}
+
+/* 段階3の続き：登録が終わったら、その人のカルテが開く。
+   「気をつける事」は、開いた直後の先頭に空のまま大きく置く */
+function frViewKarte() {
+  var p = frPatient(FR.karteId);
+  if (!p) { frGo('home'); return; }
+  var h = '<button type="button" class="btn small" id="frKBack">← ホームへ戻る</button>' +
+    '<h2 class="sec" style="margin-top:12px;">' + esc(p.name) + 'さん</h2>' +
+    '<label class="fl">気をつける事</label>' +
+    '<textarea id="frCaution" placeholder="例：階段はゆっくり。帰りは特に声をかけてください">' + esc(p.caution || '') + '</textarea>' +
+    '<div class="note" style="margin-top:4px;">大事な事は、ここに入れてください。仕事の画面で、いつも出ます。</div>' +
+    '<div class="kv" style="margin-top:8px;"><div class="k">フリガナ</div><div class="v">' + esc(p.kana) + '</div></div>' +
+    (p.phone ? '<div class="kv"><div class="k">電話番号</div><div class="v">' + esc(p.phone) + '</div></div>' : '');
+  if (p.places && p.places.length) {
+    h += '<h2 class="sec">いつもの場所</h2><div class="optrow">' +
+      p.places.map(function (pl) { return '<span class="opt" style="cursor:default;">' + esc(pl) + '</span>'; }).join('') + '</div>';
+  }
+  var rs = FR.reservations.filter(function (r) { return r.patientId === p.id; });
+  if (rs.length) {
+    h += '<h2 class="sec">これまでの予約</h2>';
+    h += rs.map(function (r) {
+      var chipHtml = r.stage === 'waiting' ? '<span class="chip st-waiting">返事待ち</span>'
+        : r.stage === 'self' ? '<span class="chip st-fixed">自社で行く</span>'
+        : '<span class="chip st-unreq">まだ決まっていません</span>';
+      return '<div class="planrow"><span class="grow" style="font-weight:700;">' + CT.fmtDateShort(r.date) + ' ' + esc(r.time) + '　' + esc(r.from) + ' → ' + esc(r.to) + '</span>' + chipHtml + '</div>';
+    }).join('');
+  }
+  h += '<div style="margin-top:16px;"><button type="button" class="btn main big" id="frKBook">この人の予約を入れる</button></div>';
+  frSet('カルテ', h);
+  $('frCaution').addEventListener('input', function () { p.caution = this.value; frSave(); });
+  $('frKBack').addEventListener('click', function () { frGo('home'); });
+  $('frKBook').addEventListener('click', function () { frStartBook(p.id); });
+}
+
+/* 段階4：最初の予約。候補は無い前提で、打つのは場所の名前だけに寄せる */
+function frStartBook(patientId) {
+  FR.bk = { patientId: patientId || (FR.patients.length === 1 ? FR.patients[0].id : null), date: '', time: '', from: '', to: '', address: '', kind: '', minutes: 60 };
+  frGo('bk-date');
+}
+function frStepsHtml(cur) {
+  var names = ['日付', '時刻', '場所', '種類'];
+  return '<div class="steps">' + names.map(function (n, i) { return '<span' + (i === cur ? ' class="on"' : '') + '>' + n + '</span>'; }).join('') + '</div>';
+}
+function frViewBook() {
+  var bk = FR.bk;
+  if (!bk) { frGo('home'); return; }
+  var s = FR.step;
+  var h = '';
+  if (s === 'bk-date') {
+    h += frStepsHtml(0);
+    if (!bk.patientId) {
+      h += '<h2 class="sec">患者さんを選んでください</h2>' +
+        FR.patients.map(function (p) { return '<button type="button" class="pick" data-bpt="' + p.id + '"><span class="n">' + esc(p.name) + 'さん</span><span class="s">' + esc(p.kana) + '</span></button>'; }).join('');
+      frSet('予約を入れる', h);
+      var ps = document.querySelectorAll('#view-home [data-bpt]');
+      for (var i = 0; i < ps.length; i++) ps[i].addEventListener('click', function () { bk.patientId = this.getAttribute('data-bpt'); frSave(); renderFirstRun(); });
+      return;
+    }
+    var labels = ['今日', '明日', '明後日'];
+    h += '<h2 class="sec">日付を選んでください</h2>';
+    h += [0, 1, 2].map(function (n) {
+      var d = CT.addDays(CT.today(), n);
+      return '<button type="button" class="pick" data-bdate="' + d + '"><span class="n">' + labels[n] + '</span><span class="s">' + CT.fmtDate(d) + '</span></button>';
+    }).join('');
+    h += '<label class="fl">他の日は、ここから選べます</label><input type="date" id="frBkDate" value="' + esc(bk.date) + '">' +
+      frErrHtml() +
+      '<div style="margin-top:14px;"><button type="button" class="btn main big" id="frBkDateNext">次へ</button></div>' +
+      '<div style="margin-top:10px;"><button type="button" class="btn" id="frBkBack">戻る</button></div>';
+    frSet('予約を入れる', h);
+    var ds = document.querySelectorAll('#view-home [data-bdate]');
+    for (var j = 0; j < ds.length; j++) ds[j].addEventListener('click', function () { bk.date = this.getAttribute('data-bdate'); frGo('bk-time'); });
+    $('frBkDate').addEventListener('change', function () { bk.date = this.value; });
+    $('frBkDateNext').addEventListener('click', function () {
+      if (!bk.date) { FR.err = '日付を選んでください。'; frSave(); renderFirstRun(); return; }
+      frGo('bk-time');
+    });
+    $('frBkBack').addEventListener('click', function () { frGo('home'); });
+    return;
+  }
+  if (s === 'bk-time') {
+    h += frStepsHtml(1) + '<h2 class="sec">時刻を選んでください</h2><div class="optrow" id="frTimeRow">' +
+      ['08:00', '09:00', '10:00', '11:00', '13:00', '14:00', '15:00'].map(function (t) {
+        return '<button type="button" class="opt' + (bk.time === t ? ' on' : '') + '" data-btime="' + t + '">' + t + '</button>';
+      }).join('') + '</div>' +
+      '<label class="fl">他の時刻は、ここから選べます</label><input type="time" id="frBkTime" value="' + esc(bk.time) + '">' +
+      frErrHtml() +
+      '<div style="margin-top:14px;"><button type="button" class="btn main big" id="frBkTimeNext">次へ</button></div>' +
+      '<div style="margin-top:10px;"><button type="button" class="btn" id="frBkBack">戻る</button></div>';
+    frSet('予約を入れる', h);
+    var ts = document.querySelectorAll('#view-home [data-btime]');
+    for (var i2 = 0; i2 < ts.length; i2++) ts[i2].addEventListener('click', function () { bk.time = this.getAttribute('data-btime'); frGo('bk-place'); });
+    $('frBkTime').addEventListener('change', function () { bk.time = this.value; });
+    $('frBkTimeNext').addEventListener('click', function () {
+      if (!bk.time) { FR.err = '時刻を選んでください。'; frSave(); renderFirstRun(); return; }
+      frGo('bk-place');
+    });
+    $('frBkBack').addEventListener('click', function () { frGo('bk-date'); });
+    return;
+  }
+  if (s === 'bk-place') {
+    var p = frPatient(bk.patientId);
+    var chipsFor = function (target) {
+      if (!p || !p.places.length) return '';
+      return '<div class="optrow" style="margin-top:6px;">' + p.places.map(function (pl) {
+        return '<button type="button" class="opt" data-place="' + target + '" data-v="' + esc(pl) + '">' + esc(pl) + '</button>';
+      }).join('') + '</div>';
+    };
+    h += frStepsHtml(2) + '<h2 class="sec">場所を入れてください</h2>' +
+      '<label class="fl">お迎えはどこですか</label><input type="text" id="frBkFrom" value="' + esc(bk.from) + '" placeholder="例：自宅">' + chipsFor('from') +
+      '<label class="fl">行き先はどこですか</label><input type="text" id="frBkTo" value="' + esc(bk.to) + '" placeholder="例：広島市民病院">' + chipsFor('to') +
+      '<label class="fl">住所（入れなくても大丈夫です）</label><input type="text" id="frBkAddr" value="' + esc(bk.address) + '">' +
+      frErrHtml() +
+      '<div style="margin-top:14px;"><button type="button" class="btn main big" id="frBkPlaceNext">次へ</button></div>' +
+      '<div style="margin-top:10px;"><button type="button" class="btn" id="frBkBack">戻る</button></div>';
+    frSet('予約を入れる', h);
+    $('frBkFrom').addEventListener('input', function () { bk.from = this.value; });
+    $('frBkTo').addEventListener('input', function () { bk.to = this.value; });
+    $('frBkAddr').addEventListener('input', function () { bk.address = this.value; });
+    var cs = document.querySelectorAll('#view-home [data-place]');
+    for (var i3 = 0; i3 < cs.length; i3++) cs[i3].addEventListener('click', function () {
+      var t = this.getAttribute('data-place'), v = this.getAttribute('data-v');
+      if (t === 'from') { bk.from = v; $('frBkFrom').value = v; }
+      else { bk.to = v; $('frBkTo').value = v; }
+      frSave();
+    });
+    $('frBkPlaceNext').addEventListener('click', function () {
+      if (!bk.from.trim() || !bk.to.trim()) { FR.err = 'お迎えと行き先を入れてください。'; frSave(); renderFirstRun(); return; }
+      frGo('bk-kind');
+    });
+    $('frBkBack').addEventListener('click', function () { frGo('bk-time'); });
+    return;
+  }
+  if (s === 'bk-kind') {
+    h += frStepsHtml(3) + '<h2 class="sec">仕事の種類を選んでください</h2>' +
+      ['透析', '受診の送迎', '入院の送迎', '転院の送迎', 'その他'].map(function (k) {
+        return '<button type="button" class="pick" data-bkind="' + k + '"><span class="n">' + k + '</span></button>';
+      }).join('') +
+      '<div style="margin-top:6px;"><button type="button" class="btn" id="frBkBack">戻る</button></div>';
+    frSet('予約を入れる', h);
+    var ks = document.querySelectorAll('#view-home [data-bkind]');
+    for (var i4 = 0; i4 < ks.length; i4++) ks[i4].addEventListener('click', function () { bk.kind = this.getAttribute('data-bkind'); frGo('bk-check'); });
+    $('frBkBack').addEventListener('click', function () { frGo('bk-place'); });
+    return;
+  }
+  /* bk-check：確かめる画面。料金が入っていれば、金額の目安も出す */
+  var pt = frPatient(bk.patientId);
+  h += frStepsHtml(3) + '<h2 class="sec">この内容で入れます</h2>' +
+    '<div class="kv"><div class="k">患者さん</div><div class="v">' + esc(pt ? pt.name : '') + 'さん</div></div>' +
+    '<div class="kv"><div class="k">日時</div><div class="v">' + CT.fmtDate(bk.date) + ' ' + esc(bk.time) + '</div></div>' +
+    '<div class="kv"><div class="k">お迎え</div><div class="v">' + esc(bk.from) + '</div></div>' +
+    '<div class="kv"><div class="k">行き先</div><div class="v">' + esc(bk.to) + '</div></div>' +
+    '<div class="kv"><div class="k">種類</div><div class="v">' + esc(bk.kind) + '</div></div>';
+  if (FR.priceDone) {
+    h += '<label class="fl">時間の目安</label><div class="optrow">' +
+      [30, 60, 90, 120].map(function (m) {
+        return '<button type="button" class="opt' + (bk.minutes === m ? ' on' : '') + '" data-bmin="' + m + '">' + m + '分</button>';
+      }).join('') + '</div>';
+    var fare = Math.ceil(bk.minutes / FR.priceMin) * FR.priceYen;
+    h += '<div class="collectbox"><div class="lab">金額の目安</div><div class="amt">' + frYen(fare + FR.assistYen) + '</div>' +
+      '<div class="note">運賃 ' + frYen(fare) + ' ＋ 乗降介助 ' + frYen(FR.assistYen) + '</div></div>';
+  } else {
+    h += '<div class="note" style="margin:10px 0;">金額は、料金を入れた後に分かります。</div>';
+  }
+  h += '<div style="margin-top:8px;"><button type="button" class="btn main big" id="frBkGo">この内容で登録する</button></div>' +
+    '<div style="margin-top:10px;"><button type="button" class="btn" id="frBkBack">戻る</button></div>';
+  frSet('予約を入れる', h);
+  var ms = document.querySelectorAll('#view-home [data-bmin]');
+  for (var i5 = 0; i5 < ms.length; i5++) ms[i5].addEventListener('click', function () { bk.minutes = parseInt(this.getAttribute('data-bmin'), 10); frSave(); renderFirstRun(); });
+  $('frBkBack').addEventListener('click', function () { frGo('bk-kind'); });
+  $('frBkGo').addEventListener('click', function () {
+    var amount = FR.priceDone ? (Math.ceil(bk.minutes / FR.priceMin) * FR.priceYen + FR.assistYen) : null;
+    var r = { id: frId('frrv'), patientId: bk.patientId, date: bk.date, time: bk.time, from: bk.from.trim(), to: bk.to.trim(), address: bk.address.trim(), kind: bk.kind, minutes: bk.minutes, amount: amount, stage: 'unrequested' };
+    FR.reservations.push(r);
+    var p2 = frPatient(bk.patientId);
+    if (p2) {
+      [r.from, r.to].forEach(function (pl) { if (pl && p2.places.indexOf(pl) < 0) p2.places.push(pl); });
+    }
+    FR.lastResId = r.id;
+    FR.bk = null;
+    frGo('bk-done');
+  });
+}
+
+/* 段階4の終わり：入れた予約が見える。その場で「自社で行く」「相手に依頼する」が選べる */
+function frViewBookDone() {
+  var r = frRes(FR.lastResId);
+  if (!r) { frGo('home'); return; }
+  var p = frPatient(r.patientId);
+  var h = '<h2 class="sec">予約を入れました</h2>' +
+    '<div class="card flat"><div class="top"><span class="time">' + esc(r.time) + '</span><span class="name">' + esc(p ? p.name : '') + 'さん</span><span class="cdate">' + CT.fmtDateShort(r.date) + '</span></div>' +
+    '<div class="sub">' + esc(r.kind) + '／' + esc(r.from) + ' → ' + esc(r.to) + '</div>' +
+    (r.amount ? '<div class="sub strong">金額の目安 ' + frYen(r.amount) + '</div>' : '') + '</div>';
+  if (r.stage === 'unrequested') {
+    h += '<div style="margin-top:12px;"><button type="button" class="btn main big" id="frDoSelf">自社で行く</button></div>' +
+      '<div style="margin-top:10px;"><button type="button" class="btn big" id="frDoReq">相手に依頼する</button></div>';
+  } else if (r.stage === 'self') {
+    h += '<div class="notice">自社で行く事にしました</div>';
+  } else if (r.stage === 'waiting') {
+    h += '<div class="notice">招待した業者さんに依頼しました<span class="sub2">返事待ちです</span></div>';
+  }
+  h += '<div style="margin-top:12px;"><button type="button" class="btn" id="frDoneHome">ホームへ戻る</button></div>';
+  frSet('予約', h);
+  var sf = $('frDoSelf');
+  if (sf) sf.addEventListener('click', function () { r.stage = 'self'; frSave(); renderFirstRun(); });
+  var rq = $('frDoReq');
+  if (rq) rq.addEventListener('click', function () {
+    if (frJoined() > 0) { r.stage = 'waiting'; frSave(); renderFirstRun(); }
+    else { FR.returnRes = r.id; frGo('connect'); }
+  });
+  $('frDoneHome').addEventListener('click', function () { frGo('home'); });
+}
+
+/* 段階5：繋がる。招待コードを作る→LINEで送る→相手は「まだ入っていません」で出る */
+function frNewCode() {
+  return String(Math.floor(100000 + Math.random() * 900000));
+}
+function frViewConnect() {
+  var h = '<h2 class="sec">業者さんと繋がります</h2>';
+  var active = null;
+  FR.invites.forEach(function (v) { if (!v.joined) active = v; });
+  if (frJoined() > 0) {
+    h += '<div class="notice">業者さんと繋がりました<span class="sub2">依頼できるようになりました</span></div>';
+  }
+  if (!active) {
+    h += '<div class="note" style="font-size:15px;margin-bottom:10px;">招待コードを作って、LINEで相手に送ります。相手がアプリを入れて、コードを入れると繋がります。</div>' +
+      '<button type="button" class="btn main big" id="frMakeCode">招待コードを作る</button>';
+  } else if (!active.sent) {
+    h += '<div class="note" style="font-size:15px;">このコードを、相手に送ってください。</div>' +
+      '<div class="fr-codeview">' + esc(active.code) + '</div>' +
+      '<button type="button" class="btn main big" id="frSendLine">LINEで送る</button>' +
+      '<div style="margin-top:10px;"><button type="button" class="btn" id="frRemake">コードを作り直す</button></div>';
+  }
+  if (FR.invites.length) {
+    h += '<h2 class="sec">招待した相手</h2>';
+    h += FR.invites.map(function (v) {
+      return '<div class="planrow"><span class="grow" style="font-weight:800;">招待した業者さん</span>' +
+        (v.joined ? '<span class="chip st-fixed">入りました</span>' : '<span class="chip st-waiting">まだ入っていません</span>') + '</div>';
+    }).join('');
+    if (FR.invites.some(function (v) { return v.sent && !v.joined; })) {
+      h += '<div style="margin-top:6px;"><button type="button" class="btn small" id="frDemoJoin">（この試作だけ）相手が入った事にする</button></div>';
+    }
+  }
+  if (FR.returnRes && frJoined() > 0) {
+    h += '<div style="margin-top:14px;"><button type="button" class="btn main big" id="frBackRes">予約の画面に戻る</button></div>';
+  }
+  h += '<div style="margin-top:12px;"><button type="button" class="btn" id="frConnHome">ホームへ戻る</button></div>';
+  frSet('業者さんと繋がる', h);
+  var mk = $('frMakeCode');
+  if (mk) mk.addEventListener('click', function () {
+    FR.invites = FR.invites.filter(function (v) { return v.joined; });
+    FR.invites.push({ code: frNewCode(), sent: false, joined: false });
+    frSave(); renderFirstRun();
+  });
+  var sl = $('frSendLine');
+  if (sl) sl.addEventListener('click', function () { active.sent = true; frSave(); renderFirstRun(); });
+  var rm = $('frRemake');
+  if (rm) rm.addEventListener('click', function () { active.code = frNewCode(); frSave(); renderFirstRun(); });
+  var dj = $('frDemoJoin');
+  if (dj) dj.addEventListener('click', function () {
+    for (var i = 0; i < FR.invites.length; i++) { if (FR.invites[i].sent && !FR.invites[i].joined) { FR.invites[i].joined = true; break; } }
+    frSave(); renderFirstRun();
+  });
+  var br = $('frBackRes');
+  if (br) br.addEventListener('click', function () { FR.lastResId = FR.returnRes; FR.returnRes = null; frGo('bk-done'); });
+  $('frConnHome').addEventListener('click', function () { frGo('home'); });
 }
 
 /* ---------- 始まり ---------- */
