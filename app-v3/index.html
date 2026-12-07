@@ -562,7 +562,10 @@ function esc(s) {
   return String(s === null || s === undefined ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
-function chip(stage) { return '<span class="chip st-' + stage + '">' + CT.STAGE[stage] + '</span>'; }
+/* 状態の呼び名。予約は登録した時点で、登録した人が行く前提なので、
+   「まだ依頼していません」の区分は画面に出さない（印その物を付けない） */
+function stageText(stage) { return stage === 'unrequested' ? '' : (CT.STAGE[stage] || ''); }
+function chip(stage) { var t = stageText(stage); return t ? '<span class="chip st-' + stage + '">' + t + '</span>' : ''; }
 function upcoming(r) { return r.stage !== 'cancelled' && r.date >= CT.today(); }
 function sortedRes(list) {
   return list.slice().sort(function (a, b) {
@@ -899,7 +902,8 @@ function calInitHtml(v) {
 }
 
 /* ---------- ホームのタイムライン（配車ボード。旧・当日表示） ----------
-   行＝行く人（まだ依頼していない／自社／協力業者さん）、列＝時間（6:30〜19:00）。
+   行＝行く人（自社／協力業者さん。まだ依頼していない予約は、作った人の仕事として
+   その人の行に置く）、列＝時間（6:30〜19:00）。
    画面に出る時間の幅は8時間半（6:30〜15:00が一度に見える大きさ）とし、1時間の幅は
    ボードの見える幅（右列を除いた左列の幅）から計算する。画面の大きさが変われば計算し直す。
    1日分を無理に収めず、ボードの中だけ横スクロールさせる（手でずらす事も出来る）。
@@ -946,23 +950,30 @@ function tlBlkH(r, innerW) {
   return 9 +
     tlLines(CT.fmtTime(r), TL_FS.tt, innerW) * 15 +
     tlLines(p ? p.name : '', TL_FS.tn, innerW) * 18 +
-    tlLines(CT.STAGE[r.stage] || '', TL_FS.ts, innerW) * 15;
+    (stageText(r.stage) ? tlLines(stageText(r.stage), TL_FS.ts, innerW) * 15 : 0);
 }
 function tlTimed(r) { return !!(r.time && /^\d{1,2}:\d{2}$/.test(r.time)); }
 function tlNowMin() { var d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
 
 function dayTimelineHtml(date) {
   var list = resByDate(date);
-  var rows = [{ key: 'unreq', label: 'まだ依頼していない', cid: null, timed: [], untimed: [] },
-              { key: 'self', label: '自社', cid: 'self', timed: [], untimed: [] }];
-  var rowByKey = { unreq: rows[0], self: rows[1] };
+  var rows = [{ key: 'self', label: '自社', cid: 'self', timed: [], untimed: [] }];
+  var rowByKey = { self: rows[0] };
   S.contractors.forEach(function (ct) {
     if (!ct.registered) return;
     var row = { key: 'ct:' + ct.id, label: ct.name + 'さん', cid: ct.id, timed: [], untimed: [] };
     rows.push(row); rowByKey[row.key] = row;
   });
   list.forEach(function (r) {
-    var key = (r.stage === 'unrequested' || !r.contractorId) ? 'unreq' : (r.contractorId === 'self' ? 'self' : 'ct:' + r.contractorId);
+    /* まだ依頼していない予約は、作った人の仕事として、その人の行に置く。
+       作った人が業者さんとして引けない物（このタブレットで作った予約など）は自社の行 */
+    var key;
+    if (r.stage === 'unrequested' || !r.contractorId) {
+      var creator = r.createdBy ? CT.contractor(r.createdBy) : null;
+      key = (creator && !creator.self) ? 'ct:' + creator.id : 'self';
+    } else {
+      key = r.contractorId === 'self' ? 'self' : 'ct:' + r.contractorId;
+    }
     var row = rowByKey[key];
     if (!row) { /* 登録済みでない業者さんの行は、その日の仕事がある時だけ足す。
                    業者さんの記録自体が無い仕事は「その他」の行に置く */
@@ -1024,13 +1035,13 @@ function dayTimelineHtml(date) {
         inner += '<div class="tlblk ' + r.stage + '" data-res="' + r.id + '" style="left:' + x + 'px;top:' + top + 'px;width:' + it.w + 'px;height:' + it.h + 'px;">' +
           '<div class="tt">' + esc(CT.fmtTime(r)) + '</div>' +
           '<div class="tn">' + esc(p ? p.name : '') + '</div>' +
-          '<div class="ts">' + esc(CT.STAGE[r.stage]) + '</div></div>';
+          (stageText(r.stage) ? '<div class="ts">' + esc(stageText(r.stage)) + '</div>' : '') + '</div>';
       }
     });
     row.untimed.forEach(function (r, i) {
       var p = CT.patient(r.patientId);
       inner += '<div class="tlchip ' + r.stage + '" data-res="' + r.id + '" style="top:' + (i * (TL_CHIPH + 4) + 3) + 'px;width:' + (TL_MITEIW - 8) + 'px;height:' + TL_CHIPH + 'px;">' +
-        '<div class="tn">' + esc(p ? p.name : '') + '</div><div class="ts">' + esc(CT.STAGE[r.stage]) + '</div></div>';
+        '<div class="tn">' + esc(p ? p.name : '') + '</div>' + (stageText(r.stage) ? '<div class="ts">' + esc(stageText(r.stage)) + '</div>' : '') + '</div>';
     });
     rowsHtml += '<div class="tlrow" style="height:' + hgt + 'px;"><div class="tllabel">' + esc(row.label) + '</div>' +
       '<div class="tltrack" style="width:' + tlTrackW() + 'px;height:' + hgt + 'px;">' + inner + '</div></div>';
@@ -1065,11 +1076,9 @@ function dayWeekHtml(date) {
   for (var i = 0; i < 7; i++) {
     var ds = CT.addDays(ws, i);
     var l = resByDate(ds);
-    var un = 0;
-    l.forEach(function (r) { if (r.stage === 'unrequested') un++; });
     h += '<div class="wkcard' + (ds === t ? ' today' : '') + (ds === date ? ' sel' : '') + '" data-wkday="' + ds + '">' +
       '<div class="wd">' + wdHtml(ds) + '</div>' +
-      '<div class="wc">' + l.length + '件' + (un ? '<br><span class="wu">まだ依頼していない ' + un + '件</span>' : '') + '</div></div>';
+      '<div class="wc">' + l.length + '件</div></div>';
   }
   return h + '</div></div>';
 }
@@ -1181,13 +1190,11 @@ function calGridHtml(cells, maxMini, isMonth) {
     var dd = CT.parse(ds);
     var inMonth = !isMonth || CT.monthOf(ds) === calMonth;
     var list = resByDate(ds);
-    var unreqN = 0;
-    list.forEach(function (r) { if (r.stage === 'unrequested') unreqN++; });
     var shown = list.slice(0, maxMini);
     h += '<div class="wcell' + (ds === t ? ' today' : '') + (ds === calSelDay ? ' sel' : '') +
       (!inMonth ? ' out' : (ds < t ? ' past' : '')) + '" data-day="' + ds + '">' +
       '<div class="wtop"><span class="dnum">' + (inMonth && isMonth ? dd.getDate() : (dd.getMonth() + 1) + '/' + dd.getDate()) + '</span>' +
-      (list.length ? '<span class="cnt">' + list.length + '件' + (unreqN ? '<span class="ub">' + unreqN + '</span>' : '') + '</span>' : '') + '</div>' +
+      (list.length ? '<span class="cnt">' + list.length + '件</span>' : '') + '</div>' +
       shown.map(miniCard).join('') +
       (list.length > shown.length ? '<span class="wmore">ほか' + (list.length - shown.length) + '件</span>' : '') + '</div>';
   });
@@ -1365,7 +1372,10 @@ function openResDetail(id) {
       h += '<div class="kv"><div class="k">請求の状態</div><div class="v">' + (biv ? '請求済み（' + CT.fmtMonth(biv.month) + 'の請求書に入っています）' : 'まだ請求していません') + '</div></div>';
     }
   }
-  h += '<div class="kv"><div class="k">行く人</div><div class="v">' + (c ? esc(c.name) + (c.self ? '' : 'さん') : 'まだ決まっていません') + '</div></div>';
+  /* 行く人が決まっていない時は、作った人が行く前提で出す。
+     作った人が業者さんとして引けない物（このタブレットで作った予約など）は自社 */
+  var goer = c || CT.contractor(r.createdBy) || CT.contractor('self');
+  h += '<div class="kv"><div class="k">行く人</div><div class="v">' + esc(goer.name) + (goer.self ? '' : 'さん') + '</div></div>';
   if (r.handoverNote) h += '<div class="kv"><div class="k">申し送り</div><div class="v">' + esc(r.handoverNote) + '</div></div>';
 
   if (r.stage !== 'done' && r.stage !== 'cancelled') {
@@ -2068,7 +2078,7 @@ function renderContractors() {
       esc(ct2.name) + 'さんとの連携を外しますか</span>' +
       '<button class="btn main" id="unlinkYes">外す</button>' +
       '<button class="btn" id="unlinkNo">キャンセル</button></div>' +
-      '<div class="note" style="margin-top:6px;">外すと、' + esc(ct2.name) + 'さんはアプリに入れなくなります。終わっていない仕事は「まだ依頼していない」に戻ります。</div>';
+      '<div class="note" style="margin-top:6px;">外すと、' + esc(ct2.name) + 'さんはアプリに入れなくなります。終わっていない仕事は自社の仕事に戻ります。</div>';
     $('unlinkYes').addEventListener('click', function () {
       box.innerHTML = '';
       CT.unlinkContractor(ct2.loginId).then(function () { render(); });
