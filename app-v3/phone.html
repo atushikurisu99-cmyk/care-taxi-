@@ -449,7 +449,7 @@ function render() {
   renderBand();
   var bd = $('tabBadge');
   if (bd) {
-    var w = me() ? myJobs(['waiting']).length : 0;
+    var w = me() ? myJobs(['waiting']).filter(function (r) { return r.date >= CT.today(); }).length : 0;
     bd.style.display = w ? '' : 'none';
     bd.textContent = w ? String(w) : '';
   }
@@ -1076,10 +1076,16 @@ function bindJobCards(root) {
     if (e.target.getAttribute('data-accept') || e.target.getAttribute('data-decline') || e.target.getAttribute('data-act')) return;
     openDetail(this.getAttribute('data-job'), curTab);
   });
+  /* 日付を過ぎた仕事を受けるときは、その場で日付を確認する */
+  function confirmPastAccept(r) {
+    if (!r || r.date >= CT.today()) return true;
+    return confirm('この仕事の日付（' + CT.fmtDateShort(r.date) + '）は過ぎています。受けますか？');
+  }
   var acc = root.querySelectorAll('[data-accept]');
   for (var j = 0; j < acc.length; j++) acc[j].addEventListener('click', function () {
     var r = CT.reservation(this.getAttribute('data-accept'));
     if (acceptIssues(r).length) { render(); return; }
+    if (!confirmPastAccept(r)) return;
     CT.setStage(r, 'fixed', me().name + 'さんが受けました', 'accept');
     render();
   });
@@ -1105,6 +1111,8 @@ function bindJobCards(root) {
 /* ---------- ホーム ---------- */
 function renderHome() {
   var waiting = myJobs(['waiting']);
+  var waitingNew = waiting.filter(function (r) { return r.date >= CT.today(); });
+  var waitingOld = waiting.filter(function (r) { return r.date < CT.today(); });
   var doing = myJobs(['doing']);
   var upcomingAll = myJobs(['fixed', 'doing']).filter(function (r) { return r.date >= CT.today(); });
   var done = myJobs(['done']).reverse().slice(0, 10);
@@ -1117,13 +1125,17 @@ function renderHome() {
   var upcoming = hero ? upcomingAll.filter(function (r) { return r.id !== hero.id; }) : upcomingAll;
   var h = '<div class="scroll">';
   h += '<button class="btn-book" type="button" id="bookStart">＋ 予約を受ける</button>';
-  if (waiting.length) {
-    h += '<div class="notice">新しい仕事が届きました（' + waiting.length + '件）<span class="sub2">下の仕事の「受けます」を押してください</span></div>';
+  if (waitingNew.length) {
+    h += '<div class="notice">新しい仕事が届きました（' + waitingNew.length + '件）<span class="sub2">下の仕事の「受けます」を押してください</span></div>';
   }
   if (hero) h += heroCard(hero, heroDoing);
-  if (waiting.length) {
+  if (waitingNew.length) {
     h += '<h2 class="sec">新しく届いた依頼</h2>';
-    h += waiting.map(function (r) { return jobCard(r, true); }).join('');
+    h += waitingNew.map(function (r) { return jobCard(r, true); }).join('');
+  }
+  if (waitingOld.length) {
+    h += '<h2 class="sec">日付を過ぎた依頼</h2>';
+    h += waitingOld.map(function (r) { return jobCard(r, true); }).join('');
   }
   /* 今日の自分の仕事（自分の予定も同じ並びに） */
   var tJobs = myJobs(['fixed', 'doing', 'done']).filter(function (r) { return r.date === CT.today(); });
@@ -1277,6 +1289,7 @@ function renderDetail() {
   var acc = $('dAccept');
   if (acc) acc.addEventListener('click', function () {
     if (acceptIssues(r).length) { renderDetail(); return; }
+    if (!confirmPastAccept(r)) return;
     CT.setStage(r, 'fixed', me().name + 'さんが受けました', 'accept'); renderDetail();
   });
   var dec = $('dDecline');
