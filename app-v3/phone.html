@@ -299,6 +299,12 @@
   .fr-code { font-size: 32px !important; text-align: center; letter-spacing: 10px; min-height: 68px !important; }
   .fr-err { color: #a33b3b; font-weight: 800; margin-top: 10px; line-height: 1.55; font-size: 15.5px; }
   .fr-codeview { font-size: 40px; font-weight: 900; letter-spacing: 12px; text-align: center; color: #14424a; margin: 8px 0 4px; }
+  /* 設定を終えた人だけ通常ホームに出る小さい枠（first-run 通過端末のみ） */
+  .frx { border: 1px solid #cfe3de; background: #f4faf8; border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; }
+  .frx-t { font-size: 13px; font-weight: 900; color: #14424a; }
+  .frx-item { margin-top: 6px; }
+  .frx-go { background: none; border: none; padding: 4px 0; font-size: 15px; font-weight: 800; color: #12808a; text-align: left; cursor: pointer; }
+  .frx-del { background: none; border: 1px solid #cfe3de; border-radius: 8px; padding: 2px 10px; font-size: 13px; font-weight: 700; color: #5a6a64; margin-left: 10px; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -1139,6 +1145,8 @@ function renderHome() {
   var upcoming = hero ? upcomingAll.filter(function (r) { return r.id !== hero.id; }) : upcomingAll;
   var h = '<div class="scroll">';
   h += '<button class="btn-book" type="button" id="bookStart">＋ 予約を受ける</button>';
+  /* first-run を通過した端末だけ、ここに小さい枠が出る（通常の利用者には何も出ない） */
+  if (typeof frExtrasHtml === 'function') h += frExtrasHtml();
   if (waitingNew.length) {
     h += '<div class="notice">新しい仕事が届きました（' + waitingNew.length + '件）<span class="sub2">下の仕事の「受けます」を押してください</span></div>';
   }
@@ -1204,6 +1212,7 @@ function renderHome() {
   h += '</div>';
   $('view-home').innerHTML = h;
   $('bookStart').addEventListener('click', function () { startBook(); });
+  if (typeof frBindExtras === 'function') frBindExtras();
   bindJobCards($('view-home'));
   var pends = $('view-home').querySelectorAll('[data-pend]');
   for (var p2 = 0; p2 < pends.length; p2++) pends[p2].addEventListener('click', function () {
@@ -3135,21 +3144,36 @@ function checkNotifySounds() {
 }
 
 /* ---------- 初期の流れ（?first=1 の時だけ開く、試作用の独立した入り口） ----------
-   設計：first-run-design-20261207。共有サーバー（store.js の先）には一切書かない。
-   状態はこの端末の中（localStorage）だけに持ち、通常起動の動きには触らない。
-   段階1〜2は画面の形、段階3〜5は端末内だけの状態で最後まで歩ける形にする */
+   設計：first-run-design-20261207＋あつの実機フィードバック（firstrun-feedback-20261207）。
+   共有サーバー（store.js の先）には一切書かない。状態はこの端末の中（localStorage）だけ。
+   流れは「自分の事だけ（名前→料金→できる事→車両情報）→完了の画面→通常の画面」。
+   設定が終わったら first-run を抜けて、通常モードのタブ付き画面その物へ入る。
+   患者さんと予約は初期設定に組み込まず、通常画面の既存の導線から入れる。
+   後で項目と試しの予約の入口だけ、通常ホームに小さい枠で残す（通過した端末のみ） */
 var FRKEY = 'caretaxi-v3-firstrun-v1';
 var FR = {
   on: firstParam === '1',
   step: 'code', band: 'はじめる', err: '',
   code: '', noCode: false, setupDone: false, returnTo: '',
   name: '', shop: '',
+  region: '広島市', regionManual: false,
   priceDone: false, priceMin: 30, priceYen: 3600, assistYen: 1000,
   candoDone: false, cando: [],
+  vehicleDone: false, carType: '', carRide: '',
+  graduated: false, dismissed: {},
   patients: [], reservations: [], invites: [],
   ptDraft: { name: '', kana: '', phone: '' },
   karteId: null, bk: null, lastResId: null, returnRes: null
 };
+/* 地域ごとの料金の例（試作用）。料金画面では、選んだ地域の数字が最初から入る */
+var FR_REGIONS = [
+  { name: '広島市', min: 30, yen: 3600, assist: 1000 },
+  { name: '福山市', min: 30, yen: 3400, assist: 1000 },
+  { name: '東広島市', min: 30, yen: 3400, assist: 1000 },
+  { name: '呉市', min: 30, yen: 3300, assist: 1000 },
+  { name: '尾道市', min: 30, yen: 3300, assist: 1000 },
+  { name: '三原市', min: 30, yen: 3200, assist: 1000 }
+];
 function frSave() { try { localStorage.setItem(FRKEY, JSON.stringify(FR)); } catch (e) {} }
 function frLoad() {
   try {
@@ -3159,6 +3183,12 @@ function frLoad() {
   FR.err = '';
 }
 if (FR.on) frLoad();
+if (FR.on) {
+  /* 前の版で「ホーム」まで進んでいた端末は、完了の画面から入り直す */
+  if (FR.step === 'home') FR.step = FR.setupDone ? 's-done' : 's-name';
+  /* 設定を終えた端末は、初期の流れではなく通常の画面から始める */
+  if (FR.graduated) FR.on = false;
+}
 var frSeq = 0;
 function frId(p) { frSeq++; return p + Date.now().toString(36) + frSeq; }
 function frPatient(id) { for (var i = 0; i < FR.patients.length; i++) if (FR.patients[i].id === id) return FR.patients[i]; return null; }
@@ -3186,23 +3216,28 @@ function renderFirstRun() {
   else if (s === 'line') frViewLine();
   else if (s === 's-name') frViewSetupName();
   else if (s === 's-price') frViewSetupPrice();
+  else if (s === 's-region') frViewRegion();
   else if (s === 's-cando') frViewSetupCando();
+  else if (s === 's-car') frViewCar();
+  else if (s === 's-done') frViewDone();
   else if (s === 'pt-new') frViewPtNew();
   else if (s === 'karte') frViewKarte();
   else if (s === 'bk-date' || s === 'bk-time' || s === 'bk-place' || s === 'bk-kind' || s === 'bk-check') frViewBook();
   else if (s === 'bk-done') frViewBookDone();
   else if (s === 'connect') frViewConnect();
-  else frViewHome();
+  else if (FR.setupDone) frEnterNormal();
+  else frGo('s-name');
 }
 
-/* 段階1：最初の画面。招待コードの入力欄と「招待コードが無い方」の入口だけ */
+/* 段階1：最初の画面。上が「コードが無い方＝新しく始める」、下がコード入力。
+   見出しとボタンで同じ文言を重ねない */
 function frViewCode() {
-  var h = '<h2 class="sec">招待コードを入れてください</h2>' +
-    '<div class="note" style="font-size:15px;margin-bottom:10px;">LINEで届いた、6桁の数字です。</div>' +
+  var h = '<h2 class="sec">はじめて使う方</h2>' +
+    '<button type="button" class="btn main big" id="frNoCode">招待コードなしで始める</button>' +
+    '<h2 class="sec" style="margin-top:26px;">招待コードをお持ちの方</h2>' +
+    '<div class="note" style="font-size:15px;margin-bottom:10px;">LINEで届いた、6桁の数字を入れてください。</div>' +
     '<input type="text" class="fr-code" id="frCodeIn" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" value="' + esc(FR.code) + '">' +
-    frErrHtml() +
-    '<h2 class="sec" style="margin-top:24px;">招待コードが無い方</h2>' +
-    '<button type="button" class="pick" id="frNoCode"><span class="n">招待コードが無い方</span><span class="s">押すと、コードなしで始める画面に進みます</span></button>';
+    frErrHtml();
   frSet('はじめる', h);
   $('frCodeIn').addEventListener('input', function () {
     var v = this.value.replace(/[^0-9]/g, '');
@@ -3227,7 +3262,10 @@ function frViewLine() {
     '<button type="button" class="btn main big" id="frLineGo">LINEでログイン</button>' +
     '<div style="margin-top:12px;"><button type="button" class="btn" id="frLineBack">戻る</button></div>';
   frSet('はじめる', h);
-  $('frLineGo').addEventListener('click', function () { frGo(FR.setupDone ? 'home' : 's-name'); });
+  $('frLineGo').addEventListener('click', function () {
+    if (FR.graduated) frEnterNormal();
+    else frGo(FR.setupDone ? 's-done' : 's-name');
+  });
   $('frLineBack').addEventListener('click', function () { frGo('code'); });
 }
 
@@ -3247,12 +3285,18 @@ function frViewSetupName() {
   });
 }
 
-/* 段階2-2：料金。地域（広島市）の料金が最初から入っていて、直すだけの形。
-   数字は広島市の公表料金の例（時間制30分ごとに3,600円、乗降介助1,000円） */
+/* 段階2-2：料金。地域の料金が最初から入っていて、直すだけの形。
+   「地域」の所には、なぜその地域なのか（出所）と、直し方を出す。
+   試作では位置情報を使わないので、判定した事にして見せる */
 function frViewSetupPrice() {
+  var src = FR.regionManual
+    ? '地域は、' + esc(FR.region) + 'が選ばれています。'
+    : '今いる場所から、' + esc(FR.region) + 'と判定しました。違う地域の時は、地域を選び直してください。';
   var h = '<h2 class="sec">料金を決めます</h2>' +
-    '<div class="note" style="font-size:15px;margin-bottom:6px;">広島市の料金が、最初から入っています。変える所だけ、数字を直してください。</div>' +
-    '<div class="kv"><div class="k">地域</div><div class="v">広島市</div></div>' +
+    '<div class="kv"><div class="k">地域</div><div class="v">' + esc(FR.region) + '</div></div>' +
+    '<div class="note" style="font-size:15px;margin:4px 0 10px;">' + src + '</div>' +
+    '<div style="margin-bottom:12px;"><button type="button" class="btn" id="frRegionBtn">地域を選び直す</button></div>' +
+    '<div class="note" style="font-size:15px;margin-bottom:6px;">' + esc(FR.region) + 'の料金が、最初から入っています。変える所だけ、数字を直してください。</div>' +
     '<label class="fl">時間制の料金</label>' +
     '<div class="row"><input type="number" id="frPMin" value="' + FR.priceMin + '"><span style="font-weight:800;white-space:nowrap;">分ごとに</span><input type="number" id="frPYen" value="' + FR.priceYen + '"><span style="font-weight:800;">円</span></div>' +
     '<label class="fl">乗降介助（1回）</label>' +
@@ -3261,6 +3305,7 @@ function frViewSetupPrice() {
     '<div style="margin-top:16px;"><button type="button" class="btn main big" id="frPriceGo">この料金で始める</button></div>' +
     '<div style="margin-top:10px;"><button type="button" class="btn" id="frPriceLater">後で</button></div>';
   frSet('最初の設定', h);
+  $('frRegionBtn').addEventListener('click', function () { frGo('s-region'); });
   $('frPMin').addEventListener('input', function () { FR.priceMin = parseInt(this.value, 10) || 0; });
   $('frPYen').addEventListener('input', function () { FR.priceYen = parseInt(this.value, 10) || 0; });
   $('frPAssist').addEventListener('input', function () { FR.assistYen = parseInt(this.value, 10) || 0; });
@@ -3271,8 +3316,31 @@ function frViewSetupPrice() {
   $('frPriceLater').addEventListener('click', function () { FR.priceDone = false; frAfterPrice(); });
 }
 function frAfterPrice() {
-  if (FR.returnTo === 'home') { FR.returnTo = ''; frGo('home'); }
+  if (FR.returnTo === 'normal') { FR.returnTo = ''; frSave(); frEnterNormal(); }
   else frGo('s-cando');
+}
+
+/* 地域の選び直し：一覧から1つ選ぶと、その地域の料金が入った状態で料金の画面に戻る */
+function frViewRegion() {
+  var h = '<h2 class="sec">地域を選んでください</h2>' +
+    '<div class="note" style="font-size:15px;margin-bottom:10px;">自分の営業する地域を、1つ選んでください。その地域の料金が入ります。</div>' +
+    FR_REGIONS.map(function (r) {
+      return '<button type="button" class="pick" data-region="' + esc(r.name) + '"><span class="n">' + esc(r.name) + '</span><span class="s">' + r.min + '分ごとに ' + r.yen.toLocaleString('ja-JP') + '円／乗降介助 ' + r.assist.toLocaleString('ja-JP') + '円</span></button>';
+    }).join('') +
+    '<div style="margin-top:10px;"><button type="button" class="btn" id="frRegionBack">戻る</button></div>';
+  frSet('最初の設定', h);
+  var bs = document.querySelectorAll('#view-home [data-region]');
+  for (var i = 0; i < bs.length; i++) bs[i].addEventListener('click', function () {
+    var nm = this.getAttribute('data-region');
+    for (var j = 0; j < FR_REGIONS.length; j++) {
+      if (FR_REGIONS[j].name === nm) {
+        FR.region = nm; FR.regionManual = true;
+        FR.priceMin = FR_REGIONS[j].min; FR.priceYen = FR_REGIONS[j].yen; FR.assistYen = FR_REGIONS[j].assist;
+      }
+    }
+    frGo('s-price');
+  });
+  $('frRegionBack').addEventListener('click', function () { frGo('s-price'); });
 }
 
 /* 段階2-3：できる事と資機材。選ぶだけ。「後で」も選べる */
@@ -3291,8 +3359,125 @@ function frViewSetupCando() {
     else { FR.cando.push(v); this.classList.add('on'); }
     frSave();
   });
-  $('frCandoGo').addEventListener('click', function () { FR.candoDone = true; FR.setupDone = true; frGo('home'); });
-  $('frCandoLater').addEventListener('click', function () { FR.candoDone = false; FR.setupDone = true; frGo('home'); });
+  $('frCandoGo').addEventListener('click', function () { FR.candoDone = true; frAfterCando(); });
+  $('frCandoLater').addEventListener('click', function () { FR.candoDone = false; frAfterCando(); });
+}
+function frAfterCando() {
+  if (FR.returnTo === 'normal') { FR.returnTo = ''; frSave(); frEnterNormal(); }
+  else frGo('s-car');
+}
+
+/* 段階2-4：車両情報。自分の事なので、初期設定の中で先に入れる。
+   入れるのは車の種類と、車いすのまま乗れるかどうかだけ */
+function frViewCar() {
+  var h = '<h2 class="sec">車の事を入れてください</h2>' +
+    '<label class="fl">車の種類</label><input type="text" id="frCarType" value="' + esc(FR.carType) + '" placeholder="例：ハイエース">' +
+    '<label class="fl">車いすのまま乗れますか</label>' +
+    '<div class="optrow" id="frCarRide">' +
+    ['乗れます', '乗れません'].map(function (v) {
+      return '<button type="button" class="opt' + (FR.carRide === v ? ' on' : '') + '" data-v="' + v + '">' + v + '</button>';
+    }).join('') + '</div>' +
+    frErrHtml() +
+    '<div style="margin-top:16px;"><button type="button" class="btn main big" id="frCarGo">次へ</button></div>' +
+    '<div style="margin-top:10px;"><button type="button" class="btn" id="frCarLater">後で</button></div>';
+  frSet('最初の設定', h);
+  $('frCarType').addEventListener('input', function () { FR.carType = this.value; });
+  var bs = $('frCarRide').querySelectorAll('.opt');
+  for (var i = 0; i < bs.length; i++) bs[i].addEventListener('click', function () {
+    FR.carRide = this.getAttribute('data-v');
+    for (var j = 0; j < bs.length; j++) bs[j].classList.toggle('on', bs[j] === this);
+    frSave();
+  });
+  $('frCarGo').addEventListener('click', function () {
+    if (!FR.carType.trim() && !FR.carRide) { FR.err = '車の種類か、車いすのまま乗れるかどうかを入れてください。「後で」でも大丈夫です。'; frSave(); renderFirstRun(); return; }
+    FR.vehicleDone = true; frAfterCar();
+  });
+  $('frCarLater').addEventListener('click', function () { FR.vehicleDone = false; frAfterCar(); });
+}
+function frAfterCar() {
+  if (FR.returnTo === 'normal') { FR.returnTo = ''; frSave(); frEnterNormal(); }
+  else { FR.setupDone = true; frGo('s-done'); }
+}
+
+/* 設定の完了：自分の事がひと通り終わった事をはっきり見せてから、通常の画面へ */
+function frViewDone() {
+  var h = '<h2 class="sec">設定が終わりました</h2>' +
+    '<div class="note" style="font-size:15px;margin-bottom:12px;">自分の設定は、ひと通り終わりました。患者さんや予約は、これから自分のタイミングで入れてください。</div>' +
+    '<div class="kv"><div class="k">名前</div><div class="v">' + esc(FR.name) + 'さん</div></div>' +
+    (FR.shop ? '<div class="kv"><div class="k">屋号</div><div class="v">' + esc(FR.shop) + '</div></div>' : '') +
+    '<div class="kv"><div class="k">料金</div><div class="v">' + (FR.priceDone ? esc(FR.region) + '／' + FR.priceMin + '分ごとに ' + frYen(FR.priceYen) : 'まだ入れていません') + '</div></div>' +
+    '<div class="kv"><div class="k">できる事</div><div class="v">' + (FR.candoDone && FR.cando.length ? esc(FR.cando.join('、')) : 'まだ選んでいません') + '</div></div>' +
+    '<div class="kv"><div class="k">車</div><div class="v">' + (FR.vehicleDone ? esc(FR.carType || '') + (FR.carRide ? '／車いすのまま' + esc(FR.carRide) : '') : 'まだ入れていません') + '</div></div>' +
+    '<div style="margin-top:16px;"><button type="button" class="btn main big" id="frDoneGo">アプリを開く</button></div>';
+  frSet('最初の設定', h);
+  $('frDoneGo').addEventListener('click', function () { frEnterNormal(); });
+}
+
+/* 初期の流れを抜けて、通常の画面（タブ付き）へ入る */
+function frEnterNormal() {
+  FR.graduated = true; FR.setupDone = true; FR.on = false;
+  frSave();
+  var tb = $('tabbar'); if (tb) tb.style.display = '';
+  render();
+}
+
+/* ---------- 通常ホームに出る小さい枠（first-run を通過した端末だけ） ----------
+   通常の利用者には何も出ない。「最初にやる事」は後で項目の回収用で最大4項目、
+   1つずつ消せる。試しの予約は通常の予約の流れ（startBook）へ入る */
+function frExtrasData() {
+  try { var d = JSON.parse(localStorage.getItem(FRKEY)); if (d && d.graduated) return d; } catch (e) {}
+  return null;
+}
+function frExtrasHtml() {
+  try {
+    var d = frExtrasData();
+    if (!d) return '';
+    var items = [];
+    if (!d.priceDone) items.push({ k: 'price', label: '料金を入れる' });
+    if (!d.candoDone) items.push({ k: 'cando', label: 'できる事を選ぶ' });
+    if (!d.vehicleDone) items.push({ k: 'car', label: '車の事を入れる' });
+    items = items.filter(function (x) { return !(d.dismissed && d.dismissed[x.k]); }).slice(0, 4);
+    var showTrial = !(d.dismissed && d.dismissed.trial);
+    if (!items.length && !showTrial) return '';
+    var h = '<div class="frx">';
+    if (items.length) {
+      h += '<div class="frx-t">最初にやる事</div>' + items.map(function (t) {
+        return '<div class="frx-item"><button type="button" class="frx-go" data-frx="' + t.k + '">' + t.label + '</button><button type="button" class="frx-del" data-frxdel="' + t.k + '">消す</button></div>';
+      }).join('');
+    }
+    if (showTrial) {
+      h += '<div class="frx-item"><button type="button" class="frx-go" data-frx="trial">試しに予約を1件入れてみる</button><button type="button" class="frx-del" data-frxdel="trial">消す</button></div>';
+    }
+    h += '</div>';
+    return h;
+  } catch (e) { return ''; }
+}
+function frBindExtras() {
+  var root = $('view-home'); if (!root) return;
+  var gos = root.querySelectorAll('[data-frx]');
+  for (var i = 0; i < gos.length; i++) gos[i].addEventListener('click', function () {
+    var k = this.getAttribute('data-frx');
+    if (k === 'trial') { startBook(); return; }
+    frReopen(k);
+  });
+  var dels = root.querySelectorAll('[data-frxdel]');
+  for (var j = 0; j < dels.length; j++) dels[j].addEventListener('click', function () {
+    var k = this.getAttribute('data-frxdel');
+    var d = frExtrasData(); if (!d) return;
+    d.dismissed = d.dismissed || {}; d.dismissed[k] = true;
+    try { localStorage.setItem(FRKEY, JSON.stringify(d)); } catch (e) {}
+    if (typeof FR !== 'undefined' && FR) FR.dismissed = d.dismissed;
+    render();
+  });
+}
+/* 後で項目の画面だけを、初期の流れ側で開き直す。終わったら通常の画面へ戻る */
+function frReopen(k) {
+  frLoad();
+  FR.on = true;
+  FR.returnTo = 'normal';
+  FR.step = k === 'price' ? 's-price' : (k === 'cando' ? 's-cando' : 's-car');
+  frSave();
+  renderFirstRun();
 }
 
 /* 段階3〜5の土台：ホーム。「最初にやる事」は、終わった物から消えていく */
