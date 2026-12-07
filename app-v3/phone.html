@@ -127,6 +127,7 @@
     border-radius: 12px; padding: 11px 13px; margin-bottom: 8px; cursor: pointer; font-family: inherit; color: #1c2b26;
   }
   .pick .n { font-size: 18px; font-weight: 800; }
+  .pick.tm { width: auto; text-align: center; padding-left: 22px; padding-right: 22px; }
   .pick .s { font-size: 13.5px; color: #5f7477; margin-top: 1px; display: block; }
   .pick.sel { border-color: #12808a; background: #e8f5f4; }
   .pick:disabled { opacity: .55; cursor: default; }
@@ -1847,19 +1848,23 @@ function renderBook() {
   if (reg.step === 'time') {
     h += '<h2 class="sec" style="margin-top:0;">' + CT.fmtDate(reg.date) + '、何時ですか</h2>';
     var times = (p2.usualTimes && p2.usualTimes.length) ? p2.usualTimes : ['9:00', '13:00'];
-    h += times.map(function (t) {
-      return '<button class="pick" data-tm="' + t + '"><span class="n">' + esc(t) + '</span></button>';
-    }).join('');
+    h += '<div class="optrow">' + times.map(function (t) {
+      return '<button class="pick tm" data-tm="' + t + '"><span class="n">' + esc(t) + '</span></button>';
+    }).join('') + '</div>';
     h += '<label class="fl">ほかの時刻なら、ここで選べます</label><div class="row">' +
-      '<input type="time" id="regTimeIn" value="09:00"><button class="btn main" id="regTimeGo" style="white-space:nowrap;">この時刻で進む</button></div>';
+      '<input type="time" id="regTimeIn"><button class="btn main" id="regTimeGo" style="white-space:nowrap;" disabled>この時刻で進む</button></div>';
     h += '<div style="margin-top:14px;"><button class="btn" id="regBack2">← 日付を選び直す</button></div></div>';
     $('view-home').innerHTML = h;
     var tb = $('view-home').querySelectorAll('[data-tm]');
     for (var m = 0; m < tb.length; m++) tb[m].addEventListener('click', function () {
       reg.time = this.getAttribute('data-tm'); reg.step = 'detail'; renderBook();
     });
-    $('regTimeGo').addEventListener('click', function () {
-      var v = $('regTimeIn').value; if (!v) return;
+    var tIn = $('regTimeIn'), tGo = $('regTimeGo');
+    var tSync = function () { tGo.disabled = !tIn.value; };
+    tIn.addEventListener('input', tSync);
+    tIn.addEventListener('change', tSync);
+    tGo.addEventListener('click', function () {
+      var v = tIn.value; if (!v) return;
       reg.time = v; reg.step = 'detail'; renderBook();
     });
     $('regBack2').addEventListener('click', function () { reg.step = 'date'; renderBook(); });
