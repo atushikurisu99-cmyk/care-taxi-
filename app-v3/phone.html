@@ -367,7 +367,6 @@
   <nav class="tabbar" id="tabbar">
     <button type="button" data-tab="home" class="on"><span class="tic">🏠</span>ホーム<span class="tbadge" id="tabBadge" style="display:none;"></span></button>
     <button type="button" data-tab="request"><span class="tic">📩</span>依頼する</button>
-    <button type="button" data-tab="group"><span class="tic">👥</span>グループ</button>
     <button type="button" data-tab="calendar"><span class="tic">📅</span>カレンダー</button>
     <button type="button" data-tab="menu"><span class="tic">☰</span>メニュー</button>
   </nav>
@@ -467,7 +466,8 @@ function goTab(tab) {
   if (tab !== 'home') homeMode = 'list';
   if (tab === 'menu' && menuMode !== 'top' && menuMode !== 'karte') { /* 階層は保つ */ }
   var tabs = $('tabbar').querySelectorAll('button');
-  for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('on', tabs[i].getAttribute('data-tab') === tab);
+  /* グループはタブではなくメニューの先の画面なので、その間はメニューのタブを光らせる */
+  for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('on', tabs[i].getAttribute('data-tab') === tab || (tab === 'group' && tabs[i].getAttribute('data-tab') === 'menu'));
   $('view-home').classList.toggle('on', tab === 'home');
   $('view-request').classList.toggle('on', tab === 'request');
   $('view-group').classList.toggle('on', tab === 'group');
@@ -2180,7 +2180,7 @@ function renderReqAction(r) {
       tIssues.map(function (iss) { return timeIssueSpan(iss); }).join('') +
       '</button>';
   });
-  if (!S.contractors.length) h += '<div class="empty">協力業者さんはまだいません。「グループ」から登録できます。</div>';
+  if (!S.contractors.length) h += '<div class="empty">協力業者さんはまだいません。「メニュー」の「協力業者」から登録できます。</div>';
   h += '<div id="reqConfirm"></div>';
   box.innerHTML = h;
   var picks = box.querySelectorAll('[data-req]');
@@ -2206,18 +2206,20 @@ function renderReqAction(r) {
 /* ---------- グループ（繋がっている相手） ---------- */
 var groupFormOpen = false;
 var newCanDo = [];
+var groupDetailId = null;   /* null=一覧／'self'=自分の詳細／業者さんのid=その方の詳細 */
 function renderGroup() {
+  if (groupDetailId) { renderGroupDetail(); return; }
   var h = '<div class="scroll">';
+  h += '<div style="margin-bottom:10px;"><button class="btn" id="gpBack">← メニューへ戻る</button></div>';
   h += '<h2 class="sec">繋がっている相手</h2>';
   var m = me();
   /* 相手の一覧に自分は入れない（自分のカードは上に別に出ている。
      ここに自分が出ると、自分で自分の連携を外せてしまう） */
   var partners = S.contractors.filter(function (ct) { return ct.id !== meId; });
   if (m) {
-    h += '<div class="card flat"><div class="top"><span class="name">自分（' + esc(m.name) + 'さん）</span><span class="grow"></span><span class="regok">登録済</span></div>' +
-      (m.vehicle ? '<div class="kv"><div class="k">車両</div><div class="v">' + esc(m.vehicle) + '</div></div>' : '') +
-      (m.canDo && m.canDo.length ? '<div class="kv"><div class="k">できる事</div><div class="v">' + esc(m.canDo.join('、')) + '</div></div>' : '') +
-      '<div class="note" style="margin-top:5px;">自分の内容は、メニューの「自社設定」で変えられます。</div></div>';
+    h += '<div class="card" data-gopen="self"><div class="top"><span class="name">自分（' + esc(m.name) + 'さん）</span><span class="grow"></span><span class="regok">登録済</span></div>' +
+      (m.kana && m.kana !== m.name ? '<div class="sub">' + esc(m.kana) + '</div>' : '') +
+      '</div>';
   }
   h += '<div class="row" style="margin:10px 0 12px;"><span class="grow" style="font-weight:800;">協力業者さん ' + partners.length + '人</span>' +
     '<button class="btn main" id="ctAddBtn">＋ 協力業者さんを登録</button></div>';
@@ -2234,39 +2236,22 @@ function renderGroup() {
       '<label class="fl">保険の期限</label><input type="date" id="ncIns">' +
       '<div style="margin-top:14px;"><button class="btn main" id="ncGo">登録する</button></div></div>';
   }
+  /* 一覧のカードは2行に揃える（1行目=名前と登録済の印、2行目=読み仮名）。
+     詳しい内容と「連携を外す」は、タップして開く詳細に出す */
   h += partners.map(function (ct) {
-    var invite = '';
-    if (!ct.registered) {
-      var remainTxt = '出したばかりです';
-      if (ct.invitedAt) {
-        var remain = Math.ceil((Date.parse(ct.invitedAt) + 30 * 60000 - Date.now()) / 60000);
-        remainTxt = remain > 0 ? 'あと約' + remain + '分です' : '時間が過ぎています';
-      }
-      invite = '<div class="kv"><div class="k">案内の残り</div><div class="v">' + remainTxt + '</div></div>' +
-        '<div style="margin-top:10px;"><button class="btn" data-reinvite="' + ct.id + '">もう一度案内する</button></div>';
-    }
-    var unlink = '';
-    if (ct.registered) {
-      unlink = '<div style="margin-top:12px;"><button class="btn warn" data-unlink="' + ct.id + '">連携を外す</button></div>' +
-        '<div data-unlinkbox="' + ct.id + '"></div>';
-    }
-    /* 相手の電話番号と車検・保険の期限は、スマホでは出さない（タブレット側で見る） */
-    return '<div class="card flat">' +
+    return '<div class="card" data-gopen="' + ct.id + '">' +
       '<div class="top"><span class="name">' + esc(ct.name) + 'さん</span>' +
-      (ct.kana && ct.kana !== ct.name ? '<span style="font-size:14px;color:#5f7477;font-weight:700;">' + esc(ct.kana) + '</span>' : '') +
       '<span class="grow"></span>' +
       (ct.registered ? '<span class="regok">登録済</span>' : '') +
       '</div>' +
-      (ct.person && ct.person !== ct.kana && ct.person !== ct.name ? '<div class="kv"><div class="k">使う人</div><div class="v">' + esc(ct.person) + 'さん</div></div>' : '') +
-      (ct.vehicle ? '<div class="kv"><div class="k">車両</div><div class="v">' + esc(ct.vehicle) + '</div></div>' : '') +
-      (ct.canDo && ct.canDo.length ? '<div class="kv"><div class="k">できる事</div><div class="v">' + esc(ct.canDo.join('、')) + '</div></div>' : '') +
-      (ct.registered ? '' : '<div class="kv"><div class="k">登録の状態</div><div class="v">まだ登録していません</div></div>') +
-      invite + unlink + '</div>';
+      (ct.kana && ct.kana !== ct.name ? '<div class="sub">' + esc(ct.kana) + '</div>' : '') +
+      '</div>';
   }).join('');
   if (!partners.length && !groupFormOpen) h += '<div class="empty">協力業者さんはまだいません。上のボタンから登録できます。</div>';
   h += '<div class="note">相手ごとに繋がります。ほかの相手の事は、この画面には出ません。</div>';
   h += '</div>';
   $('view-group').innerHTML = h;
+  $('gpBack').addEventListener('click', function () { groupDetailId = null; menuMode = 'top'; goTab('menu'); });
   $('ctAddBtn').addEventListener('click', function () { groupFormOpen = !groupFormOpen; renderGroup(); });
   var canBox = $('ncCan');
   if (canBox) {
@@ -2294,6 +2279,64 @@ function renderGroup() {
     newCanDo = []; groupFormOpen = false;
     renderGroup();
   });
+  var ops = $('view-group').querySelectorAll('[data-gopen]');
+  for (var oi = 0; oi < ops.length; oi++) ops[oi].addEventListener('click', function () {
+    groupDetailId = this.getAttribute('data-gopen');
+    groupFormOpen = false;
+    renderGroup();
+  });
+}
+
+/* グループの詳細（カードをタップして開く先）。一覧に出さない詳しい内容と
+   「連携を外す」はここに置く。自分の詳細には、自社設定への案内を置く */
+function renderGroupDetail() {
+  var h = '<div class="scroll">';
+  h += '<div style="margin-bottom:10px;"><button class="btn" id="gdBack">← 一覧へ戻る</button></div>';
+  if (groupDetailId === 'self') {
+    var m = me();
+    if (!m) { groupDetailId = null; renderGroup(); return; }
+    h += '<div class="card flat"><div class="top"><span class="name">自分（' + esc(m.name) + 'さん）</span><span class="grow"></span><span class="regok">登録済</span></div>' +
+      (m.kana && m.kana !== m.name ? '<div class="kv"><div class="k">フリガナ</div><div class="v">' + esc(m.kana) + '</div></div>' : '') +
+      (m.vehicle ? '<div class="kv"><div class="k">車両</div><div class="v">' + esc(m.vehicle) + '</div></div>' : '') +
+      '<div class="note" style="margin-top:5px;">自分の内容は、メニューの「自社設定」で変えられます。</div></div>';
+  } else {
+    var ct = CT.contractor(groupDetailId);
+    if (!ct) { groupDetailId = null; renderGroup(); return; }
+    var invite = '';
+    if (!ct.registered) {
+      var remainTxt = '出したばかりです';
+      if (ct.invitedAt) {
+        var remain = Math.ceil((Date.parse(ct.invitedAt) + 30 * 60000 - Date.now()) / 60000);
+        remainTxt = remain > 0 ? 'あと約' + remain + '分です' : '時間が過ぎています';
+      }
+      invite = '<div class="kv"><div class="k">登録の状態</div><div class="v">まだ登録していません</div></div>' +
+        '<div class="kv"><div class="k">案内の残り</div><div class="v">' + remainTxt + '</div></div>' +
+        '<div style="margin-top:10px;"><button class="btn" data-reinvite="' + ct.id + '">もう一度案内する</button></div>';
+    }
+    var unlink = '';
+    if (ct.registered) {
+      unlink = '<div style="margin-top:12px;"><button class="btn warn" data-unlink="' + ct.id + '">連携を外す</button></div>' +
+        '<div data-unlinkbox="' + ct.id + '"></div>';
+    }
+    /* 相手の電話番号と車検・保険の期限は、スマホでは出さない（タブレット側で見る） */
+    h += '<div class="card flat">' +
+      '<div class="top"><span class="name">' + esc(ct.name) + 'さん</span>' +
+      '<span class="grow"></span>' +
+      (ct.registered ? '<span class="regok">登録済</span>' : '') +
+      '</div>' +
+      (ct.kana && ct.kana !== ct.name ? '<div class="kv"><div class="k">フリガナ</div><div class="v">' + esc(ct.kana) + '</div></div>' : '') +
+      (ct.person && ct.person !== ct.kana && ct.person !== ct.name ? '<div class="kv"><div class="k">使う人</div><div class="v">' + esc(ct.person) + 'さん</div></div>' : '') +
+      (ct.vehicle ? '<div class="kv"><div class="k">車両</div><div class="v">' + esc(ct.vehicle) + '</div></div>' : '') +
+      invite + unlink + '</div>';
+  }
+  h += '</div>';
+  $('view-group').innerHTML = h;
+  $('gdBack').addEventListener('click', function () { groupDetailId = null; renderGroup(); });
+  bindGroupActions();
+}
+
+/* 詳細の中の「もう一度案内する」「連携を外す」の動き（従来どおり） */
+function bindGroupActions() {
   var rbs = $('view-group').querySelectorAll('[data-reinvite]');
   for (var ri = 0; ri < rbs.length; ri++) rbs[ri].addEventListener('click', function () {
     var ct2 = CT.contractor(this.getAttribute('data-reinvite'));
@@ -2310,7 +2353,7 @@ function renderGroup() {
       esc(ct3.name) + 'さんの登録と、その方の自分の予定が消えます。終わっていない仕事は、誰にも依頼していない状態に戻ります。' +
       '<div class="row" style="margin-top:9px;"><button class="btn danger" id="unlinkYes">外す</button><button class="btn" id="unlinkNo">やめる</button></div></div>';
     $('unlinkYes').addEventListener('click', function () {
-      CT.unlinkContractor(ct3.loginId).then(function () { render(); });
+      CT.unlinkContractor(ct3.loginId).then(function () { groupDetailId = null; render(); });
     });
     $('unlinkNo').addEventListener('click', function () { box.innerHTML = ''; });
   });
