@@ -20,7 +20,7 @@
     touch-action: manipulation;
   }
   #app { display: flex; flex-direction: column; height: 100%; max-width: 480px; margin: 0 auto; background: #f0f7f6; }
-  /* 共通の帯：左にライマネと日付・時刻、右上に画面の名前（スマホモックの形） */
+  /* 共通の帯：左にライマネと日付・時刻だけ（画面の名前は帯に出さない） */
   .apphead {
     flex: 0 0 auto; height: 76px; display: flex; align-items: center; padding: 8px 16px;
     background: linear-gradient(120deg, #0d5a63 0%, #12808a 60%, #17a398 100%);
@@ -28,7 +28,6 @@
   }
   .apphead .band-app { font-size: 11px; font-weight: 700; opacity: 0.85; letter-spacing: 3px; }
   .apphead .band-date { font-size: 20px; font-weight: 800; margin-top: 1px; white-space: nowrap; }
-  .apphead .band-screen { margin-left: auto; font-size: 20px; font-weight: 900; white-space: nowrap; }
   /* 下タブ */
   .tabbar {
     flex: 0 0 auto; display: flex; background: #ffffff; border-top: 1px solid #a8cfcb;
@@ -39,7 +38,8 @@
     font-size: 13px; font-weight: 700; color: #5f7477; cursor: pointer; font-family: inherit;
   }
   .tabbar button .tic { display: block; font-size: 20px; line-height: 1.2; font-weight: 400; }
-  .tabbar button.on { color: #0d6e78; }
+  .tabbar button.on { color: #0d6e78; font-weight: 900; background: #e8f5f4; box-shadow: inset 0 3px 0 #12808a; }
+  .tabbar button.on .tic { font-weight: 900; }
   .tbadge {
     display: inline-block; min-width: 21px; text-align: center; margin-left: 5px;
     background: #c26a00; color: #fff; border-radius: 999px; padding: 0 5px;
@@ -315,7 +315,6 @@
       <div class="band-app">ライマネ</div>
       <div class="band-date" id="bandDate"></div>
     </div>
-    <div class="band-screen" id="bandScreen">ホーム</div>
   </div>
   <div class="lr-banner" id="lrBanner" style="display:none;">生活道路に入りました<span class="sub2">ゆっくり走ってください</span></div>
   <main>
@@ -419,36 +418,9 @@ var menuMode = 'top';       /* top | karte | kartePt | money | price | plans | m
 var karteId = null;
 var reqSelId = null;
 
-function bandTitle() {
-  if (!me()) return 'ホーム';
-  if (curTab === 'home') {
-    if (homeMode === 'book') return '予約を受ける';
-    if (homeMode === 'detail') return '仕事の内容';
-    return 'ホーム';
-  }
-  if (curTab === 'request') return '依頼する';
-  if (curTab === 'group') return 'グループ';
-  if (curTab === 'calendar') return 'カレンダー';
-  if (curTab === 'menu') {
-    if (menuMode === 'karte' || menuMode === 'kartePt') return 'カルテ';
-    if (menuMode === 'money') return '請求と支払';
-    if (menuMode === 'price') return '自分の料金の設定';
-    if (menuMode === 'plans') return '自分の予定';
-    if (menuMode === 'me') return '自分の情報';
-    return 'メニュー';
-  }
-  return 'ホーム';
-}
 function renderBand() {
-  if (typeof FR !== 'undefined' && FR && FR.on) {
-    var fd = new Date();
-    $('bandDate').textContent = CT.fmtDate(CT.today()) + ' ' + (fd.getHours() < 10 ? '0' : '') + fd.getHours() + ':' + (fd.getMinutes() < 10 ? '0' : '') + fd.getMinutes();
-    $('bandScreen').textContent = FR.band || 'はじめる';
-    return;
-  }
   var d = new Date();
   $('bandDate').textContent = CT.fmtDate(CT.today()) + ' ' + (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
-  $('bandScreen').textContent = bandTitle();
 }
 function goTab(tab) {
   curTab = tab;
@@ -3206,7 +3178,6 @@ function frSet(band, h) {
   FR.band = band;
   var d = new Date();
   $('bandDate').textContent = CT.fmtDate(CT.today()) + ' ' + (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
-  $('bandScreen').textContent = band;
   $('view-home').innerHTML = '<div class="scroll">' + h + '</div>';
 }
 function renderFirstRun() {
