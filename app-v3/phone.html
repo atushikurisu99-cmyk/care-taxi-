@@ -271,32 +271,35 @@
   .caljob .cb { flex: 1; }
   .caljob .cn { font-size: 15px; font-weight: 700; }
   .caljob .cr { font-size: 12px; color: #5f7477; margin-top: 1px; }
-  /* カレンダーのタイムライン（選んだ日を縦の時間軸で見る）。
+  /* カレンダーのタイムライン（選んだ日を横の時間軸で見る）。
+     ブロックの左位置と幅は、予約の時刻と所要時間にそのまま比例させる。
      ブロックの無い時間がそのまま空き時間として見える形にする */
-  .tl { position: relative; margin: 2px 0 14px; }
-  .tl-hlab {
-    position: absolute; left: 0; width: 38px; text-align: right;
-    font-size: 11.5px; font-weight: 800; color: #5f7477; line-height: 1;
+  .htl { margin: 2px 0 14px; }
+  .htl-labels { position: relative; height: 18px; margin-bottom: 2px; }
+  .htl-lab {
+    position: absolute; top: 0; font-size: 11.5px; font-weight: 800;
+    color: #5f7477; line-height: 1; white-space: nowrap;
   }
-  .tl-body {
-    position: relative; margin-left: 46px;
-    background: #fff; border: 1px solid #d3e4e2; border-radius: 10px;
+  .htl-body {
+    position: relative; background: #fff; border: 1px solid #d3e4e2;
+    border-radius: 10px; padding: 8px 0; overflow: hidden;
   }
-  .tl-line { position: absolute; left: 0; right: 0; border-top: 1px solid #e4efed; }
-  .tl-line.first { border-top: none; }
-  .tl-pos { position: absolute; }
-  .tl-blk {
-    height: 100%; margin: 0 2px; border-radius: 8px; padding: 4px 8px;
+  .htl-grid { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px solid #eaf3f1; }
+  .htl-grid.maj { border-left-color: #d9e8e6; }
+  .htl-lane { position: relative; height: 42px; margin-left: 4px; margin-right: 4px; }
+  .htl-lane + .htl-lane { margin-top: 8px; }
+  .htl-blk {
+    position: absolute; top: 0; height: 100%; border-radius: 8px; padding: 4px 8px;
     overflow: hidden; cursor: pointer; box-sizing: border-box;
+    display: flex; align-items: center;
   }
-  .tl-blk .bt { font-size: 13.5px; font-weight: 900; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tl-blk .bs { font-size: 11.5px; font-weight: 700; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tl-blk.own { background: #12808a; color: #fff; }
-  .tl-blk.doing { background: #2f6fd0; color: #fff; }
-  .tl-blk.done { background: #e2e2e2; color: #555; }
-  .tl-blk.wait { background: #fff3a6; border: 2px solid #d8a400; color: #6d5c00; }
-  .tl-blk.pend { background: #fff; border: 2px solid #93a8ab; color: #1c2b26; }
-  .tl-blk.plan { background: #f2f5f3; border: 2px dashed #b9ccc2; color: #44564d; }
+  .htl-blk .bt { font-size: 12.5px; font-weight: 900; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .htl-blk.own { background: #12808a; color: #fff; }
+  .htl-blk.doing { background: #2f6fd0; color: #fff; }
+  .htl-blk.done { background: #e2e2e2; color: #555; }
+  .htl-blk.wait { background: #fff3a6; border: 2px solid #d8a400; color: #6d5c00; }
+  .htl-blk.pend { background: #fff; border: 2px solid #93a8ab; color: #1c2b26; }
+  .htl-blk.plan { background: #f2f5f3; border: 2px dashed #b9ccc2; color: #44564d; }
   /* メニュー */
   .menurow {
     display: flex; align-items: center; width: 100%; text-align: left;
@@ -2353,10 +2356,10 @@ function renderCalendar() {
      自分にだけ見える。見せ方はホームの「今日の自分の仕事」と同じ形） */
   var dPlans = S.privatePlans.filter(function (p) { return p.contractorId === meId && p.date === calSel; });
   h += '<h2 class="sec">' + CT.fmtDate(calSel) + 'の仕事</h2>';
-  /* 選んだ日は文字の一覧ではなく、縦の時間軸（タイムライン）で出す。
+  /* 選んだ日は文字の一覧ではなく、横の時間軸（タイムライン）で出す。
      自分の仕事・返事待ち・まだ決まっていない予約・自分の予定を同じ軸に置き、
      ブロックの無い時間がそのまま空き時間として見える形にする。
-     ブロックの長さは既存の決め（開始時刻＋所要時間）を使う */
+     ブロックの左位置と幅は、既存の決め（開始時刻＋所要時間）にそのまま比例させる */
   var blocks = [];
   function tlAddJob(r, kind) {
     /* store.js の slotOf と同じ決め。slotOf は CT に出ていないので、
@@ -2379,65 +2382,68 @@ function renderCalendar() {
   if (!blocks.length) {
     h += '<div class="empty">この日の仕事は入っていません。</div>';
   }
-  /* 軸の範囲は6時〜21時を基本に、外にある物に合わせて時間単位で広げる */
-  var axS = 6 * 60, axE = 21 * 60;
+  /* 軸の範囲は7時〜19時を基本に、外にある物に合わせて時間単位で広げる */
+  var axS = 7 * 60, axE = 19 * 60;
   onAxis.forEach(function (b) {
     if (b.s < axS) axS = Math.floor(b.s / 60) * 60;
     if (b.e > axE) axE = Math.ceil(b.e / 60) * 60;
   });
-  var PPM = 1;    /* 1分＝1px */
-  var MINH = 40;  /* ブロックの最小の高さpx（押せる大きさの確保） */
-  var axH = (axE - axS) * PPM;
-  /* 時刻が重なるブロックは横に並べる。並ぶ列の数と、自分の列を先に決める。
-     重なりの判定には、最小の高さぶんの長さも数える */
+  var axSpan = axE - axS;
+  function axPct(m) { return Math.round((m - axS) / axSpan * 10000) / 100; }
+  /* 段（レーン）分け：同じ段で前のブロックと重なる、または最小の隙間
+     （GAP分）が確保できないブロックは次の段へ置く。段は必要なだけ増える */
+  var GAP = 15;
   onAxis.sort(function (a, b) { return (a.s - b.s) || (a.e - b.e); });
-  onAxis.forEach(function (b) { b.ve = Math.max(b.e, b.s + MINH / PPM); });
-  var colEnds = [], cluster = [], clusterMaxEnd = -1;
-  function tlFlush() {
-    var n = Math.max(1, colEnds.length);
-    for (var ci = 0; ci < cluster.length; ci++) cluster[ci].cols = n;
-    cluster = []; colEnds = []; clusterMaxEnd = -1;
-  }
+  var laneEnds = [];
   onAxis.forEach(function (b) {
-    if (cluster.length && b.s >= clusterMaxEnd) tlFlush();
-    var col = -1;
-    for (var i3 = 0; i3 < colEnds.length; i3++) { if (colEnds[i3] <= b.s) { col = i3; break; } }
-    if (col < 0) { col = colEnds.length; colEnds.push(0); }
-    colEnds[col] = b.ve;
-    if (b.ve > clusterMaxEnd) clusterMaxEnd = b.ve;
-    b.col = col; cluster.push(b);
+    var lane = -1;
+    for (var i3 = 0; i3 < laneEnds.length; i3++) {
+      if (b.s >= laneEnds[i3] + GAP) { lane = i3; break; }
+    }
+    if (lane < 0) { lane = laneEnds.length; laneEnds.push(0); }
+    laneEnds[lane] = b.e;
+    b.lane = lane;
   });
-  tlFlush();
   function tlMinStr(m) {
     var hh = Math.floor(m / 60), mm = m % 60;
     return hh + ':' + (mm < 10 ? '0' : '') + mm;
   }
-  var tl = '<div class="tl">';
-  for (var hm = axS; hm <= axE; hm += 60) {
-    tl += '<div class="tl-hlab" style="top:' + ((hm - axS) * PPM - 6) + 'px;">' + (hm / 60) + ':00</div>';
-  }
-  tl += '<div class="tl-body" style="height:' + axH + 'px;">';
-  for (var hl = axS; hl < axE; hl += 60) {
-    tl += '<div class="tl-line' + (hl === axS ? ' first' : '') + '" style="top:' + ((hl - axS) * PPM) + 'px;"></div>';
-  }
-  tl += onAxis.map(function (b) {
-    var top = (b.s - axS) * PPM;
-    var ht = Math.max((b.e - b.s) * PPM, MINH);
-    var w = 100 / b.cols;
-    var pos = 'top:' + top + 'px;height:' + ht + 'px;left:' + (w * b.col) + '%;width:' + w + '%;';
+  function tlBlk(b) {
+    var pos = 'left:' + axPct(b.s) + '%;width:' + (Math.round((b.e - b.s) / axSpan * 10000) / 100) + '%;';
     if (b.p) {
-      return '<div class="tl-pos" data-plan="' + b.p.id + '" style="' + pos + '">' +
-        '<div class="tl-blk plan"><div class="bt">' + esc(b.p.start) + '〜' + esc(b.p.end) + ' 自分の予定</div>' +
-        '<div class="bs">' + esc(b.p.title) + '</div></div></div>';
+      return '<div class="htl-blk plan" data-plan="' + b.p.id + '" style="' + pos + '">' +
+        '<span class="bt">' + esc(b.p.start) + '〜' + esc(b.p.end) + ' 自分の予定' +
+        (b.p.title ? '（' + esc(b.p.title) + '）' : '') + '</span></div>';
     }
     var r = b.r;
     var pt = CT.patient(r.patientId);
-    var c = r.contractorId ? CT.contractor(r.contractorId) : null;
-    return '<div class="tl-pos" data-cjob="' + r.id + '" style="' + pos + '">' +
-      '<div class="tl-blk ' + b.kind + '"><div class="bt">' + esc(CT.fmtTime(r)) + '〜' + tlMinStr(b.e) + ' ' + esc(pt ? pt.name : '') + 'さん</div>' +
-      '<div class="bs">' + esc(r.jobType) + '／' + esc(r.fromPlace) + ' → ' + esc(r.toPlace) +
-      (c && b.kind !== 'pend' ? '／行く人：' + esc(c.name) + (!c.self ? 'さん' : '') : '') + '</div></div></div>';
-  }).join('');
+    return '<div class="htl-blk ' + b.kind + '" data-cjob="' + r.id + '" style="' + pos + '">' +
+      '<span class="bt">' + esc(CT.fmtTime(r)) + '〜' + tlMinStr(b.e) + ' ' + esc(pt ? pt.name : '') + 'さん</span></div>';
+  }
+  var tl = '<div class="htl">';
+  /* 時刻のラベルは2時間刻み。軸の端に来るラベルは内側へ寄せる */
+  tl += '<div class="htl-labels">';
+  var lab0 = Math.ceil(axS / 120) * 120;
+  for (var lm = lab0; lm <= axE; lm += 120) {
+    var lp = axPct(lm);
+    var lstyle = 'left:' + lp + '%;';
+    if (lp <= 0) lstyle += 'margin-left:0;';
+    else if (lp >= 100) lstyle += 'margin-left:-30px;';
+    else lstyle += 'margin-left:-15px;';
+    tl += '<span class="htl-lab" style="' + lstyle + '">' + (lm / 60) + ':00</span>';
+  }
+  tl += '</div>';
+  tl += '<div class="htl-body">';
+  for (var gl = axS + 60; gl < axE; gl += 60) {
+    tl += '<div class="htl-grid' + (gl % 120 === 0 ? ' maj' : '') + '" style="left:' + axPct(gl) + '%;"></div>';
+  }
+  if (!laneEnds.length) {
+    tl += '<div class="htl-lane"></div>';
+  } else {
+    for (var ln = 0; ln < laneEnds.length; ln++) {
+      tl += '<div class="htl-lane">' + onAxis.filter(function (b) { return b.lane === ln; }).map(tlBlk).join('') + '</div>';
+    }
+  }
   tl += '</div></div>';
   h += tl;
   /* 時刻が決まっていない物は軸に置けないので、今までどおり行で下に出す */
