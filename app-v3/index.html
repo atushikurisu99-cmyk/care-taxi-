@@ -6,6 +6,17 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<script>
+/* 開いた時の画面の幅で表示を自動で切り替える（狭い幅ならスマホ側へ）。判定は読み込み時だけ。 */
+(function () {
+  var wide = window.innerWidth >= 600;
+  var onPhone = /\/phone\.html$/.test(location.pathname);
+  var dest = null;
+  if (wide && onPhone) dest = 'index.html';
+  else if (!wide && !onPhone) dest = 'phone.html';
+  if (dest) location.replace(dest + location.search + location.hash);
+})();
+</script>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -2544,14 +2555,16 @@ function renderMoney() {
   S.contractors.forEach(function (c) { unpAll = unpAll.concat(unpaidJobs(c.id, moneyMonth, ps)); });
 
   var h = '<div class="scroll">';
+  /* 月の移動は毎回触る操作なので、請求の知らせの有無で位置が動かないよう、
+     知らせより前に固定して出す（知らせはその下） */
+  h += '<div class="row" style="margin-bottom:14px;"><button class="btn" id="mmPrev">← 前の月</button>' +
+    '<span class="grow" style="text-align:center;font-size:21px;font-weight:900;">' + CT.fmtMonth(moneyMonth) + '</span>' +
+    '<button class="btn" id="mmNext">次の月 →</button></div>';
   dueBillTos().forEach(function (d) {
     h += '<div class="duebar"><div class="dt">今日は「' + esc(d.name) + ((d.kind === 'self' || d.kind === 'family') ? 'さん' : '') + '」への請求の日です</div>' +
       '<div class="ds">' + CT.fmtMonth(d.label) + 'の分で、請求前の仕事が ' + d.jobs.length + '件 ' + CT.fmtMoney(sumOf(d.jobs)) + ' あります。</div>' +
       '<button class="btn main" data-duename="' + esc(d.name) + '" data-cd="' + d.cd + '">請求書を作る</button></div>';
   });
-  h += '<div class="row" style="margin-bottom:14px;"><button class="btn" id="mmPrev">← 前の月</button>' +
-    '<span class="grow" style="text-align:center;font-size:21px;font-weight:900;">' + CT.fmtMonth(moneyMonth) + '</span>' +
-    '<button class="btn" id="mmNext">次の月 →</button></div>';
   h += dueBoxHtml('bill', '請求前', unbAll);
   h += dueBoxHtml('pay', '支払い前', unpAll);
   h += '<div style="font-size:16.5px;font-weight:800;color:#14424a;margin:2px 0 6px;">当月売上　全' + monthJobs.length + '件　' + CT.fmtMoney(sumOf(monthJobs)) + '</div>';
