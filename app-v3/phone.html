@@ -1148,6 +1148,22 @@ function renderHome() {
   } else {
     h += '<div class="empty">今日の仕事は入っていません。</div>';
   }
+  /* まだ決まっていない予約（カレンダーの未定一覧と同じ絞り。
+     登録したのにホームに無い、を無くすため。件数と次の1件だけ出す） */
+  var pend = sortedRes(S.reservations.filter(function (r) { return r.stage === 'unrequested' && r.createdBy === meId; }));
+  if (pend.length) {
+    var nextPend = null;
+    for (var pi = 0; pi < pend.length; pi++) { if (pend[pi].date >= CT.today()) { nextPend = pend[pi]; break; } }
+    if (!nextPend) nextPend = pend[0];
+    var pp = CT.patient(nextPend.patientId);
+    h += '<h2 class="sec">まだ決まっていません（' + pend.length + '件）</h2>';
+    h += '<div class="card flat">';
+    h += '<div class="caljob" data-pend="' + nextPend.id + '"><div class="ct2">' + esc(CT.fmtTime(nextPend)) + '</div><div class="cb">' +
+      '<span class="cn">' + esc(pp ? pp.name : '') + 'さん</span>' +
+      '<div class="cr">' + CT.fmtDateShort(nextPend.date) + '／' + esc(nextPend.jobType) + '／' + esc(nextPend.fromPlace) + ' → ' + esc(nextPend.toPlace) + '</div></div></div>';
+    if (pend.length > 1) h += '<div class="empty">ほか' + (pend.length - 1) + '件あります。</div>';
+    h += '</div>';
+  }
   if (upcoming.length) {
     h += '<h2 class="sec">これからの仕事</h2>';
     h += upcoming.map(function (r) { return jobCard(r, false); }).join('');
@@ -1160,6 +1176,10 @@ function renderHome() {
   $('view-home').innerHTML = h;
   $('bookStart').addEventListener('click', function () { startBook(); });
   bindJobCards($('view-home'));
+  var pends = $('view-home').querySelectorAll('[data-pend]');
+  for (var p2 = 0; p2 < pends.length; p2++) pends[p2].addEventListener('click', function () {
+    reqSelId = this.getAttribute('data-pend'); goTab('request');
+  });
   var bodies = $('view-home').querySelectorAll('.jobbody[data-job]');
   for (var b2 = 0; b2 < bodies.length; b2++) bodies[b2].addEventListener('click', function () {
     openDetail(this.getAttribute('data-job'), 'home');
