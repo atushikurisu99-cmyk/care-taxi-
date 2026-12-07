@@ -203,26 +203,19 @@
   .tlmain { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
   .tlside { flex: 0 0 280px; margin-left: 8px; min-height: 0; display: flex; flex-direction: column; }
   .tlside > * + * { margin-top: 8px; }
-  .tlpanel { background: #fff; border: 1.5px solid #d3e4e2; border-radius: 12px; padding: 10px 12px; overflow-y: auto; }
+  .tlpanel { background: #fff; border: 1.5px solid #d3e4e2; border-radius: 12px; padding: 10px 12px; }
   .tlpanel h3 { font-size: 15.5px; font-weight: 900; margin-bottom: 6px; }
-  /* 右列の四角の開閉は tlPanelOpen。閉じている時の入口は、日の移動バーの右端の
-     「状態と予定」ボタン1つ（.tlbarbtn、両方とも閉じている時だけバーに出し、押すと両方とも開く）。
-     どちらか開いている間は、開いていない方が右列の中で題名だけのボタン（.tlonly）になる。
-     開いた四角は中身に合わせた高さにし（列いっぱいに伸ばさない）、
-     中身が列より長い時だけ、枠の中でスクロールする */
-  #tlStatusPanel { flex: 0 1 auto; min-height: 0; }
-  #tlBillPanel { flex: 0 1 auto; min-height: 0; }
-  #tlStatusPanel.tlonly, #tlBillPanel.tlonly { min-height: 48px; flex: 0 0 auto; }
-  .calbar .tlbarbtn { font-size: 14.5px; padding: 4px 10px; white-space: nowrap; }
-  .tlonly {
-    width: 100%; min-height: 48px; padding: 8px 6px; background: #fff; cursor: pointer;
-    border: 1.5px solid #d3e4e2; border-radius: 12px;
-    font-family: inherit; font-size: 15.5px; font-weight: 900; color: #1c2b26;
-    white-space: nowrap; overflow: hidden;
-  }
-  .tlphead { display: flex; align-items: center; cursor: pointer; }
+  /* 右列（状態と予定）の開閉は tlPanelOpen。閉じている時の入口は、日の移動バーの右端の
+     「状態と予定」ボタン1つ（.tlbarbtn、閉じている時だけバーに出し、押すと右列が開く）。
+     閉じるボタンは右列の先頭に1つだけ（.tlclose）置き、押すと右列全体が閉じて元の表示に戻る。
+     右列の四角は中身に合わせた自然な高さにし、画面に収まらない分は画面全体の
+     スクロールで届く形にする（枠の中だけのスクロールは作らない） */
+  #tlStatusPanel { flex: 0 0 auto; }
+  #tlBillPanel { flex: 0 0 auto; }
+  .calbar .tlbarbtn { font-size: 14.5px; padding: 4px 10px; white-space: nowrap; margin-left: auto; }
+  .tlclose { width: 100%; min-height: 46px; flex: 0 0 auto; }
+  .tlphead { display: flex; align-items: center; }
   .tlphead h3 { flex: 1 1 auto; margin-bottom: 0; }
-  .tlpbtn { flex: 0 0 auto; margin-left: 8px; font-size: 13px; font-weight: 900; color: #12808a; border: 1.5px solid #12808a; border-radius: 999px; padding: 2px 12px; line-height: 1.5; }
   .tlpanel .tlbody { display: none; margin-top: 6px; }
   .tlpanel.open .tlbody { display: block; }
   .tlperson { padding: 7px 0; }
@@ -230,12 +223,22 @@
   .tlperson .tpn { font-size: 14.5px; font-weight: 900; }
   .tlperson .tpd { font-size: 13.5px; font-weight: 700; color: #3d5a60; line-height: 1.45; margin-top: 1px; }
   .tlscroll { flex: 1 1 auto; min-height: 0; overflow: auto; background: #fff; border: 1.5px solid #d3e4e2; border-radius: 12px; }
+  /* ホームは、内容が画面に収まらない時は画面全体が縦にスクロールして一番下まで
+     届く形にする。収まる時は今までどおり画面いっぱいに広がる（伸びるが縮まない）。
+     日の移動の帯はスクロールしても上に残る。ボードの中の横スクロールは今までどおり */
+  #view-home { overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+  #view-home .calbar { position: sticky; top: 0; z-index: 30; }
+  #view-home .calbody { flex: 1 0 auto; min-height: auto; overflow: visible; }
+  #view-home .tlwrap { flex: 1 0 auto; min-height: auto; }
+  #view-home .tlbody { flex: 1 0 auto; min-height: auto; }
+  #view-home .tlcenter { min-height: auto; }
+  #view-home .tlmain { flex: 1 0 auto; min-height: auto; }
+  #view-home .tlscroll { flex: 1 0 auto; min-height: auto; }
+  #view-home .tlside { min-height: auto; }
   @media (max-width: 900px) {
-    .tlbody { flex-direction: column; overflow-y: auto; }
+    .tlbody { flex-direction: column; }
     .tlcenter { flex: 0 0 auto; }
-    .tlcenter .tlscroll { flex: 0 0 auto; height: 500px; }
     .tlside { flex: 0 0 auto; margin-left: 0; margin-top: 8px; }
-    .tlpanel { overflow-y: visible; }
     .calbar .tlbarbtn { font-size: 12.5px; padding: 4px 7px; }
   }
   .tlboard { position: relative; }
@@ -264,16 +267,14 @@
   .tlchip.unrequested { background: #ffe3b3; } .tlchip.waiting { background: #fff3a6; }
   .tlchip.fixed { background: #cdeee9; } .tlchip.doing { background: #c3dcff; }
   .tlchip.done { background: #e8e8e8; color: #666; }
-  /* 当日表示の下「今週の予約状況」。帯は中央の列（ボードの下）に置き、左端はボードの
-     左端に合わせる。閉じている時はボードと同じ全幅で、カードは帯の幅いっぱいに均等に
-     広がる。開くと右列の分だけ帯も縮み、カードは縮んだ幅に合わせて並び直す。
-     カードは短く詰めるが、日付（.wd）の大きさと1行の形は崩さない */
-  .tlweek { flex: 0 0 auto; margin: 8px 0 0; padding-top: 2px; }
-  .tlweek h2.sec { margin: 0 0 2px; font-size: 16.5px; }
-  .wkrow { display: flex; }
+  /* 週の日付カードは、日の移動の帯（.calbar）の中に置く。前の日ボタンと次の日ボタン
+     の間で、帯の幅いっぱいに均等に広がる。高さは周りのボタン（.calnav 46px）に揃える */
+  .wkrow { display: flex; flex: 1 1 auto; min-width: 0; }
   .wkrow > * + * { margin-left: 8px; }
-  .wkcard { flex: 1 1 0; min-width: 0; background: #fff; border: 2px solid #d3e4e2; border-radius: 12px; padding: 3px 6px; text-align: center; cursor: pointer; }
+  .wkcard { flex: 1 1 0; min-width: 0; min-height: 46px; background: #fff; border: 2px solid #d3e4e2; border-radius: 12px; padding: 3px 5px; text-align: center; cursor: pointer; }
   .wkcard .wd { font-size: 15px; font-weight: 900; white-space: nowrap; line-height: 1.25; }
+  /* 帯の中では曜日を少し小さくし、日付と曜日が1行に収まるようにする */
+  .calbar .wkcard .wd .wdw { font-size: 12px; }
   .wkcard .wt { font-size: 11px; font-weight: 900; color: #12808a; }
   .wkcard .wc { font-size: 12px; font-weight: 700; color: #5f7477; margin-top: 0; line-height: 1.25; }
   .wkcard .wc .wu { color: #c26a00; font-weight: 800; }
@@ -281,13 +282,15 @@
   .wkcard.sel { background: #e8f5f4; border-color: #12808a; border-width: 2.5px; }
   /* 日付は「日付」と「曜日（.wdw）」に分けて出す。帯が狭くて1行に入らない時は、
      曜日だけを下の段に落として、日付がはみ出したり途中で割れたりしないようにする。
-     落とすのは、右列が開いていて幅が足りない画面と、もともと狭い画面だけ。
-     広い画面と、閉じている時の iPad mini では1行のまま */
-  @media (max-width: 1210px) {
-    .tlweek.with-side .wkcard .wd .wdw { display: block; }
+     広い画面（iPad mini の横向き等）では1行のまま */
+  @media (max-width: 1000px) {
+    .calbar .wkcard .wd .wdw { display: block; }
   }
-  @media (max-width: 918px) {
-    .tlweek .wkcard .wd .wdw { display: block; }
+  /* さらに狭い画面では、日付の数字も少し小さくしてカードに収める */
+  @media (max-width: 820px) {
+    .calbar .wkcard { padding: 3px 3px; }
+    .calbar .wkrow > * + * { margin-left: 5px; }
+    .calbar .wkcard .wd { font-size: 13.5px; }
   }
   /* シート（右半分のパネル） */
   #shade { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(20, 35, 28, .45); display: none; z-index: 40; }
@@ -727,6 +730,8 @@ function renderHome() {
   /* タイムラインの描き直しでは、同じ日を見ている間はボードのスクロール位置を保つ */
   var oldTlSc = $('view-home').querySelector('.tlscroll');
   var keepTl = oldTlSc ? { l: oldTlSc.scrollLeft, t: oldTlSc.scrollTop } : null;
+  /* 画面全体のスクロール位置も、描き直しで先頭に戻らないよう保つ */
+  var keepViewTop = $('view-home').scrollTop || 0;
   /* 前回のボードの実測があれば、1時間の幅をそこから計算し直す */
   if (oldTlSc && oldTlSc.clientWidth > 0) {
     tlViewW = oldTlSc.clientWidth;
@@ -745,21 +750,21 @@ function renderHome() {
     });
     h += '</div>';
   }
+  /* 日の移動の帯：前の日ボタンと次の日ボタンの間に、週の7日のカードを並べる。
+     選んでいる日はカードの印で分かるので、帯に日付の文字は出さない。
+     右列が閉じている間だけ、開くボタン（「状態と予定」1つ）を帯の右端に出す。
+     閉じるボタンは右列の先頭に1つだけ置く（dayViewHtml） */
   h += '<div class="calbar"><div class="calrow">' +
     '<button class="btn calnav" id="homePrev">← 前の日</button>' +
-    '<div class="ttl">' + CT.fmtDate(calDaySel) + '</div>' +
+    weekCardsHtml(calDaySel) +
     '<button class="btn calnav" id="homeNext">次の日 →</button>' +
     (calDaySel !== CT.today() ? '<button class="btn calnav" id="homeToday">今日</button>' : '') +
-    '<span class="grow"></span>' +
-    /* 右列の四角は、両方とも閉じている間だけ、開くボタン（「状態と予定」1つ）を
-       日の移動バーの右端に出す。押すと両方とも開いた状態で右列が出る。
-       どちらか開いている間は、開閉は右列の中で行う（dayStatusHtml／dayBillHtml） */
     ((tlPanelOpen.status || tlPanelOpen.bill) ? '' :
       '<button type="button" class="btn calnav tlbarbtn" id="tlBothPanel" data-tltoggle="both">状態と予定</button>') +
     '</div></div>';
   h += '<div class="calbody">' + dayViewHtml() + '</div>';
   /* 試作のデータ切り替え・注記・ご意見の入口は設定へ移した（ホームはボードの高さを最大にするため、
-     請求日の知らせ→日の移動バー→タイムライン→今週の予約状況だけに絞る） */
+     請求日の知らせ→日の移動バー（週のカード入り）→タイムラインだけに絞る） */
   $('view-home').innerHTML = h;
   bindResCards($('view-home'));
   var fok = $('view-home').querySelector('#flowOk');
@@ -776,7 +781,7 @@ function renderHome() {
   $('homePrev').addEventListener('click', function () { homeDayMove(-1); });
   $('homeNext').addEventListener('click', function () { homeDayMove(1); });
   var htBtn = $('homeToday'); if (htBtn) htBtn.addEventListener('click', homeGoToday);
-  /* 今週の予約状況のカードで日を移る */
+  /* 帯の中の週のカードで日を移る */
   var wkc = $('view-home').querySelectorAll('[data-wkday]');
   for (var w3 = 0; w3 < wkc.length; w3++) wkc[w3].addEventListener('click', function () {
     calDaySel = this.getAttribute('data-wkday');
@@ -784,15 +789,20 @@ function renderHome() {
     tlCenterPending = true;
     renderHome();
   });
-  /* 右列の四角の開閉（見出しの段を押す。バーの「状態と予定」は両方とも開く） */
+  /* 右列を開く（バーの「状態と予定」で両方とも開く） */
   var tgl = $('view-home').querySelectorAll('[data-tltoggle]');
   for (var tg = 0; tg < tgl.length; tg++) tgl[tg].addEventListener('click', function () {
-    var k = this.getAttribute('data-tltoggle');
-    if (k === 'both') { tlPanelOpen.status = true; tlPanelOpen.bill = true; }
-    else { tlPanelOpen[k] = !tlPanelOpen[k]; }
+    tlPanelOpen.status = true; tlPanelOpen.bill = true;
+    renderHome();
+  });
+  /* 右列を閉じる（右列の先頭の「閉じる」1つで、右列全体を閉じる） */
+  var tcb = $('view-home').querySelector('#tlClosePanel');
+  if (tcb) tcb.addEventListener('click', function () {
+    tlPanelOpen.status = false; tlPanelOpen.bill = false;
     renderHome();
   });
   tlAfterRender($('view-home'), keepTl);
+  $('view-home').scrollTop = keepViewTop;
 }
 /* タイムラインを描いた後の、ボードの横スクロール位置と幅の合わせ直し。
    日を移った時は窓の始まりに合わせる（今日は赤線が定位置に来る位置、他の日は6:30）。
@@ -1085,11 +1095,11 @@ function wdHtml(ds) {
   if (i < 0) return esc(s);
   return esc(s.slice(0, i)) + '<span class="wdw">' + esc(s.slice(i)) + '</span>';
 }
-/* 当日表示の下に置く「今週の予定」。表示中の日が属する週（月曜〜日曜）の7日分 */
-function dayWeekHtml(date) {
+/* 日の移動の帯の中に出す週のカード。表示中の日が属する週（月曜〜日曜）の7日分 */
+function weekCardsHtml(date) {
   var ws = weekStart(date);
   var t = CT.today();
-  var h = '<div class="tlweek' + ((tlPanelOpen.status || tlPanelOpen.bill) ? ' with-side' : '') + '"><h2 class="sec">今週の予約状況</h2><div class="wkrow">';
+  var h = '<div class="wkrow">';
   for (var i = 0; i < 7; i++) {
     var ds = CT.addDays(ws, i);
     var l = resByDate(ds);
@@ -1097,7 +1107,7 @@ function dayWeekHtml(date) {
       '<div class="wd">' + wdHtml(ds) + '</div>' +
       '<div class="wc">' + l.length + '件</div></div>';
   }
-  return h + '</div></div>';
+  return h + '</div>';
 }
 /* 右列の上の枠「下請けさんの状態」。試作には下請け側の「向かう・到着」の操作が無いので、
    今日の仕事と今の時刻から組み立てる（今の時刻にかかる仕事→次の仕事→終わりました→仕事なし） */
@@ -1133,12 +1143,8 @@ function dayStatusHtml() {
     }
     return '<div class="tlperson"><div class="tpn">' + esc(pp.label) + '</div><div class="tpd">' + detail + '</div></div>';
   });
-  /* 閉じている時は題名だけのボタン（もう片方が開いている間、右列の中に出る）。押すと中身が全部出る */
-  if (!tlPanelOpen.status) {
-    return '<button type="button" class="tlonly" id="tlStatusPanel" data-tltoggle="status">協力業者さんの状態</button>';
-  }
   return '<div class="tlpanel open" id="tlStatusPanel">' +
-    '<div class="tlphead" data-tltoggle="status"><h3>協力業者さんの状態</h3><span class="tlpbtn">閉じる</span></div>' +
+    '<div class="tlphead"><h3>協力業者さんの状態</h3></div>' +
     '<div class="tlbody">' + rows.join('') + '</div></div>';
 }
 /* 右列の下の枠「請求書等の予定」。請求日が決まっている宛て先ごとに、
@@ -1174,27 +1180,23 @@ function dayBillHtml() {
     rowsH += '<div class="tlperson"><div class="tpn">' + esc(g.name) + ((g.kind === 'self' || g.kind === 'family') ? 'さん' : '') + '</div>' +
       '<div class="tpd">' + mdText(g.next) + '　' + g.jobs.length + '件　' + CT.fmtMoney(sumOf(g.jobs)) + '</div></div>';
   });
-  /* 閉じている時は題名だけのボタン（もう片方が開いている間、右列の中に出る）。押すと中身が全部出る */
-  if (!tlPanelOpen.bill) {
-    return '<button type="button" class="tlonly" id="tlBillPanel" data-tltoggle="bill">請求書等の予定</button>';
-  }
   var h = '<div class="tlpanel open" id="tlBillPanel">' +
-    '<div class="tlphead" data-tltoggle="bill"><h3>請求書等の予定</h3><span class="tlpbtn">閉じる</span></div>';
+    '<div class="tlphead"><h3>請求書等の予定</h3></div>';
   if (!list.length) return h + '<div class="tpd" style="margin-top:5px;">請求の予定はありません</div></div>';
   return h + '<div class="tlbody">' + rowsH + '</div></div>';
 }
 function dayViewHtml() {
-  /* 中央はボード＋今週の帯。閉じている時は右列が無く、中央が画面の右端まで全幅になる。
-     どちらか開くと、右列がボードの上端から帯の下端まで通した1本の列として出て、
-     ボードと帯は左端を固定したまま右列の幅（280px＋間隔）の分だけ右から縮む。
-     今週の帯は中央の中にあるので、開閉に合わせて幅が変わり、カードも並び直る */
-  var center = '<div class="tlcenter"><div class="tlmain">' + dayTimelineHtml(calDaySel) + '</div>' +
-    dayWeekHtml(calDaySel) + '</div>';
+  /* 中央はボードだけ（週のカードは日の移動の帯の中）。閉じている時は右列が無く、
+     中央が画面の右端まで全幅になる。開くと、右列がボードの横に1本の列として出て、
+     ボードは左端を固定したまま右列の幅（280px＋間隔）の分だけ右から縮む。
+     右列の先頭には、右列全体を閉じる「閉じる」を1つだけ置く */
+  var center = '<div class="tlcenter"><div class="tlmain">' + dayTimelineHtml(calDaySel) + '</div></div>';
   if (!(tlPanelOpen.status || tlPanelOpen.bill)) {
     return '<div class="tlwrap"><div class="tlbody">' + center + '</div></div>';
   }
   return '<div class="tlwrap"><div class="tlbody">' + center +
-    '<div class="tlside">' + dayStatusHtml() + dayBillHtml() + '</div></div></div>';
+    '<div class="tlside"><button type="button" class="btn tlclose" id="tlClosePanel">閉じる</button>' +
+    dayStatusHtml() + dayBillHtml() + '</div></div></div>';
 }
 /* マス表示（1ヶ月・2週間で共に使う）。マスには件数と、収まる範囲で仕事（時刻と名前）を出す */
 function calGridHtml(cells, maxMini, isMonth) {
@@ -2726,10 +2728,16 @@ $('menuShade').addEventListener('click', closeMenu);
 })();
 $('hRegBtn').addEventListener('click', function () { startRegistration(null); });
 document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+/* 背景が一緒に動く事だけを止める。実際にスクロールできる要素（画面全体・ボード・
+   一覧など）の中でのタッチは、その要素のスクロールに任せる */
 document.addEventListener('touchmove', function (e) {
   var t = e.target;
   while (t && t !== document.body) {
-    if (t.classList && (t.classList.contains('scroll') || t.classList.contains('sh-body') || t.classList.contains('wb') || t.classList.contains('db') || t.classList.contains('paperScroll'))) return;
+    if (t.nodeType === 1) {
+      var cs = window.getComputedStyle(t);
+      if (((cs.overflowY === 'auto' || cs.overflowY === 'scroll') && t.scrollHeight > t.clientHeight) ||
+          ((cs.overflowX === 'auto' || cs.overflowX === 'scroll') && t.scrollWidth > t.clientWidth)) return;
+    }
     t = t.parentNode;
   }
   e.preventDefault();
