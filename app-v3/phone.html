@@ -271,6 +271,32 @@
   .caljob .cb { flex: 1; }
   .caljob .cn { font-size: 15px; font-weight: 700; }
   .caljob .cr { font-size: 12px; color: #5f7477; margin-top: 1px; }
+  /* カレンダーのタイムライン（選んだ日を縦の時間軸で見る）。
+     ブロックの無い時間がそのまま空き時間として見える形にする */
+  .tl { position: relative; margin: 2px 0 14px; }
+  .tl-hlab {
+    position: absolute; left: 0; width: 38px; text-align: right;
+    font-size: 11.5px; font-weight: 800; color: #5f7477; line-height: 1;
+  }
+  .tl-body {
+    position: relative; margin-left: 46px;
+    background: #fff; border: 1px solid #d3e4e2; border-radius: 10px;
+  }
+  .tl-line { position: absolute; left: 0; right: 0; border-top: 1px solid #e4efed; }
+  .tl-line.first { border-top: none; }
+  .tl-pos { position: absolute; }
+  .tl-blk {
+    height: 100%; margin: 0 2px; border-radius: 8px; padding: 4px 8px;
+    overflow: hidden; cursor: pointer; box-sizing: border-box;
+  }
+  .tl-blk .bt { font-size: 13.5px; font-weight: 900; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tl-blk .bs { font-size: 11.5px; font-weight: 700; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tl-blk.own { background: #12808a; color: #fff; }
+  .tl-blk.doing { background: #2f6fd0; color: #fff; }
+  .tl-blk.done { background: #e2e2e2; color: #555; }
+  .tl-blk.wait { background: #fff3a6; border: 2px solid #d8a400; color: #6d5c00; }
+  .tl-blk.pend { background: #fff; border: 2px solid #93a8ab; color: #1c2b26; }
+  .tl-blk.plan { background: #f2f5f3; border: 2px dashed #b9ccc2; color: #44564d; }
   /* メニュー */
   .menurow {
     display: flex; align-items: center; width: 100%; text-align: left;
@@ -2317,52 +2343,119 @@ function renderCalendar() {
       '<span class="dw">' + '月火水木金土日'.charAt((d.getDay() + 6) % 7) + '</span><span class="dn">' + d.getDate() + '</span>' +
       '<span class="dots">' + dots + '</span></button>';
   }).join('') + '</div>';
-  /* 日の仕事の一覧は、ドットと同じく自分の仕事だけ（担当が自分・自社確定で
-     作ったのが自分・自分に依頼されている仕事）。他人の仕事は出さない。
-     加えて、自分が入れた「まだ決まっていない」予約も別枠で出す（依頼する画面の
+  /* 日のタイムラインに出すのは、ドットと同じく自分の仕事だけ（担当が自分・
+     自社確定で作ったのが自分・自分に依頼されている仕事）。他人の仕事は出さない。
+     加えて、自分が入れた「まだ決まっていない」予約も同じ軸に出す（依頼する画面の
      「自分の予約」と同じ物。登録したのにカレンダーに無い、を無くすため） */
   var list = sortedRes(S.reservations.filter(function (r) { return r.date === calSel && r.stage !== 'cancelled' && isMine(r); }));
   var pend = sortedRes(S.reservations.filter(function (r) { return r.date === calSel && r.stage === 'unrequested' && r.createdBy === meId; }));
-  /* その日の自分の予定も、仕事と同じ一覧に時刻順で混ぜて出す（自分の予定は
+  /* その日の自分の予定も、仕事と同じ時間軸に混ぜて出す（自分の予定は
      自分にだけ見える。見せ方はホームの「今日の自分の仕事」と同じ形） */
   var dPlans = S.privatePlans.filter(function (p) { return p.contractorId === meId && p.date === calSel; });
-  var items = [];
-  list.forEach(function (r) { items.push({ t: CT.timeToMin(r.time), r: r }); });
-  dPlans.forEach(function (p) { items.push({ t: CT.timeToMin(p.start), p: p }); });
-  items.sort(function (a, b) { return a.t - b.t; });
   h += '<h2 class="sec">' + CT.fmtDate(calSel) + 'の仕事</h2>';
-  h += '<div class="card flat">';
-  if (!items.length && !pend.length) {
+  /* 選んだ日は文字の一覧ではなく、縦の時間軸（タイムライン）で出す。
+     自分の仕事・返事待ち・まだ決まっていない予約・自分の予定を同じ軸に置き、
+     ブロックの無い時間がそのまま空き時間として見える形にする。
+     ブロックの長さは既存の決め（開始時刻＋所要時間）を使う */
+  var blocks = [];
+  function tlAddJob(r, kind) {
+    /* store.js の slotOf と同じ決め。slotOf は CT に出ていないので、
+       公開済みの timeToMin で同じ計算をする（新しい推測は足さない） */
+    if (!r.time || !/^\d{1,2}:\d{2}$/.test(r.time)) { blocks.push({ kind: kind, r: r, noslot: true }); return; }
+    var s = CT.timeToMin(r.time);
+    blocks.push({ kind: kind, r: r, s: s, e: s + (r.durationMin || 60) });
+  }
+  list.forEach(function (r) {
+    tlAddJob(r, r.stage === 'waiting' ? 'wait' : (r.stage === 'doing' ? 'doing' : (r.stage === 'done' ? 'done' : 'own')));
+  });
+  pend.forEach(function (r) { tlAddJob(r, 'pend'); });
+  dPlans.forEach(function (p) {
+    var ps = CT.timeToMin(p.start), pe = CT.timeToMin(p.end);
+    if (pe <= ps) pe = ps + 60;
+    blocks.push({ kind: 'plan', p: p, s: ps, e: pe });
+  });
+  var onAxis = blocks.filter(function (b) { return !b.noslot; });
+  var offAxis = blocks.filter(function (b) { return b.noslot; });
+  if (!blocks.length) {
     h += '<div class="empty">この日の仕事は入っていません。</div>';
-  } else if (!list.length) {
-    h += '<div class="empty">決まっている仕事はありません。</div>';
   }
-  if (items.length) {
-    h += items.map(function (it) {
-      if (it.p) {
-        return '<div class="caljob" data-plan="' + it.p.id + '"><div class="ct2">' + esc(it.p.start) + '</div><div class="cb">' +
-          '<span class="planname">自分の予定</span> <span class="chip st-unreq">' + esc(it.p.title) + '</span>' +
-          '<div class="cr">' + esc(it.p.end) + 'まで</div></div></div>';
-      }
-      var r = it.r;
-      var p = CT.patient(r.patientId);
-      var c = r.contractorId ? CT.contractor(r.contractorId) : null;
-      var mine = (r.contractorId === meId);
-      return '<div class="caljob" data-cjob="' + r.id + '"><div class="ct2">' + esc(CT.fmtTime(r)) + '</div><div class="cb">' +
-        '<span class="cn">' + esc(p ? p.name : '') + 'さん</span> ' + chip(r.stage) +
-        '<div class="cr">' + esc(r.jobType) + '／' + esc(r.fromPlace) + ' → ' + esc(r.toPlace) +
-        (c ? '／行く人：' + esc(c.name) + ((c && !c.self) ? 'さん' : '') : '') + '</div></div></div>';
-    }).join('');
+  /* 軸の範囲は6時〜21時を基本に、外にある物に合わせて時間単位で広げる */
+  var axS = 6 * 60, axE = 21 * 60;
+  onAxis.forEach(function (b) {
+    if (b.s < axS) axS = Math.floor(b.s / 60) * 60;
+    if (b.e > axE) axE = Math.ceil(b.e / 60) * 60;
+  });
+  var PPM = 1;    /* 1分＝1px */
+  var MINH = 40;  /* ブロックの最小の高さpx（押せる大きさの確保） */
+  var axH = (axE - axS) * PPM;
+  /* 時刻が重なるブロックは横に並べる。並ぶ列の数と、自分の列を先に決める。
+     重なりの判定には、最小の高さぶんの長さも数える */
+  onAxis.sort(function (a, b) { return (a.s - b.s) || (a.e - b.e); });
+  onAxis.forEach(function (b) { b.ve = Math.max(b.e, b.s + MINH / PPM); });
+  var colEnds = [], cluster = [], clusterMaxEnd = -1;
+  function tlFlush() {
+    var n = Math.max(1, colEnds.length);
+    for (var ci = 0; ci < cluster.length; ci++) cluster[ci].cols = n;
+    cluster = []; colEnds = []; clusterMaxEnd = -1;
   }
-  h += '</div>';
-  if (pend.length) {
-    h += '<h2 class="sec">まだ決まっていません</h2>';
+  onAxis.forEach(function (b) {
+    if (cluster.length && b.s >= clusterMaxEnd) tlFlush();
+    var col = -1;
+    for (var i3 = 0; i3 < colEnds.length; i3++) { if (colEnds[i3] <= b.s) { col = i3; break; } }
+    if (col < 0) { col = colEnds.length; colEnds.push(0); }
+    colEnds[col] = b.ve;
+    if (b.ve > clusterMaxEnd) clusterMaxEnd = b.ve;
+    b.col = col; cluster.push(b);
+  });
+  tlFlush();
+  function tlMinStr(m) {
+    var hh = Math.floor(m / 60), mm = m % 60;
+    return hh + ':' + (mm < 10 ? '0' : '') + mm;
+  }
+  var tl = '<div class="tl">';
+  for (var hm = axS; hm <= axE; hm += 60) {
+    tl += '<div class="tl-hlab" style="top:' + ((hm - axS) * PPM - 6) + 'px;">' + (hm / 60) + ':00</div>';
+  }
+  tl += '<div class="tl-body" style="height:' + axH + 'px;">';
+  for (var hl = axS; hl < axE; hl += 60) {
+    tl += '<div class="tl-line' + (hl === axS ? ' first' : '') + '" style="top:' + ((hl - axS) * PPM) + 'px;"></div>';
+  }
+  tl += onAxis.map(function (b) {
+    var top = (b.s - axS) * PPM;
+    var ht = Math.max((b.e - b.s) * PPM, MINH);
+    var w = 100 / b.cols;
+    var pos = 'top:' + top + 'px;height:' + ht + 'px;left:' + (w * b.col) + '%;width:' + w + '%;';
+    if (b.p) {
+      return '<div class="tl-pos" data-plan="' + b.p.id + '" style="' + pos + '">' +
+        '<div class="tl-blk plan"><div class="bt">' + esc(b.p.start) + '〜' + esc(b.p.end) + ' 自分の予定</div>' +
+        '<div class="bs">' + esc(b.p.title) + '</div></div></div>';
+    }
+    var r = b.r;
+    var pt = CT.patient(r.patientId);
+    var c = r.contractorId ? CT.contractor(r.contractorId) : null;
+    return '<div class="tl-pos" data-cjob="' + r.id + '" style="' + pos + '">' +
+      '<div class="tl-blk ' + b.kind + '"><div class="bt">' + esc(CT.fmtTime(r)) + '〜' + tlMinStr(b.e) + ' ' + esc(pt ? pt.name : '') + 'さん</div>' +
+      '<div class="bs">' + esc(r.jobType) + '／' + esc(r.fromPlace) + ' → ' + esc(r.toPlace) +
+      (c && b.kind !== 'pend' ? '／行く人：' + esc(c.name) + (!c.self ? 'さん' : '') : '') + '</div></div></div>';
+  }).join('');
+  tl += '</div></div>';
+  h += tl;
+  /* 時刻が決まっていない物は軸に置けないので、今までどおり行で下に出す */
+  if (offAxis.length) {
     h += '<div class="card flat">';
-    h += pend.map(function (r) {
-      var p = CT.patient(r.patientId);
+    h += offAxis.map(function (b) {
+      var r = b.r;
+      var pt = CT.patient(r.patientId);
+      if (b.kind === 'pend') {
+        return '<div class="caljob" data-cjob="' + r.id + '"><div class="ct2">' + esc(CT.fmtTime(r)) + '</div><div class="cb">' +
+          '<span class="cn">' + esc(pt ? pt.name : '') + 'さん</span>' +
+          '<div class="cr">' + esc(r.jobType) + '／' + esc(r.fromPlace) + ' → ' + esc(r.toPlace) + '</div></div></div>';
+      }
+      var c = r.contractorId ? CT.contractor(r.contractorId) : null;
       return '<div class="caljob" data-cjob="' + r.id + '"><div class="ct2">' + esc(CT.fmtTime(r)) + '</div><div class="cb">' +
-        '<span class="cn">' + esc(p ? p.name : '') + 'さん</span>' +
-        '<div class="cr">' + esc(r.jobType) + '／' + esc(r.fromPlace) + ' → ' + esc(r.toPlace) + '</div></div></div>';
+        '<span class="cn">' + esc(pt ? pt.name : '') + 'さん</span> ' + chip(r.stage) +
+        '<div class="cr">' + esc(r.jobType) + '／' + esc(r.fromPlace) + ' → ' + esc(r.toPlace) +
+        (c ? '／行く人：' + esc(c.name) + (!c.self ? 'さん' : '') : '') + '</div></div></div>';
     }).join('');
     h += '</div>';
   }
