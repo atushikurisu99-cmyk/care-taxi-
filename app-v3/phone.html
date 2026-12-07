@@ -6,6 +6,17 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<script>
+/* 開いた時の画面の幅で表示を自動で切り替える（広い幅ならタブレット側へ）。判定は読み込み時だけ。 */
+(function () {
+  var wide = window.innerWidth >= 600;
+  var onPhone = /\/phone\.html$/.test(location.pathname);
+  var dest = null;
+  if (wide && onPhone) dest = 'index.html';
+  else if (!wide && !onPhone) dest = 'phone.html';
+  if (dest) location.replace(dest + location.search + location.hash);
+})();
+</script>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -1786,13 +1797,15 @@ function renderBook() {
   if (reg.step === 'patient') {
     h += '<h2 class="sec" style="margin-top:0;">どなたの予約ですか</h2>';
     if (!S.patients.length) h += '<div class="empty">患者さんはまだいません。下のボタンから登録できます。</div>';
+    /* 登録とやめるのボタンは、患者さんの数の下ではなく、見出しのすぐ下の
+       固定位置に出す（患者さんが増えてもボタンの位置が動かないように） */
+    h += '<button class="btn main big" id="bkNewPt" style="width:100%;">＋ 新しい患者さんを登録</button>';
+    h += '<div style="margin:9px 0 12px;"><button class="btn" id="bkCancel">やめる</button></div>';
     h += S.patients.map(function (p) {
       var places = (p.usualPlaces || []).map(function (x) { return x.label; }).join('・');
       return '<button class="pick" data-pt="' + p.id + '"><span class="n">' + esc(p.name) + 'さん</span>' +
         '<span class="s">' + esc(p.usualJob || '') + (places ? '　' + esc(places) : '') + '</span></button>';
-    }).join('');
-    h += '<button class="btn main big" id="bkNewPt" style="width:100%;margin-top:10px;">＋ 新しい患者さんを登録</button>';
-    h += '<div style="margin-top:9px;"><button class="btn" id="bkCancel">やめる</button></div></div>';
+    }).join('') + '</div>';
     $('view-home').innerHTML = h;
     var btns = $('view-home').querySelectorAll('[data-pt]');
     for (var i = 0; i < btns.length; i++) btns[i].addEventListener('click', function () {
@@ -2418,9 +2431,8 @@ function renderCalendar() {
   });
   var onAxis = blocks.filter(function (b) { return !b.noslot; });
   var offAxis = blocks.filter(function (b) { return b.noslot; });
-  if (!blocks.length) {
-    h += '<div class="empty">この日の仕事は入っていません。</div>';
-  }
+  /* 仕事が無い日も空のタイムラインの枠だけを常に出す。案内の1行を出すと、
+     日付を変えた時に枠の縦位置がずれて見難いため、この画面では出さない */
   /* 軸の範囲は7時〜19時を基本に、外にある物に合わせて時間単位で広げる */
   var axS = 7 * 60, axE = 19 * 60;
   onAxis.forEach(function (b) {
@@ -2479,6 +2491,10 @@ function renderCalendar() {
   }
   tl += '</div></div>';
   h += tl;
+  /* 毎日の操作ボタンは、タイムラインのすぐ下の固定位置に出す。案件一覧の
+     件数でボタンの位置が上下しないように、一覧より前に置く */
+  h += '<button class="btn big" id="calPlan" style="margin-bottom:10px;">＋ 自分の予定を入れる</button>';
+  h += '<button class="btn main big" id="calBook" style="margin-bottom:14px;">＋ この日の予約を受ける</button>';
   /* タイムラインの下に、その日の案件を時間の早い順に並べる。
      帯は隙間を見る物で、誰の案件かはこの一覧で見る形にする。
      時刻が決まっていない案件は軸に置けないので、一覧の最後に置く */
@@ -2518,8 +2534,6 @@ function renderCalendar() {
     }).join('');
     h += '</div>';
   }
-  h += '<button class="btn big" id="calPlan" style="margin-bottom:10px;">＋ 自分の予定を入れる</button>';
-  h += '<button class="btn main big" id="calBook">＋ この日の予約を受ける</button>';
   h += '</div>';
   $('view-calendar').innerHTML = h;
   $('calPrev').addEventListener('click', function () { calAnchor = CT.addDays(calAnchor, -7); renderCalendar(); });
