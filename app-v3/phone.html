@@ -10,8 +10,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="ライマネ">
-<meta name="theme-color" content="#12808a">
+<meta name="apple-mobile-web-app-title" content="ZenNCare">
+<meta name="theme-color" content="#12838b">
 <script>
 /* 開いた時の画面の幅で表示を自動で切り替える（広い幅ならタブレット側へ）。判定は読み込み時だけ。 */
 (function () {
@@ -26,7 +26,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>ライマネ（試作）</title>
+<title>ZenNCare（試作）</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; }
@@ -37,26 +37,28 @@
     touch-action: manipulation;
   }
   #app { display: flex; flex-direction: column; height: 100%; max-width: 480px; margin: 0 auto; background: #f0f7f6; }
-  /* 共通の帯：左にライマネと日付・時刻だけ（画面の名前は帯に出さない） */
+  /* 共通の帯：左にZenNCareと日付・時刻だけ（画面の名前は帯に出さない） */
   .apphead {
     flex: 0 0 auto; height: 76px; display: flex; align-items: center; padding: 8px 16px;
-    background: linear-gradient(120deg, #0d5a63 0%, #12808a 60%, #17a398 100%);
-    color: #ffffff; box-shadow: 0 2px 8px rgba(10, 70, 80, 0.30);
+    background: #12838b;
+    color: #ffffff;
   }
-  .apphead .band-app { font-size: 11px; font-weight: 700; opacity: 0.85; letter-spacing: 3px; }
+  .apphead .band-app { font-size: 11px; font-weight: 700; opacity: 0.82; letter-spacing: 2px; }
   .apphead .band-date { font-size: 20px; font-weight: 800; margin-top: 1px; white-space: nowrap; }
   /* 下タブ */
   .tabbar {
-    flex: 0 0 auto; display: flex; background: #ffffff; border-top: 1px solid #a8cfcb;
+    flex: 0 0 auto; display: flex; background: #ffffff; border-top: 1px solid #d7e5e3;
     padding-bottom: env(safe-area-inset-bottom);
   }
   .tabbar button {
     flex: 1; background: none; border: none; padding: 9px 0 10px;
-    font-size: 13px; font-weight: 700; color: #5f7477; cursor: pointer; font-family: inherit;
+    font-size: 13px; font-weight: 700; color: #6b7f7d; cursor: pointer; font-family: inherit;
+    transition: color .16s ease, background-color .16s ease;
   }
-  .tabbar button .tic { display: block; font-size: 20px; line-height: 1.2; font-weight: 400; }
-  .tabbar button.on { color: #0d6e78; font-weight: 900; background: #e8f5f4; box-shadow: inset 0 3px 0 #12808a; }
-  .tabbar button.on .tic { font-weight: 900; }
+  .tabbar button .tic { display: flex; align-items: center; justify-content: center; height: 24px; margin-bottom: 2px; }
+  .tabbar button .tic svg { display: block; }
+  .tabbar button:active { background: #eef5f4; }
+  .tabbar button.on { color: #0e6f78; font-weight: 800; background: #e8f4f3; box-shadow: inset 0 3px 0 #12838b; }
   .tbadge {
     display: inline-block; min-width: 21px; text-align: center; margin-left: 5px;
     background: #c26a00; color: #fff; border-radius: 999px; padding: 0 5px;
@@ -64,14 +66,18 @@
   }
   main { flex: 1 1 auto; overflow: hidden; position: relative; }
   .view { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: none; flex-direction: column; }
-  .view.on { display: flex; }
+  .view.on { display: flex; animation: viewIn .18s ease-out; }
+  @keyframes viewIn { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .view.on { animation: none; } }
   .scroll { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; padding: 12px 12px 18px; }
   .btn {
     display: inline-flex; align-items: center; justify-content: center;
     min-height: 48px; padding: 6px 16px; border-radius: 11px; border: 2px solid #a8cfcb;
     background: #ffffff; font-size: 16.5px; font-weight: 800; color: #14424a; cursor: pointer; font-family: inherit;
+    transition: background-color .14s ease, border-color .14s ease, transform .08s ease;
   }
-  .btn.main { background: #12808a; border-color: #12808a; color: #fff; }
+  .btn:active { transform: scale(0.99); }
+  .btn.main { background: #12838b; border-color: #12838b; color: #fff; }
   .btn.warn { background: #fff4e0; border-color: #e0a83c; color: #7a5410; }
   .btn.danger { background: #ffffff; border-color: #d98a8a; color: #a33b3b; }
   .btn.big { min-height: 58px; font-size: 19px; width: 100%; }
@@ -79,20 +85,25 @@
   .btn:disabled { opacity: .45; }
   .btn-book {
     display: block; width: 100%; height: 68px; margin-bottom: 16px;
-    background: linear-gradient(180deg, #159487, #0d6e78); color: #ffffff; border: none; border-radius: 16px;
-    box-shadow: 0 4px 12px rgba(10, 90, 100, 0.25); font-size: 22px; font-weight: 900; cursor: pointer; font-family: inherit;
+    background: #12838b; color: #ffffff; border: none; border-radius: 14px;
+    box-shadow: 0 2px 6px rgba(14, 90, 98, 0.18); font-size: 22px; font-weight: 800; cursor: pointer; font-family: inherit;
+    transition: background-color .14s ease, transform .08s ease;
   }
+  .btn-book:active { background: #0e6f78; transform: scale(0.995); }
   .row { display: flex; align-items: center; }
   .row > * + * { margin-left: 9px; }
   .row > .grow { min-width: 0; }
   .row > input, .row > select, .row > textarea { min-width: 0; }
   .grow { flex: 1; }
-  h2.sec { font-size: 17px; font-weight: 900; color: #14424a; margin: 16px 0 8px; }
+  h2.sec { font-size: 17px; font-weight: 800; color: #173f45; margin: 16px 0 8px; }
   h2.sec:first-child { margin-top: 0; }
   .card {
-    background: #fff; border: 2px solid #d3e4e2; border-radius: 13px;
-    padding: 10px 12px; margin-bottom: 8px; cursor: pointer;
+    background: #fff; border: 1px solid #dbe7e5; border-radius: 14px;
+    padding: 11px 13px; margin-bottom: 8px; cursor: pointer;
+    box-shadow: 0 1px 3px rgba(20, 60, 66, 0.05);
+    transition: background-color .14s ease, border-color .14s ease;
   }
+  .card:active { background: #f4f9f8; }
   .card.flat { cursor: default; }
   .card .top { display: flex; align-items: baseline; }
   .card .top > * + * { margin-left: 9px; }
@@ -105,17 +116,18 @@
   .card.job { border-left-width: 8px; }
   .card.job.waiting { background: #fffbe8; border-color: #d8c400; }
   .card.job.doing { background: #f2f7ff; border-color: #7aa7d9; }
-  .card.sel { border-color: #12808a; background: #e8f5f4; }
-  .card.done { padding: 7px 11px; background: #f4f6f4; border-color: #d3d9d3; }
+  .card.sel { border-color: #12838b; background: #e8f5f4; }
+  .card.done { padding: 8px 12px; background: #f7f8f7; border-color: #e0e6e2; box-shadow: none; }
   .card.done .time { font-size: 14.5px; white-space: nowrap; }
   .card.done .name { font-size: 15px; }
   .card.done .sub { font-size: 13px; margin-top: 1px; }
   .hero {
-    background: #fff; border: 2px solid #12808a; border-left-width: 8px; border-radius: 14px;
+    background: #fff; border: 1px solid #bcd8d5; border-left: 6px solid #12838b; border-radius: 14px;
+    box-shadow: 0 1px 3px rgba(20, 60, 66, 0.06);
     padding: 12px 14px; margin-bottom: 10px; cursor: pointer;
   }
   .hero.doing { border-color: #2f6fd0; }
-  .hero .hlab { font-size: 13px; font-weight: 900; color: #12808a; }
+  .hero .hlab { font-size: 13px; font-weight: 900; color: #12838b; }
   .hero.doing .hlab { color: #2f6fd0; }
   .hero .htop { display: flex; align-items: baseline; }
   .hero .htop > * + * { margin-left: 9px; }
@@ -130,13 +142,13 @@
   }
   .hero .hact { margin-top: 10px; }
   .chip {
-    display: inline-block; padding: 2px 9px; border-radius: 999px;
+    display: inline-block; padding: 3px 10px; border-radius: 999px; line-height: 1.35;
     font-size: 12px; font-weight: 800; white-space: nowrap;
   }
   .st-waiting { background: #fff3a6; color: #6d5c00; }
   .st-fixed { background: #cdeee9; color: #14532d; }
   .st-doing { background: #c3dcff; color: #123f7b; }
-  .st-done { background: #e2e2e2; color: #555; }
+  .st-done { background: #e8ebe9; color: #66736c; }
   .st-unreq { background: #eceeed; color: #44564d; }
   .empty { color: #7a8a82; font-size: 15px; padding: 8px 2px; }
   .pick {
@@ -146,7 +158,7 @@
   .pick .n { font-size: 18px; font-weight: 800; }
   .pick.tm { width: auto; text-align: center; padding-left: 22px; padding-right: 22px; }
   .pick .s { font-size: 13.5px; color: #5f7477; margin-top: 1px; display: block; }
-  .pick.sel { border-color: #12808a; background: #e8f5f4; }
+  .pick.sel { border-color: #12838b; background: #e8f5f4; }
   .pick:disabled { opacity: .55; cursor: default; }
   .pick .cdrow { display: block; margin-top: 5px; }
   .pick .cd {
@@ -198,7 +210,7 @@
     min-height: 44px; padding: 6px 13px; border-radius: 999px; border: 2px solid #a8cfcb;
     background: #fff; font-size: 15.5px; font-weight: 800; cursor: pointer; font-family: inherit; color: #1c2b26;
   }
-  .opt.on { background: #12808a; border-color: #12808a; color: #fff; }
+  .opt.on { background: #12838b; border-color: #12838b; color: #fff; }
   .note { font-size: 13.5px; color: #7a8a82; line-height: 1.55; }
   .notice {
     background: #fff3a6; border: 3px solid #d8c400; border-radius: 13px;
@@ -225,11 +237,11 @@
   /* 距離と時間の目安（候補）。押すと採用され、金額と時間の目安に使われる */
   .estbox {
     display: block; width: 100%; text-align: left; font-family: inherit; cursor: pointer;
-    background: #fff; border: 2px dashed #12808a; border-radius: 12px; padding: 10px 12px;
+    background: #fff; border: 2px dashed #12838b; border-radius: 12px; padding: 10px 12px;
     margin: 2px 0 10px; color: #14424a;
   }
   .estbox .estmain { font-size: 15.5px; font-weight: 800; line-height: 1.5; }
-  .estbox .estsub { display: block; font-size: 13.5px; font-weight: 700; color: #12808a; margin-top: 2px; }
+  .estbox .estsub { display: block; font-size: 13.5px; font-weight: 700; color: #12838b; margin-top: 2px; }
   .estbox.on { border-style: solid; background: #e8f5f4; cursor: default; }
   .estbox.on .estsub { color: #0d6e78; }
   /* 合計の別窓：下タブの上に浮く小さい窓。入力中、スクロールしても付いてくる。
@@ -244,7 +256,7 @@
   .totalbar .tsub { font-size: 13px; font-weight: 700; opacity: 0.85; margin-top: 1px; line-height: 1.45; text-align: right; }
   /* 浮く窓に隠れないよう、内容の段の下に空ける余白 */
   .totalspace { height: 106px; }
-  .arrline { font-size: 14.5px; font-weight: 800; color: #12808a; margin-top: 7px; line-height: 1.5; }
+  .arrline { font-size: 14.5px; font-weight: 800; color: #12838b; margin-top: 7px; line-height: 1.5; }
   input[type="file"].hiddenfile { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
   .steps { display: flex; margin-bottom: 12px; }
   .steps > * + * { margin-left: 6px; }
@@ -252,7 +264,7 @@
     flex: 1; text-align: center; font-size: 13px; font-weight: 800; color: #5f7477;
     background: #fff; border: 2px solid #d3e4e2; border-radius: 999px; padding: 6px 2px;
   }
-  .steps span.on { background: #12808a; border-color: #12808a; color: #fff; }
+  .steps span.on { background: #12838b; border-color: #12838b; color: #fff; }
   /* 今日の仕事（自分の予定も同じ並び） */
   .jobrow { display: flex; margin-bottom: 14px; }
   .jobrow:last-child { margin-bottom: 0; }
@@ -274,9 +286,9 @@
   .day .dn { display: block; font-size: 17px; font-weight: 800; margin-top: 1px; }
   .day .dots { display: block; margin-top: 4px; height: 8px; }
   .day .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 0 1px; }
-  .dot-own { background: #12808a; }
+  .dot-own { background: #12838b; }
   .dot-wait { background: #d8a400; }
-  .day.sel { border: 2px solid #12808a; background: #e8f5f4; padding: 6px 0 7px; }
+  .day.sel { border: 2px solid #12838b; background: #e8f5f4; padding: 6px 0 7px; }
   .day.today .dn { color: #0d6e78; }
   .legend { font-size: 12px; color: #5f7477; margin-bottom: 10px; }
   .legend .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 0 3px 0 10px; }
@@ -313,7 +325,7 @@
     overflow: hidden; cursor: pointer; box-sizing: border-box;
     display: flex; align-items: center;
   }
-  .htl-blk.own { background: #12808a; color: #fff; }
+  .htl-blk.own { background: #12838b; color: #fff; }
   .htl-blk.doing { background: #2f6fd0; color: #fff; }
   .htl-blk.done { background: #e2e2e2; color: #555; }
   .htl-blk.wait { background: #fff3a6; border: 2px solid #d8a400; color: #6d5c00; }
@@ -321,10 +333,11 @@
   /* メニュー */
   .menurow {
     display: flex; align-items: center; width: 100%; text-align: left;
-    background: #ffffff; border: 1px solid #d3e4e2; border-radius: 12px;
+    background: #ffffff; border: 1px solid #dbe7e5; border-radius: 14px;
     padding: 16px 14px; margin-bottom: 12px; cursor: pointer; font-family: inherit; color: #1c2b26;
+    box-shadow: 0 1px 3px rgba(20, 60, 66, 0.05); transition: background-color .14s ease;
   }
-  .menurow .mic { font-size: 24px; flex: none; width: 40px; text-align: center; }
+  .menurow .mic { flex: none; width: 40px; display: flex; align-items: center; justify-content: center; color: #12838b; }
   .menurow .mtx { flex: 1; }
   .menurow .mt { display: block; font-size: 17px; font-weight: 800; color: #1c2b26; }
   .menurow .ms { display: block; font-size: 13px; color: #5f7477; margin-top: 2px; }
@@ -333,12 +346,13 @@
   .menugrid { overflow: hidden; }
   .menucard {
     float: left; width: 49%; box-sizing: border-box;
-    background: #ffffff; border: 1px solid #d3e4e2; border-radius: 12px;
+    background: #ffffff; border: 1px solid #dbe7e5; border-radius: 14px;
     padding: 24px 8px 20px; margin: 0 2% 12px 0; text-align: center;
     cursor: pointer; font-family: inherit; color: #1c2b26;
+    box-shadow: 0 1px 3px rgba(20, 60, 66, 0.05); transition: background-color .14s ease;
   }
   .menucard.r { margin-right: 0; }
-  .menucard .mic { display: block; font-size: 32px; }
+  .menucard .mic { display: flex; align-items: center; justify-content: center; height: 34px; color: #12838b; }
   .menucard .mt { display: block; font-size: 20px; font-weight: 900; margin-top: 9px; }
   .regok { font-size: 12px; font-weight: 900; color: #0d5a52; background: #cdeee9; border-radius: 999px; padding: 2px 8px; }
   /* 請求書（画面で見る形） */
@@ -362,7 +376,7 @@
   .frx { border: 1px solid #cfe3de; background: #f4faf8; border-radius: 10px; padding: 8px 12px; margin-bottom: 10px; }
   .frx-t { font-size: 13px; font-weight: 900; color: #14424a; }
   .frx-item { margin-top: 6px; }
-  .frx-go { background: none; border: none; padding: 4px 0; font-size: 15px; font-weight: 800; color: #12808a; text-align: left; cursor: pointer; }
+  .frx-go { background: none; border: none; padding: 4px 0; font-size: 15px; font-weight: 800; color: #12838b; text-align: left; cursor: pointer; }
   .frx-del { background: none; border: 1px solid #cfe3de; border-radius: 8px; padding: 2px 10px; font-size: 13px; font-weight: 700; color: #5a6a64; margin-left: 10px; cursor: pointer; }
 </style>
 </head>
@@ -370,7 +384,7 @@
 <div id="app">
   <div class="apphead">
     <div>
-      <div class="band-app">ライマネ</div>
+      <div class="band-app">ZenNCare</div>
       <div class="band-date" id="bandDate"></div>
     </div>
   </div>
@@ -383,10 +397,10 @@
     <section class="view" id="view-menu"></section>
   </main>
   <nav class="tabbar" id="tabbar">
-    <button type="button" data-tab="home" class="on"><span class="tic">🏠</span>ホーム<span class="tbadge" id="tabBadge" style="display:none;"></span></button>
-    <button type="button" data-tab="request"><span class="tic">📩</span>依頼する</button>
-    <button type="button" data-tab="calendar"><span class="tic">📅</span>カレンダー</button>
-    <button type="button" data-tab="menu"><span class="tic">☰</span>メニュー</button>
+    <button type="button" data-tab="home" class="on"><span class="tic"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 9.5V20h11V9.5"/><path d="M10 20v-5h4v5"/></svg></span>ホーム<span class="tbadge" id="tabBadge" style="display:none;"></span></button>
+    <button type="button" data-tab="request"><span class="tic"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="6" width="17" height="12.5" rx="2"/><path d="m4.5 7.5 7.5 5.5 7.5-5.5"/></svg></span>依頼する</button>
+    <button type="button" data-tab="calendar"><span class="tic"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5.5" width="16" height="15" rx="2"/><path d="M4 10h16"/><path d="M8.5 3.5v4M15.5 3.5v4"/></svg></span>カレンダー</button>
+    <button type="button" data-tab="menu"><span class="tic"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></span>メニュー</button>
   </nav>
 </div>
 <script src="dummy-data.js?v=20261203b"></script>
@@ -480,9 +494,11 @@ function renderBand() {
   $('bandDate').textContent = CT.fmtDate(CT.today()) + ' ' + (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
 }
 function goTab(tab) {
+  /* メニューのタブを押した時：既にメニューにいるなら一番上へ戻る。
+     別のタブから来た時は今の階層を保つ（カルテの途中などへ戻る） */
+  if (tab === 'menu' && curTab === 'menu') menuMode = 'top';
   curTab = tab;
   if (tab !== 'home') homeMode = 'list';
-  if (tab === 'menu' && menuMode !== 'top' && menuMode !== 'karte') { /* 階層は保つ */ }
   var tabs = $('tabbar').querySelectorAll('button');
   /* グループはタブではなくメニューの先の画面なので、その間はメニューのタブを光らせる */
   for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('on', tabs[i].getAttribute('data-tab') === tab || (tab === 'group' && tabs[i].getAttribute('data-tab') === 'menu'));
@@ -734,7 +750,7 @@ function renderMe() {
     '<h2 class="sec">自社設定</h2>' +
     '<div class="kv"><div class="k">業者さん</div><div class="v">' + esc(m.name) + '</div></div>' +
     (m.vehicle ? '<div class="kv"><div class="k">車両</div><div class="v">' + esc(m.vehicle) + '</div></div>' : '') +
-    '<button class="menurow" type="button" id="mePrice" style="margin-top:10px;"><span class="mic">💴</span>' +
+    '<button class="menurow" type="button" id="mePrice" style="margin-top:10px;"><span class="mic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 7.5 12 12l3.5-4.5M12 12v5M9.3 14h5.4"/></svg></span>' +
     '<span class="mtx"><span class="mt">料金設定</span></span><span class="arr">›</span></button>' +
     '<label class="fl">名前の読み仮名（フリガナ）</label><input type="text" id="meKana" value="' + esc(kanaVal) + '" placeholder="例：たかぎ">' +
     '<label class="fl">電話番号（入れなくても大丈夫です）</label><input type="tel" id="mePhone" value="' + esc(phoneVal) + '" placeholder="例：090-0000-0000">' +
@@ -750,7 +766,7 @@ function renderMe() {
     docBlock('車検の期限', '車検証の写真', meDocs.inspDate, meDocs.inspImg, 'meInspDate', 'meInspFile', 'meInspDel') +
     docBlock('保険の期限', '保険の証券の写真', meDocs.insDate, meDocs.insImg, 'meInsDate', 'meInsFile', 'meInsDel') +
     (meErr ? '<div style="color:#a33b3b;font-weight:800;margin-top:10px;">' + esc(meErr) + '</div>' : '') +
-    (meMsg ? '<div style="color:#12808a;font-weight:800;margin-top:10px;">' + esc(meMsg) + '</div>' : '') +
+    (meMsg ? '<div style="color:#12838b;font-weight:800;margin-top:10px;">' + esc(meMsg) + '</div>' : '') +
     '<div style="margin-top:12px;"><button class="btn main big" id="meSave">この内容にする</button></div>' +
     '</div>';
   $('view-menu').innerHTML = h;
@@ -2576,10 +2592,10 @@ function renderMenuTab() {
 }
 function renderMenuTop() {
   var h = '<div class="scroll"><div class="menugrid">';
-  h += '<button class="menucard" type="button" data-menu="karte"><span class="mic">📖</span><span class="mt">カルテ</span></button>';
-  h += '<button class="menucard r" type="button" data-menu="money"><span class="mic">🧾</span><span class="mt">請求と支払</span></button>';
-  h += '<button class="menucard" type="button" data-menu="group"><span class="mic">🤝</span><span class="mt">協力業者</span></button>';
-  h += '<button class="menucard r" type="button" data-menu="me"><span class="mic">👤</span><span class="mt">自社設定</span></button>';
+  h += '<button class="menucard" type="button" data-menu="karte"><span class="mic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-1.8-1.4-4.2-2-7-2v14c2.8 0 5.2.6 7 2 1.8-1.4 4.2-2 7-2V4c-2.8 0-5.2.6-7 2Z"/><path d="M12 6v14"/></svg></span><span class="mt">カルテ</span></button>';
+  h += '<button class="menucard r" type="button" data-menu="money"><span class="mic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12V20l-2-1.4L14 20l-2-1.4L10 20l-2-1.4L6 20Z"/><path d="M9 8h6M9 11.5h6"/></svg></span><span class="mt">請求と支払</span></button>';
+  h += '<button class="menucard" type="button" data-menu="group"><span class="mic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3 2.7-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.6"/><path d="M16.2 15.1c2.3.2 3.8 1.6 4.3 4.4"/></svg></span><span class="mt">協力業者</span></button>';
+  h += '<button class="menucard r" type="button" data-menu="me"><span class="mic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.5-5.4 7-5.4s6.2 1.8 7 5.4"/></svg></span><span class="mt">自社設定</span></button>';
   h += '</div>';
   h += '<div class="note">料金は自分の画面の中だけの物です。他の業者さんに金額が見える事はありません。</div>';
   h += '</div>';
