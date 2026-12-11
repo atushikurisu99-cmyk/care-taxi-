@@ -3014,7 +3014,10 @@ CT.startAutoRefresh(renderFromRemote);
       '<div class="note2">Googleをお持ちでない方は、先にGoogleの登録を済ませてください。登録が終わったら、この画面に戻って下のボタンを押してください。</div>' +
       '<div id="zcGErr"></div>' +
       '<button type="button" class="zc-gbtn" id="zcGGo">Googleと繋ぐ</button>' +
-      '<button type="button" class="zc-gbtn sub" id="zcGMake">Googleを新しく作る</button>');
+      '<button type="button" class="zc-gbtn sub" id="zcGMake">Googleを新しく作る</button>' +
+      (!CLIENT_ID ? '<button type="button" class="zc-gbtn sub" id="zcGLater">後で繋ぐ</button>' : ''));
+    var later = o.querySelector('#zcGLater');
+    if (later) later.addEventListener('click', function () { closeOverlay(); if (onDone) onDone(); });
     o.querySelector('#zcGMake').addEventListener('click', function () {
       window.open('https://accounts.google.com/signup', '_blank');
     });
