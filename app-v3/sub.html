@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="ZenNCare">
 <meta name="theme-color" content="#12838b">
 <link rel="manifest" href="./manifest.webmanifest">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -277,7 +277,7 @@
   .note { color: #63767e; }
 
   /* 寸法はZenNTaxiに合わせる（2026-12-12）：帯84px・時計42px・日付13px・タブ66px */
-  header { height: calc(84px + env(safe-area-inset-top)); padding: calc(10px + env(safe-area-inset-top)) 14px 10px; justify-content: center; }
+  header { height: calc(84px + env(safe-area-inset-top)); padding: calc(1px + env(safe-area-inset-top)) 14px 10px; justify-content: flex-start; }
   header .date { font-size: 13px; font-weight: 700; line-height: 1.25; opacity: .88; white-space: nowrap; }
   header .band-time { font-size: 42px; font-weight: 900; line-height: 1.05; letter-spacing: .3px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   nav.tabs { height: 66px; padding: 4px 5px; }
