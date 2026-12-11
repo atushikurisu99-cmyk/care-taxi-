@@ -638,7 +638,8 @@
   header .band-row + .band-row svg { width: 16px; height: 16px; margin-right: 6px; }
 
   /* 画面一番上（時刻が出る所）まで帯と同じ緑（2026-12-12） */
-  body { background: linear-gradient(180deg, #017a87 0, #017a87 calc(env(safe-area-inset-top) + 84px), #f0f4f7 calc(env(safe-area-inset-top) + 84px)); }
+  html { background: #017a87; }
+  body, #app { background: linear-gradient(180deg, #017a87 0, #017a87 calc(env(safe-area-inset-top) + 84px), #f0f4f7 calc(env(safe-area-inset-top) + 84px)); }
 </style>
 </head>
 <body>
