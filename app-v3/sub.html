@@ -191,6 +191,84 @@
   .gpsline { font-size: 15.5px; font-weight: 800; color: #14424a; margin: 2px 0 10px; line-height: 1.5; }
   .arrline { font-size: 14.5px; font-weight: 800; color: #12808a; margin-top: 7px; line-height: 1.5; }
   input[type="file"].hiddenfile { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+
+  /* 画像の質感（2026-12-12）：緑のグラデーション、白いカード、静かな影 */
+  body { color: #12242e; background: #f0f4f7; }
+  .scroll { padding: 18px 16px 22px; }
+  .btn { border: 1px solid #b7d2d4; border-radius: 13px; color: #0d4a54; box-shadow: 0 1px 3px rgba(18,50,60,.06); }
+  .btn.main { background: linear-gradient(180deg, #0d8b96 0%, #087985 55%, #06707c 100%); border: 1px solid #06707c; color: #fff; box-shadow: 0 3px 8px rgba(6,112,124,.28); }
+  h2.sec { position: relative; font-size: 19px; font-weight: 800; color: #12242e; margin: 24px 0 12px; padding-left: 15px; line-height: 1.35; }
+  h2.sec::before { content: ""; position: absolute; left: 0; top: 2px; width: 5px; height: 22px; border-radius: 3px; background: #087985; }
+  h2.sec.sec-done::before { background: #93a3ab; }
+  h2.sec .seccount { display: inline-block; min-width: 27px; text-align: center; margin-left: 8px; padding: 1px 7px; border-radius: 999px; background: #e3eaee; color: #5b6d75; font-size: 14px; font-weight: 800; vertical-align: 2px; }
+  .card { background: #fff; border: 1px solid #dde6ea; border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(18,50,60,.07); }
+  .card .top { align-items: center; }
+  .card .time { font-size: 15px; font-weight: 800; white-space: nowrap; flex: none; }
+  .card .top > * + * { margin-left: 7px; }
+  .card .name, .card .jname { font-size: 15px; flex: none; max-width: 42%; overflow: hidden; text-overflow: ellipsis; font-weight: 800; white-space: nowrap; }
+  .card.done { background: #fff; border-color: #dde6ea; padding: 16px; box-shadow: 0 2px 8px rgba(18,50,60,.07); }
+  .card.done .time, .card.done .name { font-size: 15px; }
+  .chip { padding: 3px 7px; font-size: 11.5px; flex: none; }
+  .st-done { background: #e2f4e4; color: #2e7d46; }
+  .personic { display: inline-block; vertical-align: -3px; margin-right: 3px; }
+  .kindrow { margin-top: 11px; }
+  .kindpill { display: inline-block; padding: 4px 11px; border-radius: 8px; font-size: 13.5px; font-weight: 800; line-height: 1.4; background: #e8f4f3; color: #0d5a63; }
+  .kindpill svg { vertical-align: -3px; margin-right: 5px; }
+  .kindpill.k-hospital { background: #fdf0d2; color: #8a6414; }
+  .kindpill.k-dialysis { background: #edf1f5; color: #4c5d68; }
+  .routelines { margin-top: 13px; }
+  .routeline { display: flex; align-items: flex-start; font-size: 15.5px; line-height: 1.45; color: #22363f; }
+  .routeline + .routeline { margin-top: 7px; }
+  .routemark { flex: none; width: 20px; text-align: center; position: relative; }
+  .routemark .rdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #087985; margin-top: 6px; }
+  .routemark .rpin { display: inline-block; margin-top: 2px; }
+  .routeline.from .routemark::after { content: ""; position: absolute; left: 9px; top: 19px; width: 1px; height: 17px; background: #c3d2d6; }
+  .routetext { flex: 1; min-width: 0; }
+  .empty-home { display: flex; align-items: center; background: #fff8e6; border: 1px dashed #d9c48f; border-radius: 14px; padding: 18px 16px; box-shadow: 0 2px 8px rgba(18,50,60,.05); }
+  .empty-home .eill { flex: none; width: 100px; margin-right: 12px; }
+  .empty-home .eill svg { display: block; width: 100px; height: auto; }
+  .empty-home .etitle { font-size: 15px; white-space: nowrap; font-weight: 800; line-height: 1.45; color: #12242e; }
+  .empty-home .ebody { font-size: 14px; line-height: 1.6; color: #3c4f58; margin-top: 5px; }
+  .hero { border: 1px solid #dde6ea; border-left: 1px solid #dde6ea; border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(18,50,60,.07); }
+  .pick, .menurow, .menucard { border: 1px solid #dde6ea; border-radius: 14px; box-shadow: 0 2px 8px rgba(18,50,60,.07); }
+  input[type="text"], input[type="password"], input[type="tel"], input[type="number"], input[type="date"], input[type="time"], textarea, select { border: 1px solid #a9c8ca; border-radius: 12px; }
+
+  body { background: #f0f4f7; }
+  header { padding: 12px 16px; background: linear-gradient(100deg, #006976 0%, #017a87 55%, #01828f 100%); border-bottom: none; color: #fff; box-shadow: 0 2px 8px rgba(6,90,100,.22); }
+  header .date, header .from, header .screen, header .myname { color: #fff; }
+  header .screen { opacity: .85; }
+  nav.tabs { background: #ffffff; border-bottom: 1px solid #dde6ea; padding: 8px 12px; }
+  nav.tabs button { border: 1px solid #dde6ea; border-radius: 13px; box-shadow: 0 1px 3px rgba(18,50,60,.06); }
+  nav.tabs button.on { background: linear-gradient(180deg, #1595a0, #06707c); border-color: #06707c; }
+  .btn.main { background: linear-gradient(180deg, #1595a0 0%, #0a7f8b 55%, #06707c 100%); border-color: #06707c; }
+  .card.job { border-left-width: 1px; }
+
+  /* 全画面の質感統一（2026-12-12） */
+  .opt { border: 1px solid #a9c8ca; box-shadow: 0 1px 3px rgba(18,50,60,.05); }
+  .opt.on, .steps span.on, .calbar .seg button.on { background: linear-gradient(180deg, #0d8b96, #06707c); border-color: #06707c; color: #fff; }
+  .steps span { border: 1px solid #dde6ea; box-shadow: 0 1px 3px rgba(18,50,60,.05); }
+  .notice { background: #fff8e6; border: 1px dashed #d9c48f; border-radius: 14px; color: #6d5410; box-shadow: 0 2px 8px rgba(18,50,60,.05); }
+  .lr-banner { background: #fff8e6; border-bottom: 1px dashed #d9c48f; color: #6d5410; }
+  .caution, .instbox, .collectbox, .planrow, .paper, .acc, .duebar, .flowbar, .frx { border-width: 1px; border-radius: 14px; box-shadow: 0 2px 8px rgba(18,50,60,.06); }
+  .caution { border-color: #e3b3b3; } .instbox { border-color: #b9cfe8; }
+  .collectbox, .duebar { border-color: #e3cf9a; background: #fff8e6; }
+  .flowbar { border-color: #b7d2d4; background: #eef6f6; }
+  .planrow, .paper, .acc { border-color: #dde6ea; }
+  .day { border: 1px solid #dde6ea; border-radius: 12px; box-shadow: 0 1px 3px rgba(18,50,60,.05); }
+  .day.sel { border: 1px solid #087985; background: #e8f4f3; padding: 7px 0 8px; box-shadow: inset 0 0 0 1px #087985; }
+  .day.today .dn { color: #087985; }
+  .htl-body { border: 1px solid #dde6ea; border-radius: 14px; box-shadow: 0 2px 8px rgba(18,50,60,.06); }
+  .htl-blk.own { background: linear-gradient(180deg, #0d8b96, #06707c); }
+  .htl-blk.wait { border: 1px solid #d8a400; }
+  .htl-blk.plan { border: 1px dashed #b9ccc2; }
+  .menucard .mic, .menurow .mic { color: #087985; }
+  .calbar, .tlhead, #sheet .sh-head { background: #ffffff; border-bottom: 1px solid #dde6ea; }
+  .dcol, .tlpanel, .wcell, .wkcard, .dcard { border-width: 1px; border-color: #dde6ea; border-radius: 14px; box-shadow: 0 1px 3px rgba(18,50,60,.05); }
+  .wcell.today, .dcol.today { border-color: #087985; box-shadow: inset 0 0 0 1px #087985; }
+  .wcell.out, .dcol .dh, .tlhead { background: #f0f4f7; }
+  table.money { border: 1px solid #dde6ea; box-shadow: 0 2px 8px rgba(18,50,60,.06); }
+  .kv { border-bottom: 1px solid #e6edf0; }
+  .note { color: #63767e; }
 </style>
 </head>
 <body>
@@ -242,7 +320,7 @@ function esc(s) {
   return String(s === null || s === undefined ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
-function chip(stage) { return '<span class="chip st-' + stage + '">' + CT.STAGE[stage] + '</span>'; }
+function chip(stage) { return '<span class="chip st-' + stage + '">' + (stage === 'done' ? '✓ ' : '') + CT.STAGE[stage] + '</span>'; }
 function me() { return meId ? CT.contractor(meId) : null; }
 /* 自分の仕事の定義はスマホ版と揃える（担当が自分、または自社で作ったのが自分） */
 function isMine(r) {
@@ -797,19 +875,66 @@ function acceptIssueText(x) {
   if (x.kind === 'plan') return 'この時間は、自分の予定が入っています';
   return 'この時間は、別の仕事が入っています（' + CT.fmtTime(x.job) + '　' + (x.job.fromPlace || '') + ' → ' + (x.job.toPlace || '') + '）';
 }
+
+/* 画像のカード部品：人の絵・種類の札・出発地と到着地の行 */
+function personIcon() {
+  return '<span class="personic"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="#93a3ab"/><path d="M4.5 20.5c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5z" fill="#93a3ab"/></svg></span>';
+}
+function kindPill(jobType) {
+  var t = String(jobType || '');
+  var cls = 'kindpill', icon = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>';
+  if (/入院|退院|転院/.test(t)) {
+    cls += ' k-hospital';
+    icon = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M5 21V5.5A1.5 1.5 0 0 1 6.5 4h8A1.5 1.5 0 0 1 16 5.5V21M3 21h18M16 10h2.5A1.5 1.5 0 0 1 20 11.5V21M12 7v5M9.5 9.5h5"/></svg>';
+  } else if (/透析/.test(t)) {
+    cls += ' k-dialysis';
+    icon = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6 3.5v5a4 4 0 0 0 8 0v-5M6 3.5H4.8M6 3.5h1.2M14 3.5h-1.2M14 3.5h1.2M10 12.5v3a4.5 4.5 0 0 0 9 0v-1.2"/><circle cx="19" cy="11" r="2.2"/></svg>';
+  }
+  return '<div class="kindrow"><span class="' + cls + '">' + icon + esc(t) + '</span></div>';
+}
+function routeLines(r) {
+  return '<div class="routelines">' +
+    '<div class="routeline from"><span class="routemark"><span class="rdot"></span></span><span class="routetext">出発地: ' + esc(r.fromPlace) + '</span></div>' +
+    '<div class="routeline"><span class="routemark"><span class="rpin"><svg width="15" height="18" viewBox="0 0 24 28" aria-hidden="true"><path d="M12 27S3.5 18.6 3.5 10.8A8.5 8.5 0 0 1 12 2a8.5 8.5 0 0 1 8.5 8.8C20.5 18.6 12 27 12 27z" fill="#d84a4a"/><circle cx="12" cy="10.8" r="3.4" fill="#ffffff"/></svg></span></span><span class="routetext">到着地: ' + esc(r.toPlace) + '</span></div></div>';
+}
+function emptyHomeHtml() {
+  var ill = '<svg viewBox="0 0 124 88" aria-hidden="true">' +
+    '<ellipse cx="34" cy="17" rx="17" ry="7" fill="#d7e9f2"/><ellipse cx="47" cy="14" rx="12" ry="6" fill="#e3f0f7"/>' +
+    '<rect x="82" y="6" width="34" height="31" rx="4" fill="#ffffff" stroke="#b9cdd4" stroke-width="1.5"/>' +
+    '<path d="M82 10a4 4 0 0 1 4-4h26a4 4 0 0 1 4 4v5H82z" fill="#e08a7a"/>' +
+    '<circle cx="90" cy="22" r="1.8" fill="#9db8c0"/><circle cx="99" cy="22" r="1.8" fill="#9db8c0"/><circle cx="108" cy="22" r="1.8" fill="#9db8c0"/>' +
+    '<circle cx="90" cy="30" r="1.8" fill="#c3d5da"/><circle cx="99" cy="30" r="1.8" fill="#c3d5da"/>' +
+    '<circle cx="113" cy="43" r="10" fill="#fdf3d8" stroke="#d9a94f" stroke-width="2"/>' +
+    '<path d="M113 37v6l4.5 3" fill="none" stroke="#8a6414" stroke-width="2" stroke-linecap="round"/>' +
+    '<path d="M30 68V45a6 6 0 0 1 6-6h42a8 8 0 0 1 6.4 3.2L94 54a8 8 0 0 1 1.8 5v9z" fill="#ffffff" stroke="#7fa3ad" stroke-width="1.8"/>' +
+    '<path d="M38 46h15v11H38zM57 46h16l7 11H57z" fill="#bfe0ea"/>' +
+    '<path d="M30 61h65.8" stroke="#1595a0" stroke-width="4"/>' +
+    '<rect x="48" y="33" width="20" height="7" rx="2" fill="#fdf3d8" stroke="#d9a94f"/>' +
+    '<path d="M66 64h7M69.5 60.5v7" stroke="#e08a5a" stroke-width="2.4" stroke-linecap="round"/>' +
+    '<circle cx="45" cy="70" r="7" fill="#33454e"/><circle cx="45" cy="70" r="3" fill="#d7e4e8"/>' +
+    '<circle cx="83" cy="70" r="7" fill="#33454e"/><circle cx="83" cy="70" r="3" fill="#d7e4e8"/>' +
+    '<circle cx="14" cy="40" r="5" fill="#f2c9a4"/><path d="M14 45v11l9 4M14 50l8 3" fill="none" stroke="#3c5a68" stroke-width="3" stroke-linecap="round"/>' +
+    '<circle cx="15" cy="68" r="11" fill="none" stroke="#3c5a68" stroke-width="2.6"/>' +
+    '<circle cx="29" cy="76" r="4" fill="none" stroke="#3c5a68" stroke-width="2.2"/>' +
+    '<path d="M23 60h9l3 9" fill="none" stroke="#3c5a68" stroke-width="2.6" stroke-linecap="round"/>' +
+    '</svg>';
+  return '<div class="empty-home"><div class="eill">' + ill + '</div><div>' +
+    '<div class="etitle">今日の仕事は入っていません。</div>' +
+    '<div class="ebody">本日の予定はすべて完了しているか、登録されていません。</div></div></div>';
+}
+
 function jobCard(r, withButtons, compact) {
   var p = CT.patient(r.patientId);
   if (compact) {
     return '<div class="card done" data-job="' + r.id + '">' +
       '<div class="top"><span class="time">' + CT.fmtDateShort(r.date) + ' ' + esc(CT.fmtTime(r)) + '</span>' +
-      '<span class="name">' + esc(p ? p.name : '') + 'さん</span><span class="grow"></span>' + chip(r.stage) + '</div>' +
-      '<div class="sub">' + esc(r.jobType) + '　' + esc(r.fromPlace) + ' → ' + esc(r.toPlace) + '</div></div>';
+      '<span class="name">' + personIcon() + esc(p ? p.name : '') + 'さん</span><span class="grow"></span>' + chip(r.stage) + '</div>' +
+      kindPill(r.jobType) + routeLines(r) + '</div>';
   }
   var h = '<div class="card job ' + r.stage + '" data-job="' + r.id + '">' +
-    '<div class="top"><span class="time">' + esc(CT.fmtTime(r)) + '</span>' +
-    '<span class="cdate">' + CT.fmtDateShort(r.date) + '</span><span class="grow"></span>' + chip(r.stage) + '</div>' +
-    '<div class="jname">' + esc(p ? p.name : '') + 'さん</div>' +
-    '<div class="sub">' + esc(r.jobType) + '　' + esc(r.fromPlace) + ' → ' + esc(r.toPlace) + '</div>';
+    '<div class="top"><span class="time">' + CT.fmtDateShort(r.date) + ' ' + esc(CT.fmtTime(r)) + '</span>' +
+    '<span class="name">' + personIcon() + esc(p ? p.name : '') + 'さん</span><span class="grow"></span>' + chip(r.stage) + '</div>' +
+    kindPill(r.jobType) + routeLines(r);
   if (r.payPattern === 'collect') h += '<div class="sub strong" style="color:#7a5410;">当日現金払いで ' + CT.fmtMoney(r.amount) + ' を受け取る仕事です</div>';
   h += instLine(r);
   if (withButtons) {
@@ -830,9 +955,8 @@ function heroCard(r, isDoing) {
     '<div class="htop"><span class="hlab">' + (isDoing ? '今の仕事' : '次の仕事') + '</span><span class="grow"></span>' + chip(r.stage) + '</div>' +
     '<div class="htop" style="margin-top:2px;"><span class="htime">' + esc(CT.fmtTime(r)) + '</span>' +
     '<span class="hdate">' + CT.fmtDate(r.date) + '</span></div>' +
-    '<div class="hname">' + esc(p ? p.name : '') + 'さん</div>' +
-    '<div class="hroute">' + esc(r.fromPlace) + ' → ' + esc(r.toPlace) + '</div>' +
-    '<div class="hsub">' + esc(r.jobType) + '</div>';
+    '<div class="hname">' + personIcon() + esc(p ? p.name : '') + 'さん</div>' +
+    kindPill(r.jobType) + routeLines(r);
   if (p && p.caution) h += '<div class="hcaution">気をつける事：' + esc(p.caution) + '</div>';
   if (r.payPattern === 'collect') h += '<div class="hsub strong" style="font-weight:800;color:#7a5410;">当日現金払いで ' + CT.fmtMoney(r.amount) + ' を受け取る仕事です</div>';
   h += instLine(r);
@@ -903,7 +1027,7 @@ function renderJobs() {
     h += upcoming.length ? upcoming.map(function (r) { return jobCard(r, false); }).join('') : '<div class="empty">決まっている仕事はまだありません。</div>';
   }
   if (done.length) {
-    h += '<h2 class="sec">終わった仕事</h2>';
+    h += '<h2 class="sec sec-done">終わった仕事<span class="seccount">' + done.length + '</span></h2>';
     h += done.map(function (r) { return jobCard(r, false, true); }).join('');
   }
   h += '</div>';

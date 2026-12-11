@@ -534,6 +534,90 @@
   /* ページ番号はアプリ側の物を出す。余白0のままでは置き場が無いので、
      番号の箱を紙の内側（下から12mm）へ引き上げて表示する。 */
   @page { size: A4; margin: 0; @bottom-center { content: counter(page) " / " counter(pages); font-size: 10.5px; color: #555; height: 12mm; margin-top: -12mm; } }
+
+  /* 画像の質感（2026-12-12）：緑のグラデーション、白いカード、静かな影 */
+  body { color: #12242e; background: #f0f4f7; }
+  .scroll { padding: 18px 16px 22px; }
+  .btn { border: 1px solid #b7d2d4; border-radius: 13px; color: #0d4a54; box-shadow: 0 1px 3px rgba(18,50,60,.06); }
+  .btn.main { background: linear-gradient(180deg, #0d8b96 0%, #087985 55%, #06707c 100%); border: 1px solid #06707c; color: #fff; box-shadow: 0 3px 8px rgba(6,112,124,.28); }
+  h2.sec { position: relative; font-size: 19px; font-weight: 800; color: #12242e; margin: 24px 0 12px; padding-left: 15px; line-height: 1.35; }
+  h2.sec::before { content: ""; position: absolute; left: 0; top: 2px; width: 5px; height: 22px; border-radius: 3px; background: #087985; }
+  h2.sec.sec-done::before { background: #93a3ab; }
+  h2.sec .seccount { display: inline-block; min-width: 27px; text-align: center; margin-left: 8px; padding: 1px 7px; border-radius: 999px; background: #e3eaee; color: #5b6d75; font-size: 14px; font-weight: 800; vertical-align: 2px; }
+  .card { background: #fff; border: 1px solid #dde6ea; border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(18,50,60,.07); }
+  .card .top { align-items: center; }
+  .card .time { font-size: 15px; font-weight: 800; white-space: nowrap; flex: none; }
+  .card .top > * + * { margin-left: 7px; }
+  .card .name, .card .jname { font-size: 15px; flex: none; max-width: 42%; overflow: hidden; text-overflow: ellipsis; font-weight: 800; white-space: nowrap; }
+  .card.done { background: #fff; border-color: #dde6ea; padding: 16px; box-shadow: 0 2px 8px rgba(18,50,60,.07); }
+  .card.done .time, .card.done .name { font-size: 15px; }
+  .chip { padding: 3px 7px; font-size: 11.5px; flex: none; }
+  .st-done { background: #e2f4e4; color: #2e7d46; }
+  .personic { display: inline-block; vertical-align: -3px; margin-right: 3px; }
+  .kindrow { margin-top: 11px; }
+  .kindpill { display: inline-block; padding: 4px 11px; border-radius: 8px; font-size: 13.5px; font-weight: 800; line-height: 1.4; background: #e8f4f3; color: #0d5a63; }
+  .kindpill svg { vertical-align: -3px; margin-right: 5px; }
+  .kindpill.k-hospital { background: #fdf0d2; color: #8a6414; }
+  .kindpill.k-dialysis { background: #edf1f5; color: #4c5d68; }
+  .routelines { margin-top: 13px; }
+  .routeline { display: flex; align-items: flex-start; font-size: 15.5px; line-height: 1.45; color: #22363f; }
+  .routeline + .routeline { margin-top: 7px; }
+  .routemark { flex: none; width: 20px; text-align: center; position: relative; }
+  .routemark .rdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #087985; margin-top: 6px; }
+  .routemark .rpin { display: inline-block; margin-top: 2px; }
+  .routeline.from .routemark::after { content: ""; position: absolute; left: 9px; top: 19px; width: 1px; height: 17px; background: #c3d2d6; }
+  .routetext { flex: 1; min-width: 0; }
+  .empty-home { display: flex; align-items: center; background: #fff8e6; border: 1px dashed #d9c48f; border-radius: 14px; padding: 18px 16px; box-shadow: 0 2px 8px rgba(18,50,60,.05); }
+  .empty-home .eill { flex: none; width: 100px; margin-right: 12px; }
+  .empty-home .eill svg { display: block; width: 100px; height: auto; }
+  .empty-home .etitle { font-size: 15px; white-space: nowrap; font-weight: 800; line-height: 1.45; color: #12242e; }
+  .empty-home .ebody { font-size: 14px; line-height: 1.6; color: #3c4f58; margin-top: 5px; }
+  .hero { border: 1px solid #dde6ea; border-left: 1px solid #dde6ea; border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(18,50,60,.07); }
+  .pick, .menurow, .menucard { border: 1px solid #dde6ea; border-radius: 14px; box-shadow: 0 2px 8px rgba(18,50,60,.07); }
+  input[type="text"], input[type="password"], input[type="tel"], input[type="number"], input[type="date"], input[type="time"], textarea, select { border: 1px solid #a9c8ca; border-radius: 12px; }
+
+  body { background: #f0f4f7; }
+  header { padding: 12px 18px; background: linear-gradient(100deg, #006976 0%, #017a87 55%, #01828f 100%); border-bottom: none; color: #fff; box-shadow: 0 2px 8px rgba(6,90,100,.22); }
+  header .date { font-size: 21px; font-weight: 800; color: #fff; }
+  header .who { font-size: 24px; font-weight: 800; color: #fff; }
+  header .band-row { display: flex; align-items: center; }
+  header .band-row + .band-row { margin-top: 5px; }
+  header .band-row svg { flex: none; margin-right: 11px; }
+  #menuOpenBtn { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.45); color: #fff; box-shadow: none; }
+  nav.side { background: #f0f4f7; border-right: 1px solid #dde6ea; }
+  nav.side button { border: 1px solid #dde6ea; border-radius: 14px; box-shadow: 0 2px 8px rgba(18,50,60,.07); }
+  nav.side button.on { background: linear-gradient(180deg, #1595a0, #06707c); border-color: #06707c; }
+  .card.job.done, .card.job.cancelled { background: #fff; border-color: #dde6ea; }
+  .card.job.done .time, .card.job.done .name { color: #12242e; }
+  .card.job { border-left-width: 1px; padding: 16px; }
+  .sumbox { border: 1px solid #dde6ea; box-shadow: 0 2px 8px rgba(18,50,60,.07); }
+
+  /* 全画面の質感統一（2026-12-12） */
+  .opt { border: 1px solid #a9c8ca; box-shadow: 0 1px 3px rgba(18,50,60,.05); }
+  .opt.on, .steps span.on, .calbar .seg button.on { background: linear-gradient(180deg, #0d8b96, #06707c); border-color: #06707c; color: #fff; }
+  .steps span { border: 1px solid #dde6ea; box-shadow: 0 1px 3px rgba(18,50,60,.05); }
+  .notice { background: #fff8e6; border: 1px dashed #d9c48f; border-radius: 14px; color: #6d5410; box-shadow: 0 2px 8px rgba(18,50,60,.05); }
+  .lr-banner { background: #fff8e6; border-bottom: 1px dashed #d9c48f; color: #6d5410; }
+  .caution, .instbox, .collectbox, .planrow, .paper, .acc, .duebar, .flowbar, .frx { border-width: 1px; border-radius: 14px; box-shadow: 0 2px 8px rgba(18,50,60,.06); }
+  .caution { border-color: #e3b3b3; } .instbox { border-color: #b9cfe8; }
+  .collectbox, .duebar { border-color: #e3cf9a; background: #fff8e6; }
+  .flowbar { border-color: #b7d2d4; background: #eef6f6; }
+  .planrow, .paper, .acc { border-color: #dde6ea; }
+  .day { border: 1px solid #dde6ea; border-radius: 12px; box-shadow: 0 1px 3px rgba(18,50,60,.05); }
+  .day.sel { border: 1px solid #087985; background: #e8f4f3; padding: 7px 0 8px; box-shadow: inset 0 0 0 1px #087985; }
+  .day.today .dn { color: #087985; }
+  .htl-body { border: 1px solid #dde6ea; border-radius: 14px; box-shadow: 0 2px 8px rgba(18,50,60,.06); }
+  .htl-blk.own { background: linear-gradient(180deg, #0d8b96, #06707c); }
+  .htl-blk.wait { border: 1px solid #d8a400; }
+  .htl-blk.plan { border: 1px dashed #b9ccc2; }
+  .menucard .mic, .menurow .mic { color: #087985; }
+  .calbar, .tlhead, #sheet .sh-head { background: #ffffff; border-bottom: 1px solid #dde6ea; }
+  .dcol, .tlpanel, .wcell, .wkcard, .dcard { border-width: 1px; border-color: #dde6ea; border-radius: 14px; box-shadow: 0 1px 3px rgba(18,50,60,.05); }
+  .wcell.today, .dcol.today { border-color: #087985; box-shadow: inset 0 0 0 1px #087985; }
+  .wcell.out, .dcol .dh, .tlhead { background: #f0f4f7; }
+  table.money { border: 1px solid #dde6ea; box-shadow: 0 2px 8px rgba(18,50,60,.06); }
+  .kv { border-bottom: 1px solid #e6edf0; }
+  .note { color: #63767e; }
 </style>
 </head>
 <body>
@@ -542,8 +626,8 @@
   <header>
     <button class="btn" id="menuOpenBtn" style="min-height:58px;min-width:58px;font-size:22px;padding:8px 12px;">＞</button>
     <div>
-      <div class="date" id="hDate"></div>
-      <div class="who">ZenNCare（試作）</div>
+      <div class="band-row"><svg width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 15.5 6 9.8A2 2 0 0 1 7.9 8.4h8.2A2 2 0 0 1 18 9.8l1.5 5.7"/><path d="M3.5 15.5h17v3.2h-2.2M3.5 18.7v-3.2M5.7 18.7H3.5"/><circle cx="7.2" cy="18.4" r="1.7" fill="#ffffff" stroke="none"/><circle cx="16.8" cy="18.4" r="1.7" fill="#ffffff" stroke="none"/><path d="M8.9 18.4h6.2M6.2 12.6h11.6"/></svg><div class="who">ZenNCare</div></div>
+      <div class="band-row"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 9.8h17M8 3v4M16 3v4"/><circle cx="8" cy="13.4" r="1" fill="#ffffff" stroke="none"/><circle cx="12" cy="13.4" r="1" fill="#ffffff" stroke="none"/><circle cx="16" cy="13.4" r="1" fill="#ffffff" stroke="none"/><circle cx="8" cy="17.2" r="1" fill="#ffffff" stroke="none"/><circle cx="12" cy="17.2" r="1" fill="#ffffff" stroke="none"/></svg><div class="date" id="hDate"></div></div>
     </div>
     <div class="spacer"></div>
     <button class="btn main" id="hRegBtn" style="min-height:58px;font-size:19px;">＋ 予約を入れる</button>
@@ -593,7 +677,7 @@ function esc(s) {
 /* 状態の呼び名。予約は登録した時点で、登録した人が行く前提なので、
    「まだ依頼していません」の区分は画面に出さない（印その物を付けない） */
 function stageText(stage) { return stage === 'unrequested' ? '' : (CT.STAGE[stage] || ''); }
-function chip(stage) { var t = stageText(stage); return t ? '<span class="chip st-' + stage + '">' + t + '</span>' : ''; }
+function chip(stage) { var t = stageText(stage); return t ? '<span class="chip st-' + stage + '">' + (stage === 'done' ? '✓ ' : '') + t + '</span>' : ''; }
 function upcoming(r) { return r.stage !== 'cancelled' && r.date >= CT.today(); }
 function sortedRes(list) {
   return list.slice().sort(function (a, b) {
@@ -658,15 +742,62 @@ $('sheetClose').addEventListener('click', closeSheet);
 $('shade').addEventListener('click', closeSheet);
 
 /* ---------- ホーム ---------- */
+
+/* 画像のカード部品：人の絵・種類の札・出発地と到着地の行 */
+function personIcon() {
+  return '<span class="personic"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="#93a3ab"/><path d="M4.5 20.5c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5z" fill="#93a3ab"/></svg></span>';
+}
+function kindPill(jobType) {
+  var t = String(jobType || '');
+  var cls = 'kindpill', icon = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>';
+  if (/入院|退院|転院/.test(t)) {
+    cls += ' k-hospital';
+    icon = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M5 21V5.5A1.5 1.5 0 0 1 6.5 4h8A1.5 1.5 0 0 1 16 5.5V21M3 21h18M16 10h2.5A1.5 1.5 0 0 1 20 11.5V21M12 7v5M9.5 9.5h5"/></svg>';
+  } else if (/透析/.test(t)) {
+    cls += ' k-dialysis';
+    icon = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M6 3.5v5a4 4 0 0 0 8 0v-5M6 3.5H4.8M6 3.5h1.2M14 3.5h-1.2M14 3.5h1.2M10 12.5v3a4.5 4.5 0 0 0 9 0v-1.2"/><circle cx="19" cy="11" r="2.2"/></svg>';
+  }
+  return '<div class="kindrow"><span class="' + cls + '">' + icon + esc(t) + '</span></div>';
+}
+function routeLines(r) {
+  return '<div class="routelines">' +
+    '<div class="routeline from"><span class="routemark"><span class="rdot"></span></span><span class="routetext">出発地: ' + esc(r.fromPlace) + '</span></div>' +
+    '<div class="routeline"><span class="routemark"><span class="rpin"><svg width="15" height="18" viewBox="0 0 24 28" aria-hidden="true"><path d="M12 27S3.5 18.6 3.5 10.8A8.5 8.5 0 0 1 12 2a8.5 8.5 0 0 1 8.5 8.8C20.5 18.6 12 27 12 27z" fill="#d84a4a"/><circle cx="12" cy="10.8" r="3.4" fill="#ffffff"/></svg></span></span><span class="routetext">到着地: ' + esc(r.toPlace) + '</span></div></div>';
+}
+function emptyHomeHtml() {
+  var ill = '<svg viewBox="0 0 124 88" aria-hidden="true">' +
+    '<ellipse cx="34" cy="17" rx="17" ry="7" fill="#d7e9f2"/><ellipse cx="47" cy="14" rx="12" ry="6" fill="#e3f0f7"/>' +
+    '<rect x="82" y="6" width="34" height="31" rx="4" fill="#ffffff" stroke="#b9cdd4" stroke-width="1.5"/>' +
+    '<path d="M82 10a4 4 0 0 1 4-4h26a4 4 0 0 1 4 4v5H82z" fill="#e08a7a"/>' +
+    '<circle cx="90" cy="22" r="1.8" fill="#9db8c0"/><circle cx="99" cy="22" r="1.8" fill="#9db8c0"/><circle cx="108" cy="22" r="1.8" fill="#9db8c0"/>' +
+    '<circle cx="90" cy="30" r="1.8" fill="#c3d5da"/><circle cx="99" cy="30" r="1.8" fill="#c3d5da"/>' +
+    '<circle cx="113" cy="43" r="10" fill="#fdf3d8" stroke="#d9a94f" stroke-width="2"/>' +
+    '<path d="M113 37v6l4.5 3" fill="none" stroke="#8a6414" stroke-width="2" stroke-linecap="round"/>' +
+    '<path d="M30 68V45a6 6 0 0 1 6-6h42a8 8 0 0 1 6.4 3.2L94 54a8 8 0 0 1 1.8 5v9z" fill="#ffffff" stroke="#7fa3ad" stroke-width="1.8"/>' +
+    '<path d="M38 46h15v11H38zM57 46h16l7 11H57z" fill="#bfe0ea"/>' +
+    '<path d="M30 61h65.8" stroke="#1595a0" stroke-width="4"/>' +
+    '<rect x="48" y="33" width="20" height="7" rx="2" fill="#fdf3d8" stroke="#d9a94f"/>' +
+    '<path d="M66 64h7M69.5 60.5v7" stroke="#e08a5a" stroke-width="2.4" stroke-linecap="round"/>' +
+    '<circle cx="45" cy="70" r="7" fill="#33454e"/><circle cx="45" cy="70" r="3" fill="#d7e4e8"/>' +
+    '<circle cx="83" cy="70" r="7" fill="#33454e"/><circle cx="83" cy="70" r="3" fill="#d7e4e8"/>' +
+    '<circle cx="14" cy="40" r="5" fill="#f2c9a4"/><path d="M14 45v11l9 4M14 50l8 3" fill="none" stroke="#3c5a68" stroke-width="3" stroke-linecap="round"/>' +
+    '<circle cx="15" cy="68" r="11" fill="none" stroke="#3c5a68" stroke-width="2.6"/>' +
+    '<circle cx="29" cy="76" r="4" fill="none" stroke="#3c5a68" stroke-width="2.2"/>' +
+    '<path d="M23 60h9l3 9" fill="none" stroke="#3c5a68" stroke-width="2.6" stroke-linecap="round"/>' +
+    '</svg>';
+  return '<div class="empty-home"><div class="eill">' + ill + '</div><div>' +
+    '<div class="etitle">今日の仕事は入っていません。</div>' +
+    '<div class="ebody">本日の予定はすべて完了しているか、登録されていません。</div></div></div>';
+}
+
 function resCard(r, showDate) {
   var p = CT.patient(r.patientId);
   var c = r.contractorId ? CT.contractor(r.contractorId) : null;
-  var sub = esc(r.jobType) + '　' + esc(r.fromPlace) + ' → ' + esc(r.toPlace);
-  if (c) sub += '<br>行く人：' + esc(c.name) + (c.self ? '' : 'さん');
+  var sub = c ? '<div class="sub" style="margin-top:9px;">行く人：' + esc(c.name) + (c.self ? '' : 'さん') + '</div>' : '';
   return '<div class="card job ' + r.stage + '" data-res="' + r.id + '">' +
     '<div class="top"><span class="time">' + (showDate ? CT.fmtDateShort(r.date) + ' ' : '') + esc(CT.fmtTime(r)) + '</span>' +
-    '<span class="name nb">' + esc(p ? p.name : '') + 'さん</span><span class="grow"></span>' + chip(r.stage) + '</div>' +
-    '<div class="sub">' + sub + '</div></div>';
+    '<span class="name nb">' + personIcon() + esc(p ? p.name : '') + 'さん</span><span class="grow"></span>' + chip(r.stage) + '</div>' +
+    kindPill(r.jobType) + routeLines(r) + sub + '</div>';
 }
 function bindResCards(root) {
   var cards = root.querySelectorAll('[data-res]');
@@ -2763,5 +2894,287 @@ function renderFromRemote() {
 CT.initSync(function () { renderFromRemote(); });
 CT.startAutoRefresh(renderFromRemote);
 </script>
+<!-- ZenNCare Google連携・メール送信（2026-12-11）
+     本人確認はLINEログイン。Googleは記録の保存とメール送信のため。
+     Google Cloudのプロジェクト作成後に、下の CLIENT_ID を入れる。 -->
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+  .zc-gbanner { background:#fdf3e3; border-bottom:1px solid #e8d5ae; color:#5c4510; padding:10px 14px; font-size:14.5px; font-weight:700; line-height:1.5; }
+  .zc-gbanner button { margin-left:10px; background:linear-gradient(180deg,#0d8b96,#06707c); color:#fff; border:1px solid #06707c; border-radius:10px; padding:6px 14px; font-size:14px; font-weight:800; cursor:pointer; }
+  .zc-goverlay { position:fixed; inset:0; background:rgba(16,40,44,.45); z-index:200; display:flex; align-items:flex-start; justify-content:center; overflow-y:auto; padding:24px 14px; box-sizing:border-box; }
+  .zc-gcard { background:#fff; border:1px solid #dde6ea; border-radius:14px; padding:22px 20px; max-width:520px; width:100%; box-sizing:border-box; box-shadow:0 10px 30px rgba(0,0,0,.18); }
+  .zc-gcard h2 { margin:0 0 10px; font-size:21px; color:#12242e; }
+  .zc-gcard .note2 { font-size:15px; line-height:1.7; color:#33413d; margin-bottom:12px; }
+  .zc-gbtn { display:block; width:100%; background:linear-gradient(180deg,#0d8b96,#06707c); color:#fff; border:1px solid #06707c; border-radius:13px; box-shadow:0 3px 8px rgba(6,112,124,.28); padding:15px; font-size:17px; font-weight:800; cursor:pointer; margin-top:12px; box-sizing:border-box; }
+  .zc-gbtn.sub { background:#fff; color:#087985; border-color:#a9c8ca; box-shadow:0 1px 3px rgba(18,50,60,.06); }
+  .zc-gerr { color:#a33b3b; font-weight:800; font-size:14.5px; margin-top:10px; line-height:1.6; }
+  .zc-gok { color:#087985; font-weight:800; font-size:15px; margin-top:10px; line-height:1.6; }
+  .zc-mailbox { border:1px solid #dde6ea; border-radius:14px; padding:16px; margin:14px 0; background:#fff; box-shadow:0 2px 8px rgba(18,50,60,.07); box-sizing:border-box; }
+  .zc-mailbox h2 { margin:0 0 8px; font-size:18px; color:#12242e; }
+  .zc-rcp { border-top:1px solid #e3eeea; padding:10px 0; }
+  .zc-rcp .nm { font-weight:800; font-size:16px; }
+  .zc-rcp .em { color:#5a6a64; font-size:14px; margin-top:2px; word-break:break-all; }
+  .zc-rcp button, .zc-mailbox .addbtn { background:linear-gradient(180deg,#0d8b96,#06707c); color:#fff; border:1px solid #06707c; border-radius:10px; padding:8px 16px; font-size:14.5px; font-weight:800; cursor:pointer; margin-top:8px; }
+  .zc-rcp button.del { background:#fff; color:#a33b3b; border-color:#d9b3b3; margin-left:8px; }
+  .zc-mailbox label { display:block; font-weight:800; font-size:14px; margin:12px 0 5px; color:#14424a; }
+  .zc-mailbox input[type=text], .zc-mailbox input[type=email] { width:100%; box-sizing:border-box; border:1px solid #a9c8ca; border-radius:12px; padding:11px; font-size:16px; }
+  .zc-kv { border-top:1px solid #e3eeea; padding:9px 0; font-size:15px; line-height:1.6; }
+  .zc-kv .k { font-weight:800; color:#14424a; }
+</style>
+<script>
+(function () {
+  'use strict';
+  /* Google Cloudでプロジェクトを作った後、ここにクライアントIDを入れる */
+  var CLIENT_ID = window.ZENNCARE_GOOGLE_CLIENT_ID || '';
+  var SCOPES = 'openid email profile https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/gmail.send';
+  var KEY = 'zenncare-google-v1';
+  var st = { linked: false, email: '', folderId: '', pending: [], recipients: [], sent: [] };
+  try { var d = JSON.parse(localStorage.getItem(KEY)); if (d && typeof d === 'object') for (var k in d) st[k] = d[k]; } catch (e) {}
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  var token = null;
+
+  function getToken(done, fail) {
+    if (!CLIENT_ID) { fail('Googleとの繋ぎ先が、まだ用意できていません。少し待ってください。'); return; }
+    if (token) { done(token); return; }
+    if (!window.google || !google.accounts || !google.accounts.oauth2) { fail('Googleの画面を開けませんでした。通信を確かめて、もう一度押してください。'); return; }
+    var tc = google.accounts.oauth2.initTokenClient({
+      client_id: CLIENT_ID, scope: SCOPES,
+      callback: function (r) {
+        if (r && r.access_token) { token = r.access_token; done(token); }
+        else fail('Googleと繋がりませんでした。もう一度押してください。');
+      },
+      error_callback: function () { fail('Googleと繋がりませんでした。もう一度押してください。'); }
+    });
+    tc.requestAccessToken();
+  }
+  function api(url, opt, done, fail) {
+    getToken(function (t) {
+      opt = opt || {}; opt.headers = opt.headers || {};
+      opt.headers.Authorization = 'Bearer ' + t;
+      fetch(url, opt).then(function (r) {
+        if (r.status === 401) { token = null; st.linked = false; save(); showBanner(); fail('Googleとの連携が切れています。繋ぎ直してください。'); return; }
+        return r.json().then(function (j) { done(j, r.status); });
+      }).catch(function () { fail('通信が途切れました。記録はこの端末に残っています。'); });
+    }, fail);
+  }
+  function ensureFolder(done, fail) {
+    if (st.folderId) { done(st.folderId); return; }
+    api('https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent("name='ZenNCare' and mimeType='application/vnd.google-apps.folder' and trashed=false") + '&fields=files(id,name)',
+      {}, function (j) {
+        if (j.files && j.files.length) { st.folderId = j.files[0].id; save(); done(st.folderId); return; }
+        api('https://www.googleapis.com/drive/v3/files', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: 'ZenNCare', mimeType: 'application/vnd.google-apps.folder' })
+        }, function (j2) { st.folderId = j2.id || ''; save(); done(st.folderId); }, fail);
+      }, fail);
+  }
+  /* 記録を本人のドライブへ置く。届くまで端末の控えを消さない */
+  function pushRecord(name, text, done, fail) {
+    ensureFolder(function (fid) {
+      var boundary = 'zc' + Date.now();
+      var body = '--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' +
+        JSON.stringify({ name: name, parents: fid ? [fid] : [] }) +
+        '\r\n--' + boundary + '\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n' + text +
+        '\r\n--' + boundary + '--';
+      api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+        method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + boundary }, body: body
+      }, function () { done && done(); }, fail);
+    }, fail);
+  }
+  function flushPending() {
+    if (!st.linked || !st.pending.length) return;
+    var item = st.pending[0];
+    pushRecord(item.name, item.text, function () {
+      st.pending.shift(); save(); flushPending();
+    }, function () { /* 控えは消さず、次に繋がった時に送る */ });
+  }
+  window.ZenNCareGoogle = {
+    isLinked: function () { return !!st.linked; },
+    queueRecord: function (name, text) {
+      st.pending.push({ name: name, text: text }); save(); flushPending();
+    },
+    openLink: function (onDone) { openLinkScreen(onDone); }
+  };
+
+  function closeOverlay() { var o = document.getElementById('zcGOverlay'); if (o) o.remove(); }
+  function overlay(html) {
+    closeOverlay();
+    var o = document.createElement('div');
+    o.id = 'zcGOverlay'; o.className = 'zc-goverlay';
+    o.innerHTML = '<div class="zc-gcard">' + html + '</div>';
+    document.body.appendChild(o);
+    return o;
+  }
+  /* 初期設定の最後の1画面。連携が終わるまで先へ進めない */
+  function openLinkScreen(onDone) {
+    var o = overlay(
+      '<h2>記録の置き場と、メールの送信先を繋ぎます</h2>' +
+      '<div class="note2">記録は、あなたのGoogleドライブに保存されます。請求書などは、あなたのGmailから送れます。</div>' +
+      '<div class="note2">Googleをお持ちでない方は、先にGoogleの登録を済ませてください。登録が終わったら、この画面に戻って下のボタンを押してください。</div>' +
+      '<div id="zcGErr"></div>' +
+      '<button type="button" class="zc-gbtn" id="zcGGo">Googleと繋ぐ</button>' +
+      '<button type="button" class="zc-gbtn sub" id="zcGMake">Googleを新しく作る</button>');
+    o.querySelector('#zcGMake').addEventListener('click', function () {
+      window.open('https://accounts.google.com/signup', '_blank');
+    });
+    o.querySelector('#zcGGo').addEventListener('click', function () {
+      var err = o.querySelector('#zcGErr');
+      err.innerHTML = '<div class="zc-gok">Googleの画面を開いています…</div>';
+      getToken(function () {
+        api('https://www.googleapis.com/oauth2/v3/userinfo', {}, function (j) {
+          st.email = j.email || '';
+          ensureFolder(function () {
+            st.linked = true; save(); hideBanner(); flushPending();
+            pushRecord('はじめの記録.txt', 'ZenNCareの記録の置き場です。\n' + new Date().toLocaleString('ja-JP'),
+              function () {}, function () {});
+            overlay('<h2>繋がりました</h2>' +
+              '<div class="note2">記録は、あなたのGoogleドライブの「ZenNCare」に入ります。</div>' +
+              (st.email ? '<div class="zc-kv"><span class="k">繋いだGoogle</span><br>' + esc(st.email) + '</div>' : '') +
+              '<button type="button" class="zc-gbtn" id="zcGDone">次へ</button>');
+            document.getElementById('zcGDone').addEventListener('click', function () {
+              closeOverlay(); if (onDone) onDone();
+            });
+          }, function (m) { err.innerHTML = '<div class="zc-gerr">' + esc(m) + '</div>'; });
+        }, function (m) { err.innerHTML = '<div class="zc-gerr">' + esc(m) + '</div>'; });
+      }, function (m) { err.innerHTML = '<div class="zc-gerr">' + esc(m) + '</div>'; });
+    });
+  }
+
+  /* 連携が切れた時の知らせ。仕事は止めない */
+  function showBanner() {
+    if (document.getElementById('zcGBanner')) return;
+    var b = document.createElement('div');
+    b.id = 'zcGBanner'; b.className = 'zc-gbanner';
+    b.innerHTML = 'Googleとの連携が切れています。記録はこの端末の中に残っていますが、Googleドライブには保存されていません。' +
+      '<button type="button" id="zcGRe">繋ぎ直す</button>';
+    var app = document.getElementById('app');
+    if (app && app.firstChild) app.insertBefore(b, app.children[1] || null);
+    else document.body.insertBefore(b, document.body.firstChild);
+    b.querySelector('#zcGRe').addEventListener('click', function () { openLinkScreen(null); });
+  }
+  function hideBanner() { var b = document.getElementById('zcGBanner'); if (b) b.remove(); }
+  function checkBanner() {
+    var graduated = false;
+    try { var fr = JSON.parse(localStorage.getItem('caretaxi-v3-firstrun-v1')); graduated = !!(fr && fr.graduated); } catch (e) {}
+    if ((graduated || st.email) && !st.linked) showBanner(); else hideBanner();
+  }
+
+  /* 請求先の送り先とメール送信。請求先が増える度に追加できる */
+  function b64utf8(s) { return btoa(unescape(encodeURIComponent(s))); }
+  function sendMail(rcp, subject, bodyText, attachName, attachText, done, fail) {
+    var boundary = 'zc' + Date.now();
+    var raw = 'To: ' + rcp.email + '\r\n' +
+      'Subject: =?UTF-8?B?' + b64utf8(subject) + '?=\r\n' +
+      'MIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary="' + boundary + '"\r\n\r\n' +
+      '--' + boundary + '\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n' + bodyText + '\r\n' +
+      '--' + boundary + '\r\nContent-Type: text/plain; charset=UTF-8; name="' + attachName + '"\r\n' +
+      'Content-Disposition: attachment; filename="' + attachName + '"\r\n' +
+      'Content-Transfer-Encoding: base64\r\n\r\n' + b64utf8(attachText) + '\r\n' +
+      '--' + boundary + '--';
+    api('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ raw: b64utf8(raw).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') })
+    }, function (j, status) {
+      if (status >= 200 && status < 300) done(); else fail('送れませんでした。少し待って、もう一度押してください。');
+    }, fail);
+  }
+  function confirmSend(rcp) {
+    var month = new Date().getFullYear() + '年' + (new Date().getMonth() + 1) + '月';
+    var subject = '請求書（' + month + '分）';
+    var attachName = '請求書.txt';
+    var bodyText = rcp.name + ' 様\n\n' + month + '分の請求書を添付します。\nよろしくお願いいたします。';
+    var attachText = '請求書\n' + rcp.name + ' 様\n' + month + '分\n';
+    var o = overlay('<h2>メールで送ります</h2>' +
+      '<div class="zc-kv"><span class="k">宛先</span><br>' + esc(rcp.name) + '（' + esc(rcp.email) + '）</div>' +
+      '<div class="zc-kv"><span class="k">件名</span><br>' + esc(subject) + '</div>' +
+      '<div class="zc-kv"><span class="k">添付</span><br>' + esc(attachName) + '</div>' +
+      '<div class="note2" style="margin-top:10px;">あなたのGmailから送ります。送ったメールは、Gmailの送信済みに残ります。</div>' +
+      '<div id="zcMErr"></div>' +
+      '<button type="button" class="zc-gbtn" id="zcMSend">この内容で送る</button>' +
+      '<button type="button" class="zc-gbtn sub" id="zcMBack">戻る</button>');
+    o.querySelector('#zcMBack').addEventListener('click', closeOverlay);
+    o.querySelector('#zcMSend').addEventListener('click', function () {
+      var err = o.querySelector('#zcMErr');
+      if (!st.linked) { err.innerHTML = '<div class="zc-gerr">先にGoogleと繋いでください。</div>'; return; }
+      err.innerHTML = '<div class="zc-gok">送っています…</div>';
+      sendMail(rcp, subject, bodyText, attachName, attachText, function () {
+        st.sent.unshift({ to: rcp.name, email: rcp.email, subject: subject, at: new Date().toLocaleString('ja-JP') });
+        save();
+        overlay('<h2>送りました</h2><div class="note2">' + esc(rcp.name) + 'へ、請求書を送りました。</div>' +
+          '<button type="button" class="zc-gbtn" id="zcMDone">閉じる</button>');
+        document.getElementById('zcMDone').addEventListener('click', function () { closeOverlay(); renderMailBox(); });
+      }, function (m) { err.innerHTML = '<div class="zc-gerr">' + esc(m) + '</div>'; });
+    });
+  }
+  function mailBoxHtml() {
+    var h = '<div class="zc-mailbox" id="zcMailBox"><h2>請求書の送り先</h2>' +
+      '<div style="font-size:14.5px;line-height:1.6;color:#33413d;">請求先が増えたら、ここに送り先を登録してください。請求書は、あなたのGmailから送れます。</div>';
+    if (!st.recipients.length) h += '<div style="margin-top:10px;font-size:14.5px;color:#5a6a64;">まだ登録されていません。</div>';
+    st.recipients.forEach(function (r, i) {
+      h += '<div class="zc-rcp"><div class="nm">' + esc(r.name) + '</div><div class="em">' + esc(r.email) + '</div>' +
+        '<button type="button" data-zcsend="' + i + '">メールで送る</button>' +
+        '<button type="button" class="del" data-zcdel="' + i + '">消す</button></div>';
+    });
+    if (st.sent.length) {
+      h += '<div style="margin-top:12px;font-size:14px;color:#5a6a64;">直近の送信：' +
+        esc(st.sent[0].to) + 'へ ' + esc(st.sent[0].at) + '</div>';
+    }
+    h += '<label>送り先の名前</label><input type="text" id="zcRName" placeholder="例：○○病院">' +
+      '<label>メールアドレス</label><input type="email" id="zcREmail" placeholder="例：seikyu@example.jp">' +
+      '<div id="zcRErr"></div>' +
+      '<button type="button" class="addbtn" id="zcRAdd">送り先を登録する</button></div>';
+    return h;
+  }
+  function renderMailBox() {
+    var old = document.getElementById('zcMailBox');
+    if (!old) return;
+    var tmp = document.createElement('div');
+    tmp.innerHTML = mailBoxHtml();
+    old.replaceWith(tmp.firstChild);
+    bindMailBox();
+  }
+  function bindMailBox() {
+    var box = document.getElementById('zcMailBox');
+    if (!box) return;
+    box.querySelector('#zcRAdd').addEventListener('click', function () {
+      var name = box.querySelector('#zcRName').value.trim();
+      var email = box.querySelector('#zcREmail').value.trim();
+      var err = box.querySelector('#zcRErr');
+      if (!name) { err.innerHTML = '<div class="zc-gerr">送り先の名前を入れてください。</div>'; return; }
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { err.innerHTML = '<div class="zc-gerr">メールアドレスを確かめてください。</div>'; return; }
+      st.recipients.push({ name: name, email: email }); save(); renderMailBox();
+    });
+    var sends = box.querySelectorAll('[data-zcsend]');
+    for (var i = 0; i < sends.length; i++) sends[i].addEventListener('click', function () {
+      confirmSend(st.recipients[+this.getAttribute('data-zcsend')]);
+    });
+    var dels = box.querySelectorAll('[data-zcdel]');
+    for (var j = 0; j < dels.length; j++) dels[j].addEventListener('click', function () {
+      st.recipients.splice(+this.getAttribute('data-zcdel'), 1); save(); renderMailBox();
+    });
+  }
+  function injectMailBox() {
+    if (document.getElementById('zcMailBox')) return;
+    var targets = [document.getElementById('view-money'), document.getElementById('view-menu')];
+    for (var i = 0; i < targets.length; i++) {
+      var t = targets[i];
+      if (t && t.classList.contains('on') && /請求/.test(t.textContent || '')) {
+        var scroll = t.querySelector('.scroll') || t;
+        var tmp = document.createElement('div');
+        tmp.innerHTML = mailBoxHtml();
+        scroll.appendChild(tmp.firstChild);
+        bindMailBox();
+        return;
+      }
+    }
+  }
+  var mo = new MutationObserver(function () { checkBanner(); injectMailBox(); });
+  mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  checkBanner(); injectMailBox();
+  if (new URLSearchParams(location.search).get('google') === '1') openLinkScreen(null);
+})();
+</script>
+
 </body>
 </html>
