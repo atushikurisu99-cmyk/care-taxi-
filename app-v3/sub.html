@@ -275,6 +275,13 @@
   table.money { border: 1px solid #dde6ea; box-shadow: 0 2px 8px rgba(18,50,60,.06); }
   .kv { border-bottom: 1px solid #e6edf0; }
   .note { color: #63767e; }
+
+  /* 寸法はZenNTaxiに合わせる（2026-12-12）：帯84px・時計42px・日付13px・タブ66px */
+  header { height: calc(84px + env(safe-area-inset-top)); padding: calc(10px + env(safe-area-inset-top)) 14px 10px; justify-content: center; }
+  header .date { font-size: 13px; font-weight: 700; line-height: 1.25; opacity: .88; white-space: nowrap; }
+  header .band-time { font-size: 42px; font-weight: 900; line-height: 1.05; letter-spacing: .3px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  nav.tabs { height: 66px; padding: 4px 5px; }
+  nav.tabs button { min-height: 0; }
 </style>
 </head>
 <body>
@@ -282,6 +289,8 @@
   <header>
     <div class="hrow">
       <div class="date" id="hDate"></div>
+    </div>
+    <div class="hrow"><div class="band-time" id="hClock"></div>
     </div>
   </header>
   <nav class="tabs" id="tabs">
@@ -1201,6 +1210,8 @@ function renderPlans() {
 
 /* ---------- 始まり ---------- */
 $('hDate').textContent = CT.fmtDate(CT.today());
+function renderClock() { var d = new Date(); $('hClock').textContent = (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes(); }
+renderClock(); setInterval(renderClock, 30000);
 (function () {
   var btns = $('tabs').querySelectorAll('button');
   for (var i = 0; i < btns.length; i++) btns[i].addEventListener('click', function () { goTab(this.getAttribute('data-tab')); });

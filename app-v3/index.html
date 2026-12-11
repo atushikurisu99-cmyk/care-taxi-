@@ -624,6 +624,15 @@
   table.money { border: 1px solid #dde6ea; box-shadow: 0 2px 8px rgba(18,50,60,.06); }
   .kv { border-bottom: 1px solid #e6edf0; }
   .note { color: #63767e; }
+
+  /* 寸法はZenNTaxiに合わせる（2026-12-12）：帯84px・時計42px・日付13px */
+  header { height: calc(84px + env(safe-area-inset-top)); padding: calc(10px + env(safe-area-inset-top)) 14px 10px; }
+  header .who { font-size: 24px; line-height: 1.2; white-space: nowrap; }
+  header .date { font-size: 13px; font-weight: 700; line-height: 1.25; opacity: .88; white-space: nowrap; }
+  header .band-row + .band-row { margin-top: 1px; }
+  header .band-time { font-size: 42px; font-weight: 900; line-height: 1.05; letter-spacing: .3px; font-variant-numeric: tabular-nums; white-space: nowrap; margin-left: 18px; }
+  nav.side button { min-height: 66px; }
+  header .band-row + .band-row svg { width: 16px; height: 16px; margin-right: 6px; }
 </style>
 </head>
 <body>
@@ -635,6 +644,7 @@
       <div class="band-row"><svg width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 15.5 6 9.8A2 2 0 0 1 7.9 8.4h8.2A2 2 0 0 1 18 9.8l1.5 5.7"/><path d="M3.5 15.5h17v3.2h-2.2M3.5 18.7v-3.2M5.7 18.7H3.5"/><circle cx="7.2" cy="18.4" r="1.7" fill="#ffffff" stroke="none"/><circle cx="16.8" cy="18.4" r="1.7" fill="#ffffff" stroke="none"/><path d="M8.9 18.4h6.2M6.2 12.6h11.6"/></svg><div class="who">ZenNCare</div></div>
       <div class="band-row"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 9.8h17M8 3v4M16 3v4"/><circle cx="8" cy="13.4" r="1" fill="#ffffff" stroke="none"/><circle cx="12" cy="13.4" r="1" fill="#ffffff" stroke="none"/><circle cx="16" cy="13.4" r="1" fill="#ffffff" stroke="none"/><circle cx="8" cy="17.2" r="1" fill="#ffffff" stroke="none"/><circle cx="12" cy="17.2" r="1" fill="#ffffff" stroke="none"/></svg><div class="date" id="hDate"></div></div>
     </div>
+    <div class="band-time" id="hClock"></div>
     <div class="spacer"></div>
     <button class="btn main" id="hRegBtn" style="min-height:58px;font-size:19px;">＋ 予約を入れる</button>
   </header>
@@ -2857,6 +2867,8 @@ function renderMoney() {
 
 /* ---------- 始まり ---------- */
 $('hDate').textContent = CT.fmtDate(CT.today());
+function renderClock() { var d = new Date(); $('hClock').textContent = (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes(); }
+renderClock(); setInterval(renderClock, 30000);
 /* 左の入口：普段は格納。「＞」で被さって出て、「＜」・行き先を選ぶ・外側を押す、で閉じる */
 function openMenu() { $('tabs').classList.add('open'); $('menuShade').classList.add('on'); }
 function closeMenu() { $('tabs').classList.remove('open'); $('menuShade').classList.remove('on'); }
