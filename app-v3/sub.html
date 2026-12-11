@@ -6,8 +6,9 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ZenNCare">
-<meta name="theme-color" content="#12838b">
+<meta name="theme-color" content="#017a87">
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -282,6 +283,9 @@
   header .band-time { font-size: 42px; font-weight: 900; line-height: 1.05; letter-spacing: .3px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   nav.tabs { height: 66px; padding: 4px 5px; }
   nav.tabs button { min-height: 0; }
+
+  /* 画面一番上（時刻が出る所）まで帯と同じ緑（2026-12-12） */
+  body { background: linear-gradient(180deg, #017a87 0, #017a87 calc(env(safe-area-inset-top) + 84px), #e6f0ef calc(env(safe-area-inset-top) + 84px)); }
 </style>
 </head>
 <body>

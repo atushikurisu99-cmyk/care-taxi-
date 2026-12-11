@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ZenNCare">
-<meta name="theme-color" content="#12838b">
+<meta name="theme-color" content="#017a87">
 <script>
 /* 開いた時の画面の幅で表示を自動で切り替える（狭い幅ならスマホ側へ）。判定は読み込み時だけ。 */
 (function () {
@@ -636,6 +636,9 @@
   header .btn { margin-top: 12px; }
   nav.side button { min-height: 66px; }
   header .band-row + .band-row svg { width: 16px; height: 16px; margin-right: 6px; }
+
+  /* 画面一番上（時刻が出る所）まで帯と同じ緑（2026-12-12） */
+  body { background: linear-gradient(180deg, #017a87 0, #017a87 calc(env(safe-area-inset-top) + 84px), #f0f4f7 calc(env(safe-area-inset-top) + 84px)); }
 </style>
 </head>
 <body>
@@ -644,9 +647,6 @@
   <header>
     <button class="btn" id="menuOpenBtn" style="min-height:58px;min-width:58px;font-size:22px;padding:8px 12px;">＞</button>
     <div class="band-clock"><div class="date" id="hDate"></div><div class="band-time" id="hClock"></div></div>
-    <div>
-      <div class="band-row"><svg width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 15.5 6 9.8A2 2 0 0 1 7.9 8.4h8.2A2 2 0 0 1 18 9.8l1.5 5.7"/><path d="M3.5 15.5h17v3.2h-2.2M3.5 18.7v-3.2M5.7 18.7H3.5"/><circle cx="7.2" cy="18.4" r="1.7" fill="#ffffff" stroke="none"/><circle cx="16.8" cy="18.4" r="1.7" fill="#ffffff" stroke="none"/><path d="M8.9 18.4h6.2M6.2 12.6h11.6"/></svg><div class="who">ZenNCare</div></div>
-    </div>
     <div class="spacer"></div>
     <button class="btn main" id="hRegBtn" style="min-height:58px;font-size:19px;">＋ 予約を入れる</button>
   </header>
