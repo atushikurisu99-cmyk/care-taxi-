@@ -3046,6 +3046,38 @@ function dayOptsHtml(cur, allowNone) {
   return h;
 }
 
+/* ---------- 請求先（「請求と支払」の中だけ。メニューには出さない） ---------- */
+var billToFormOpen = false;
+function billTosHtml() {
+  var payers = CT.payerBillTos();
+  var h = '<h2 class="sec">請求先</h2>';
+  h += '<div class="row" style="margin-bottom:12px;"><span class="grow" style="font-weight:800;">請求先 ' + payers.length + '件</span>' +
+    '<button class="btn main" id="btAddBtn">＋ 請求先を登録</button></div>';
+  if (billToFormOpen) {
+    h += '<div class="card flat">' +
+      '<label class="fl" style="margin-top:0;">請求先の名前</label><input type="text" id="nbName" placeholder="例：○○病院">' +
+      '<div style="margin-top:12px;"><button class="btn main" id="nbGo">登録する</button></div></div>';
+  }
+  h += payers.map(function (bt) {
+    return '<div class="card flat">' +
+      '<div style="font-size:17px;font-weight:900;">' + esc(bt.name) + '</div>' +
+      '<div class="sub">締め日と請求日は、カルテで患者さんごとに決めます。</div></div>';
+  }).join('');
+  h += '<div class="note">本人あて・家族あての請求は、カルテの「お金の決め方」で患者さんごとに決めます。</div>';
+  h += '<div class="note">介護保険の介助分と生活保護の移送費は、決まった請求先として扱います（この一覧には出ません）。</div>';
+  return h;
+}
+function bindBillTos() {
+  var add = $('btAddBtn'); if (!add) return;
+  add.addEventListener('click', function () { billToFormOpen = !billToFormOpen; renderMoney(); });
+  var nb = $('nbGo');
+  if (nb) nb.addEventListener('click', function () {
+    var name = $('nbName').value.trim(); if (!name) { $('nbName').focus(); return; }
+    S.billTos.push({ id: CT.newId('bt'), name: name });
+    CT.save(); billToFormOpen = false; renderMoney();
+  });
+}
+
 /* ---------- 請求と支払 ---------- */
 var moneyMonth = null;
 var moneyPv = null; /* {group, cd} 新規の請求書を見る / {invoiceId} 請求済みを見る */
@@ -3095,8 +3127,11 @@ function renderMoney() {
   }
   /* 協力業者さんへの支払いの表示・操作は、スマホ版には置かない
      （支払いの扱いはタブレット側で行う。ここは自分の仕事の集計だけ） */
+  /* 請求先の登録は「請求と支払」の中だけに置く */
+  h += billTosHtml();
   h += '</div>';
   $('view-menu').innerHTML = h;
+  bindBillTos();
   $('mnBack').addEventListener('click', function () { menuMode = 'top'; moneyPv = null; render(); });
   $('mmPrev').addEventListener('click', function () { moneyMonth = CT.addMonths(moneyMonth, -1); moneyPv = null; renderMoney(); });
   $('mmNext').addEventListener('click', function () { moneyMonth = CT.addMonths(moneyMonth, 1); moneyPv = null; renderMoney(); });

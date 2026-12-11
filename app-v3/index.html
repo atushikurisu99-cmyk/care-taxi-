@@ -353,6 +353,18 @@
   .pick .veh { display: block; font-size: 16px; font-weight: 700; color: #14424a; margin-top: 7px; }
   .pick .busy { display: block; font-size: 16px; font-weight: 800; color: #a33b3b; margin-top: 7px; }
   .pick:disabled { opacity: .55; }
+  /* メニューの大きなカード（2列・名前だけ）。間隔は margin で作る */
+  .menugrid { overflow: hidden; }
+  .menucard {
+    float: left; width: 49%; box-sizing: border-box;
+    background: #ffffff; border: 1px solid #dbe7e5; border-radius: 14px;
+    padding: 24px 8px 20px; margin: 0 2% 12px 0; text-align: center;
+    cursor: pointer; font-family: inherit; color: #1c2b26;
+    box-shadow: 0 1px 3px rgba(20, 60, 66, 0.05); transition: background-color .14s ease;
+  }
+  .menucard.r { margin-right: 0; }
+  .menucard .mic { display: flex; align-items: center; justify-content: center; height: 34px; color: #12838b; }
+  .menucard .mt { display: block; font-size: 20px; font-weight: 900; margin-top: 9px; }
   .steps { display: flex; margin-bottom: 12px; }
   .steps > * + * { margin-left: 6px; }
   .steps span { flex: 1; text-align: center; font-size: 13.5px; font-weight: 800; padding: 7px 2px; border-radius: 8px; background: #e6eee9; color: #5f7477; }
@@ -658,7 +670,6 @@
     <section class="view" id="view-menu"></section>
     <section class="view" id="view-patients"></section>
     <section class="view" id="view-contractors"></section>
-    <section class="view" id="view-billtos"></section>
     <section class="view" id="view-settings"></section>
   </main>
   </div>
@@ -713,7 +724,7 @@ var curTab = 'home';
 function goTab(tab) {
   curTab = tab;
   /* 台帳と設定の画面は、左の入口では「メニュー」を光らせる */
-  var hl = (tab === 'patients' || tab === 'contractors' || tab === 'billtos' || tab === 'settings') ? 'menu' : tab;
+  var hl = (tab === 'patients' || tab === 'contractors' || tab === 'settings') ? 'menu' : tab;
   var btns = $('tabs').querySelectorAll('button[data-tab]');
   for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('on', btns[i].getAttribute('data-tab') === hl);
   var views = document.querySelectorAll('.view');
@@ -728,7 +739,6 @@ function render() {
   else if (curTab === 'menu') renderMenu();
   else if (curTab === 'patients') renderPatients();
   else if (curTab === 'contractors') renderContractors();
-  else if (curTab === 'billtos') renderBillTos();
   else if (curTab === 'settings') renderSettings();
   var bd = $('moneyBadge');
   if (bd) {
@@ -2303,19 +2313,14 @@ function closeDocImg() {
   $('imgView').innerHTML = '';
 }
 
-/* ---------- メニュー（台帳と設定の入口） ---------- */
+/* ---------- メニュー（大きなカード4枚・2列・名前だけ） ---------- */
 function renderMenu() {
-  var h = '<div class="scroll">';
-  h += '<h2 class="sec">メニュー</h2>';
-  h += '<button class="pick" data-menu="patients"><span class="n">カルテ</span>' +
-    '<span class="s" style="display:block;">患者さんの記録を見る・登録する（' + S.patients.length + '人）</span></button>';
-  h += '<button class="pick" data-menu="contractors"><span class="n">協力業者さん</span>' +
-    '<span class="s" style="display:block;">協力業者さんの登録と情報（' + S.contractors.length + '人）</span></button>';
-  h += '<button class="pick" data-menu="billtos"><span class="n">請求先</span>' +
-    '<span class="s" style="display:block;">請求先の名前（' + CT.payerBillTos().length + '件）</span></button>';
-  h += '<button class="pick" data-menu="settings"><span class="n">設定</span>' +
-    '<span class="s" style="display:block;">自分の名前・請求書のひな形・支払い日の決め方</span></button>';
-  h += '</div>';
+  var h = '<div class="scroll"><div class="menugrid">';
+  h += '<button class="menucard" type="button" data-menu="patients"><span class="mic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-1.8-1.4-4.2-2-7-2v14c2.8 0 5.2.6 7 2 1.8-1.4 4.2-2 7-2V4c-2.8 0-5.2.6-7 2Z"/><path d="M12 6v14"/></svg></span><span class="mt">カルテ</span></button>';
+  h += '<button class="menucard r" type="button" data-menu="money"><span class="mic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12V20l-2-1.4L14 20l-2-1.4L10 20l-2-1.4L6 20Z"/><path d="M9 8h6M9 11.5h6"/></svg></span><span class="mt">請求と支払</span></button>';
+  h += '<button class="menucard" type="button" data-menu="contractors"><span class="mic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3 2.7-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.6"/><path d="M16.2 15.1c2.3.2 3.8 1.6 4.3 4.4"/></svg></span><span class="mt">協力業者</span></button>';
+  h += '<button class="menucard r" type="button" data-menu="settings"><span class="mic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.5-5.4 7-5.4s6.2 1.8 7 5.4"/></svg></span><span class="mt">自社設定</span></button>';
+  h += '</div></div>';
   $('view-menu').innerHTML = h;
   var btns = $('view-menu').querySelectorAll('[data-menu]');
   for (var i = 0; i < btns.length; i++) btns[i].addEventListener('click', function () {
@@ -2325,12 +2330,11 @@ function renderMenu() {
   });
 }
 
-/* ---------- 請求先 ---------- */
+/* ---------- 請求先（「請求と支払」の中だけ。メニューには出さない） ---------- */
 var billToFormOpen = false;
-function renderBillTos() {
+function billTosHtml() {
   var payers = CT.payerBillTos();
-  var h = '<div class="scroll">';
-  h += '<div style="margin-bottom:10px;"><button class="btn" id="btBack">← メニューへ戻る</button></div>';
+  var h = '<h2 class="sec">請求先</h2>';
   h += '<div class="row" style="margin-bottom:12px;"><span class="grow" style="font-weight:800;">請求先 ' + payers.length + '件</span>' +
     '<button class="btn main" id="btAddBtn">＋ 請求先を登録</button></div>';
   if (billToFormOpen) {
@@ -2345,15 +2349,16 @@ function renderBillTos() {
   }).join('');
   h += '<div class="note">本人あて・家族あての請求は、カルテの「お金の決め方」で患者さんごとに決めます。</div>';
   h += '<div class="note">介護保険の介助分と生活保護の移送費は、決まった請求先として扱います（この一覧には出ません）。</div>';
-  h += '</div>';
-  $('view-billtos').innerHTML = h;
-  $('btBack').addEventListener('click', function () { goTab('menu'); });
-  $('btAddBtn').addEventListener('click', function () { billToFormOpen = !billToFormOpen; renderBillTos(); });
+  return h;
+}
+function bindBillTos() {
+  var add = $('btAddBtn'); if (!add) return;
+  add.addEventListener('click', function () { billToFormOpen = !billToFormOpen; renderMoney(); });
   var nb = $('nbGo');
   if (nb) nb.addEventListener('click', function () {
     var name = $('nbName').value.trim(); if (!name) { $('nbName').focus(); return; }
     S.billTos.push({ id: CT.newId('bt'), name: name });
-    CT.save(); billToFormOpen = false; renderBillTos();
+    CT.save(); billToFormOpen = false; renderMoney();
   });
 }
 
@@ -2808,8 +2813,12 @@ function renderMoney() {
     if (!anyPay) h += '<div class="empty">この月に、支払いの対象になる仕事はありません。</div>';
   }
 
+  /* 請求先の登録は「請求と支払」の中だけに置く */
+  h += billTosHtml();
+
   h += '</div>';
   $('view-money').innerHTML = h;
+  bindBillTos();
   $('mmPrev').addEventListener('click', function () { moneyMonth = CT.addMonths(moneyMonth, -1); renderMoney(); });
   $('mmNext').addEventListener('click', function () { moneyMonth = CT.addMonths(moneyMonth, 1); renderMoney(); });
   $('dueBox-bill').addEventListener('click', function () { moneyOpenBill = !moneyOpenBill; renderMoney(); });
