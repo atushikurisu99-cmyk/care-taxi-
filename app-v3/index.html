@@ -548,14 +548,20 @@
   .card .top { align-items: center; }
   .card .time { font-size: 15px; font-weight: 800; white-space: nowrap; flex: none; }
   .card .top > * + * { margin-left: 7px; }
-  .card .name, .card .jname { font-size: 15px; flex: none; max-width: 42%; overflow: hidden; text-overflow: ellipsis; font-weight: 800; white-space: nowrap; }
-  .card.done { background: #fff; border-color: #dde6ea; padding: 16px; box-shadow: 0 2px 8px rgba(18,50,60,.07); }
-  .card.done .time, .card.done .name { font-size: 15px; }
-  .chip { padding: 3px 7px; font-size: 11.5px; flex: none; }
+  .card .name, .card .jname { font-size: 15px; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 800; white-space: nowrap; }
+  .card.done { background: #fff; border-color: #dde6ea; padding: 14px; box-shadow: 0 2px 8px rgba(18,50,60,.07); }
+  .card.done .time, .card.done .name { font-size: 14px; }
+  .card.done .chip { padding: 3px 6px; font-size: 11px; }
+  .card.done .top > * + * { margin-left: 5px; }
+  .card.done .personic { margin-right: 2px; }
+  .card.done .personic svg { width: 15px; height: 15px; }
+  .chip { padding: 3px 7px; font-size: 11.5px; flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .card .top { min-width: 0; }
+  .card .top .grow { flex: 1 1 0; min-width: 0; }
   .st-done { background: #e2f4e4; color: #2e7d46; }
   .personic { display: inline-block; vertical-align: -3px; margin-right: 3px; }
   .kindrow { margin-top: 11px; }
-  .kindpill { display: inline-block; padding: 4px 11px; border-radius: 8px; font-size: 13.5px; font-weight: 800; line-height: 1.4; background: #e8f4f3; color: #0d5a63; }
+  .kindpill { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: top; padding: 4px 11px; border-radius: 8px; font-size: 13.5px; font-weight: 800; line-height: 1.4; background: #e8f4f3; color: #0d5a63; }
   .kindpill svg { vertical-align: -3px; margin-right: 5px; }
   .kindpill.k-hospital { background: #fdf0d2; color: #8a6414; }
   .kindpill.k-dialysis { background: #edf1f5; color: #4c5d68; }
@@ -1772,9 +1778,7 @@ function renderReg() {
     h += '<h2 class="sec" style="margin-top:0;">どなたの予約ですか</h2>';
     if (!S.patients.length) h += '<div class="empty">患者さんはまだいません。メニューの「カルテ」から登録できます。</div>';
     h += '<div class="pickgrid">' + S.patients.map(function (p) {
-      var places = (p.usualPlaces || []).map(function (x) { return x.label; }).join('・');
-      return '<button class="pick" data-pt="' + p.id + '"><span class="n"><span class="nb">' + esc(p.name) + 'さん</span></span>' +
-        '<span class="s">' + esc(p.usualJob || '') + (places ? '　' + esc(places) : '') + '</span></button>';
+      return '<button class="pick" data-pt="' + p.id + '"><span class="n"><span class="nb">' + esc(p.name) + 'さん</span></span></button>';
     }).join('') + '</div>';
     openSheet('予約を入れる', h, true);
     var btns = $('sheetBody').querySelectorAll('[data-pt]');
@@ -1970,7 +1974,7 @@ function renderPatients() {
       '<div style="margin-top:12px;"><button class="btn main" id="npGo">登録する</button></div></div>';
   }
   h += list.map(function (p) {
-    return '<button class="prow" data-pt="' + p.id + '"><span><span class="n">' + esc(p.name) + '</span> <span class="f">' + esc(p.furigana || '') + '</span></span></button>';
+    return '<button class="prow" data-pt="' + p.id + '"><span><span class="n">' + esc(p.name) + '</span></span></button>';
   }).join('');
   if (!list.length) h += '<div class="empty">患者さんはまだいません。</div>';
   h += '</div>';
@@ -3159,7 +3163,7 @@ CT.startAutoRefresh(renderFromRemote);
   }
   function injectMailBox() {
     if (document.getElementById('zcMailBox')) return;
-    var targets = [document.getElementById('view-money'), document.getElementById('view-menu')];
+    var targets = [document.getElementById('view-money')]; /* 「請求と支払」の中だけに出す */
     for (var i = 0; i < targets.length; i++) {
       var t = targets[i];
       if (t && t.classList.contains('on') && /請求/.test(t.textContent || '')) {

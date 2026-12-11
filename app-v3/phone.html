@@ -392,14 +392,20 @@
   .card .top { align-items: center; }
   .card .time { font-size: 15px; font-weight: 800; white-space: nowrap; flex: none; }
   .card .top > * + * { margin-left: 7px; }
-  .card .name, .card .jname { font-size: 15px; flex: none; max-width: 42%; overflow: hidden; text-overflow: ellipsis; font-weight: 800; white-space: nowrap; }
-  .card.done { background: #fff; border-color: #dde6ea; padding: 16px; box-shadow: 0 2px 8px rgba(18,50,60,.07); }
-  .card.done .time, .card.done .name { font-size: 15px; }
-  .chip { padding: 3px 7px; font-size: 11.5px; flex: none; }
+  .card .name, .card .jname { font-size: 15px; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 800; white-space: nowrap; }
+  .card.done { background: #fff; border-color: #dde6ea; padding: 14px; box-shadow: 0 2px 8px rgba(18,50,60,.07); }
+  .card.done .time, .card.done .name { font-size: 14px; }
+  .card.done .chip { padding: 3px 6px; font-size: 11px; }
+  .card.done .top > * + * { margin-left: 5px; }
+  .card.done .personic { margin-right: 2px; }
+  .card.done .personic svg { width: 15px; height: 15px; }
+  .chip { padding: 3px 7px; font-size: 11.5px; flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .card .top { min-width: 0; }
+  .card .top .grow { flex: 1 1 0; min-width: 0; }
   .st-done { background: #e2f4e4; color: #2e7d46; }
   .personic { display: inline-block; vertical-align: -3px; margin-right: 3px; }
   .kindrow { margin-top: 11px; }
-  .kindpill { display: inline-block; padding: 4px 11px; border-radius: 8px; font-size: 13.5px; font-weight: 800; line-height: 1.4; background: #e8f4f3; color: #0d5a63; }
+  .kindpill { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: top; padding: 4px 11px; border-radius: 8px; font-size: 13.5px; font-weight: 800; line-height: 1.4; background: #e8f4f3; color: #0d5a63; }
   .kindpill svg { vertical-align: -3px; margin-right: 5px; }
   .kindpill.k-hospital { background: #fdf0d2; color: #8a6414; }
   .kindpill.k-dialysis { background: #edf1f5; color: #4c5d68; }
@@ -421,13 +427,13 @@
   input[type="text"], input[type="password"], input[type="tel"], input[type="number"], input[type="date"], input[type="time"], textarea, select { border: 1px solid #a9c8ca; border-radius: 12px; }
 
   #app { background: #f0f4f7; }
-  .apphead { height: 94px; padding: 13px 18px; align-items: flex-start; background: linear-gradient(100deg, #006976 0%, #017a87 55%, #01828f 100%); box-shadow: 0 2px 8px rgba(6,90,100,.22); }
+  .apphead { min-height: 94px; height: auto; flex: 0 0 auto; padding: 13px 18px; align-items: flex-start; background: linear-gradient(100deg, #006976 0%, #017a87 55%, #01828f 100%); box-shadow: 0 2px 8px rgba(6,90,100,.22); }
   .band-row { display: flex; align-items: center; }
   .band-row + .band-row { margin-top: 7px; }
   .band-row svg { flex: none; margin-right: 11px; }
   .apphead .band-app { font-size: 24px; font-weight: 800; opacity: 1; letter-spacing: 0; line-height: 1.2; }
   .apphead .band-date { font-size: 21px; font-weight: 800; margin-top: 0; line-height: 1.25; }
-  .btn-book { height: 60px; margin-bottom: 4px; background: linear-gradient(180deg, #0d8b96 0%, #087985 55%, #06707c 100%); border: 1px solid #06707c; border-radius: 14px; box-shadow: 0 4px 10px rgba(6,112,124,.30); font-size: 21px; }
+  .btn-book { position: sticky; top: 0; z-index: 6; height: 60px; margin-bottom: 4px; background: linear-gradient(180deg, #0d8b96 0%, #087985 55%, #06707c 100%); border: 1px solid #06707c; border-radius: 14px; box-shadow: 0 4px 10px rgba(6,112,124,.30); font-size: 21px; }
   .btn-book:active { background: linear-gradient(180deg, #0f8591, #065f6a); }
   .tabbar { border-top: 1px solid #dde6ea; box-shadow: 0 -2px 8px rgba(18,50,60,.05); }
   .tabbar button { padding: 8px 0 9px; font-size: 13px; color: #5b6d75; }
@@ -1950,9 +1956,7 @@ function renderBook() {
     h += '<button class="btn main big" id="bkNewPt" style="width:100%;">＋ 新しい患者さんを登録</button>';
     h += '<div style="margin:9px 0 12px;"><button class="btn" id="bkCancel">やめる</button></div>';
     h += S.patients.map(function (p) {
-      var places = (p.usualPlaces || []).map(function (x) { return x.label; }).join('・');
-      return '<button class="pick" data-pt="' + p.id + '"><span class="n">' + esc(p.name) + 'さん</span>' +
-        '<span class="s">' + esc(p.usualJob || '') + (places ? '　' + esc(places) : '') + '</span></button>';
+      return '<button class="pick" data-pt="' + p.id + '"><span class="n">' + esc(p.name) + 'さん</span></button>';
     }).join('') + '</div>';
     $('view-home').innerHTML = h;
     var btns = $('view-home').querySelectorAll('[data-pt]');
@@ -2641,7 +2645,6 @@ function renderCalendar() {
   h += tl;
   /* 毎日の操作ボタンは、タイムラインのすぐ下の固定位置に出す。案件一覧の
      件数でボタンの位置が上下しないように、一覧より前に置く */
-  h += '<button class="btn big" id="calPlan" style="margin-bottom:10px;">＋ 自分の予定を入れる</button>';
   h += '<button class="btn main big" id="calBook" style="margin-bottom:14px;">＋ この日の予約を受ける</button>';
   /* タイムラインの下に、その日の案件を時間の早い順に並べる。
      帯は隙間を見る物で、誰の案件かはこの一覧で見る形にする。
@@ -2698,9 +2701,6 @@ function renderCalendar() {
     else if (r.stage === 'unrequested') { reqSelId = r.id; goTab('request'); }
   });
   $('calBook').addEventListener('click', function () { startBook(calSel); });
-  $('calPlan').addEventListener('click', function () {
-    planDate = calSel; calMode = 'plans'; renderCalendar();
-  });
   var pls = $('view-calendar').querySelectorAll('[data-plan]');
   for (var k2 = 0; k2 < pls.length; k2++) pls[k2].addEventListener('click', function () {
     planDate = calSel; calMode = 'plans'; renderCalendar();
@@ -2758,9 +2758,7 @@ function renderKarteList() {
       '<div style="margin-top:12px;"><button class="btn main" id="npGo">登録する</button></div></div>';
   }
   h += list.map(function (p) {
-    var places = (p.usualPlaces || []).map(function (x) { return x.label; }).join('・');
-    return '<button class="pick" data-pt="' + p.id + '"><span class="n">' + esc(p.name) + 'さん</span>' +
-      '<span class="s">' + esc(p.usualJob || '') + (places ? '　' + esc(places) : '') + '</span></button>';
+    return '<button class="pick" data-pt="' + p.id + '"><span class="n">' + esc(p.name) + 'さん</span></button>';
   }).join('');
   if (!list.length && !patientFormOpen) h += '<div class="empty">患者さんはまだいません。上のボタンから登録できます。</div>';
   h += '</div>';
@@ -4464,10 +4462,11 @@ CT.startAutoRefresh(renderFromRemote);
   }
   function injectMailBox() {
     if (document.getElementById('zcMailBox')) return;
-    var targets = [document.getElementById('view-money'), document.getElementById('view-menu')];
+    var targets = [document.getElementById('view-menu')];
     for (var i = 0; i < targets.length; i++) {
       var t = targets[i];
-      if (t && t.classList.contains('on') && /請求/.test(t.textContent || '')) {
+      /* 「請求と支払」の中だけに出す。メニューの一覧には出さない */
+      if (t && t.classList.contains('on') && t.querySelector('#mnBack')) {
         var scroll = t.querySelector('.scroll') || t;
         var tmp = document.createElement('div');
         tmp.innerHTML = mailBoxHtml();
