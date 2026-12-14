@@ -109,7 +109,14 @@
     return st;
   }
 
-  var state = loadLocal();
+  function normalizeState(st) {
+    if (!st || typeof st !== 'object') return st;
+    ['patients','contractors','reservations','privatePlans','billTos','links','inviteCodes','notices','messages'].forEach(function (k) {
+      if (!Array.isArray(st[k])) st[k] = [];
+    });
+    return st;
+  }
+  var state = normalizeState(loadLocal());
   var seq = 1000;
   function newId(prefix) { seq += 1; return prefix + '-' + Date.now().toString(36) + seq; }
 
@@ -143,7 +150,7 @@
     });
   }
   function adoptRemote(remoteState, rev) {
-    state = remoteState;
+    state = normalizeState(remoteState);
     persist(state);
     setRev(rev);
     syncedState = snapOf(state);
@@ -206,7 +213,7 @@
       merging = false;
       var j = res.json;
       if (res.status === 200 && j && j.exists && j.state) {
-        state = mergeOnto(j.state, syncedState, state);
+        state = normalizeState(mergeOnto(j.state, syncedState, state));
         persist(state);
         setRev(j.rev);
         syncedState = snapOf(j.state);
@@ -337,7 +344,7 @@
   /* 相手の変更を取り込む。取り込めたら done(true)。 */
   function refreshFromServer(done) {
     if (localDirty && !conflict) { schedulePush(); if (done) done(false); return; }
-    apiFetch('/state').then(function (res) {
+    apiFetch('/state?rev=' + encodeURIComponent(syncMeta().rev)).then(function (res) {
       var j = res.json, changed = false;
       if (res.status === 200 && j && j.exists && j.state) {
         if (j.rev !== syncMeta().rev || conflict) { adoptRemote(j.state, j.rev); changed = true; }
@@ -351,7 +358,7 @@
     setInterval(function () {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       refreshFromServer(function (changed) { if (changed && onChanged) onChanged(); });
-    }, 3000);
+    }, 10000);
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', function () {
         if (document.visibilityState === 'visible') {
@@ -416,6 +423,33 @@
       return { ok: false, reason: j.reason || 'error' };
     }).catch(function () { return { ok: false, reason: 'offline' }; });
   }
+
+  function postAndAdopt(path, payload) {
+    return apiFetch(path, 'POST', payload).then(function (res) {
+      var j = res.json || {};
+      if (res.status === 200 && j.ok) {
+        return apiFetch('/state').then(function (res2) {
+          if (res2.status === 200 && res2.json && res2.json.exists) adoptRemote(res2.json.state, res2.json.rev);
+          j.ok = true; return j;
+        });
+      }
+      return { ok: false, reason: j.reason || 'error' };
+    }).catch(function () { return { ok: false, reason: 'offline' }; });
+  }
+  function createInvite(inviterId) { return postAndAdopt('/invite/create', { inviterId: inviterId }); }
+  function redeemInvite(payload) { return postAndAdopt('/invite/redeem', payload); }
+  function startAlone(payload) { return postAndAdopt('/start-alone', payload); }
+  function unlinkPair(aId, bId) { return postAndAdopt('/link/unlink', { aId: aId, bId: bId }); }
+  function linkedIds(meId) {
+    var out = [];
+    (state.links || []).forEach(function (l) {
+      if (l.removed) return;
+      if (l.aId === meId && out.indexOf(l.bId) < 0) out.push(l.bId);
+      if (l.bId === meId && out.indexOf(l.aId) < 0) out.push(l.aId);
+    });
+    return out;
+  }
+  function isLinked(aId, bId) { return linkedIds(aId).indexOf(bId) >= 0; }
 
   function save() {
     persist(state);
@@ -967,6 +1001,13 @@
     registerContractor: registerContractor,
     unlinkContractor: unlinkContractor,
     updateContractorProfile: updateContractorProfile,
-    loginContractor: loginContractor
+    loginContractor: loginContractor,
+    createInvite: createInvite,
+    redeemInvite: redeemInvite,
+    startAlone: startAlone,
+    unlinkPair: unlinkPair,
+    linkedIds: linkedIds,
+    isLinked: isLinked,
+    normalizeState: normalizeState
   };
 })();

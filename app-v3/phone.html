@@ -495,21 +495,19 @@
   <div class="lr-banner" id="lrBanner" style="display:none;">生活道路に入りました<span class="sub2">ゆっくり走ってください</span></div>
   <main>
     <section class="view on" id="view-home"></section>
-    <section class="view" id="view-request"></section>
     <section class="view" id="view-group"></section>
     <section class="view" id="view-calendar"></section>
     <section class="view" id="view-menu"></section>
   </main>
   <nav class="tabbar" id="tabbar">
     <button type="button" data-tab="home" class="on"><span class="tic"><svg width="27" height="27" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 21 11h-2.4v8.6a1.4 1.4 0 0 1-1.4 1.4H6.8a1.4 1.4 0 0 1-1.4-1.4V11H3z" fill="currentColor"/><path d="M8.1 16.9l.9-2.7a1.2 1.2 0 0 1 1.1-.8h3.8a1.2 1.2 0 0 1 1.1.8l.9 2.7v1.5h-1.6v-.9H9.7v.9H8.1z" fill="#ffffff"/><circle cx="10" cy="16.9" r=".75" fill="currentColor"/><circle cx="14" cy="16.9" r=".75" fill="currentColor"/></svg></span>ホーム<span class="tbadge" id="tabBadge" style="display:none;"></span></button>
-    <button type="button" data-tab="request"><span class="tic"><svg width="27" height="27" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6v5.2M9.4 5.6 12 8.2l2.6-2.6" fill="none" stroke="#d84a4a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="3" y="9.5" width="18" height="11.5" rx="2" fill="#c3ced3"/><path d="m3.8 10.6 8.2 5.6 8.2-5.6" fill="none" stroke="#7d8b91" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>依頼する</button>
     <button type="button" data-tab="calendar"><span class="tic"><svg width="27" height="27" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2.5" fill="#ffffff" stroke="#93a3ab" stroke-width="1.5"/><path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h12a2.5 2.5 0 0 1 2.5 2.5V10h-17z" fill="#d84a4a"/><path d="M8 3v4M16 3v4" stroke="#93a3ab" stroke-width="1.8" stroke-linecap="round"/><text x="12" y="18.6" text-anchor="middle" font-size="8.5" font-weight="800" fill="#3c4f58" font-family="inherit">17</text></svg></span>カレンダー</button>
     <button type="button" data-tab="menu"><span class="tic"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M4.5 6.5h15M4.5 12h15M4.5 17.5h15"/></svg></span>メニュー</button>
   </nav>
 </div>
 <script src="dummy-data.js?v=20261203b"></script>
 <script src="dummy-data-rich.js?v=20261203b"></script>
-<script src="store.js?v=20261203b"></script>
+<script src="store.js?v=20261214link"></script>
 <script>
 'use strict';
 var S = CT.state;
@@ -573,6 +571,43 @@ function myJobs(stageList) {
     return CT.timeToMin(a.time) - CT.timeToMin(b.time);
   });
 }
+function isLegacyCt(ct) { return !!ct && ct.registered && !ct.linkMode; }
+function pairRemoved(aId, bId) {
+  return (S.links || []).some(function (l) {
+    return l.removed && ((l.aId === aId && l.bId === bId) || (l.aId === bId && l.bId === aId));
+  });
+}
+function linkedPartners() {
+  if (!meId) return [];
+  var ids = CT.linkedIds(meId);
+  return S.contractors.filter(function (ct) {
+    if (ct.id === meId || !ct.registered || pairRemoved(meId, ct.id)) return false;
+    if (ids.indexOf(ct.id) >= 0) return true;
+    /* 以前からの登録同士だけ、今までの繋がりを保つ。新しい相手は招待コードで繋がった相手だけ */
+    return isLegacyCt(me()) && isLegacyCt(ct);
+  });
+}
+function isLinkedPartner(id) { return linkedPartners().some(function (ct) { return ct.id === id; }); }
+function myPatients() {
+  var ids = {};
+  S.reservations.forEach(function (r) {
+    if (r.createdBy === meId || r.contractorId === meId) ids[r.patientId] = true;
+  });
+  return S.patients.filter(function (pt) {
+    if (pt.createdBy) return pt.createdBy === meId;
+    return !!ids[pt.id] || isLegacyCt(me());
+  });
+}
+function addNotice(toId, text, reservationId) {
+  if (!toId || toId === meId || toId === 'self') return;
+  S.notices = S.notices || [];
+  S.notices.push({ id: CT.newId('nt'), toId: toId, kind: 'cancelled', text: text,
+    reservationId: reservationId || '', createdAt: new Date().toISOString(), readAt: '' });
+}
+function myNotices() {
+  return (S.notices || []).filter(function (n) { return n.toId === meId && !n.readAt; })
+    .sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); });
+}
 function sortedRes(list) {
   return list.slice().sort(function (a, b) {
     if (a.date !== b.date) return a.date < b.date ? -1 : 1;
@@ -608,7 +643,6 @@ function goTab(tab) {
   /* グループはタブではなくメニューの先の画面なので、その間はメニューのタブを光らせる */
   for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('on', tabs[i].getAttribute('data-tab') === tab || (tab === 'group' && tabs[i].getAttribute('data-tab') === 'menu'));
   $('view-home').classList.toggle('on', tab === 'home');
-  $('view-request').classList.toggle('on', tab === 'request');
   $('view-group').classList.toggle('on', tab === 'group');
   $('view-calendar').classList.toggle('on', tab === 'calendar');
   $('view-menu').classList.toggle('on', tab === 'menu');
@@ -616,7 +650,7 @@ function goTab(tab) {
 }
 function render() {
   if (typeof FR !== 'undefined' && FR && FR.on) { renderFirstRun(); return; }
-  S = CT.state;
+  S = CT.normalizeState(CT.state);
   resolveDemoMe();
   renderBand();
   var bd = $('tabBadge');
@@ -631,7 +665,7 @@ function render() {
     else if (homeMode === 'book') renderBook();
     else renderHome();
   }
-  else if (curTab === 'request') renderRequest();
+  else if (curTab === 'request') { curTab = 'home'; renderHome(); }
   else if (curTab === 'group') renderGroup();
   else if (curTab === 'calendar') renderCalendar();
   else if (curTab === 'menu') renderMenuTab();
@@ -659,52 +693,70 @@ function checkInviteGone() {
   for (var i = 0; i < seen.length; i++) if (!alive[seen[i]]) { inviteGone = true; return; }
 }
 function entryContractor() { return entryCtId ? CT.contractor(entryCtId) : null; }
+var entryMode = 'code'; /* code | alone */
+var entryLinkMode = 'pair';
+function entryFormHtml(withCode) {
+  var h = '<div class="scroll">';
+  h += '<h2 class="sec">' + (withCode ? '招待コード' : '新しく始める') + '</h2>';
+  if (withCode) {
+    h += '<div class="note" style="font-size:15px;">LINEで届いた6桁の数字を入れてください。</div>' +
+      '<label class="fl">招待コード</label><input type="text" id="enCode" inputmode="numeric" maxlength="6" placeholder="123456">';
+  } else {
+    h += '<div class="note" style="font-size:15px;">繋がりはまだありません。自分の予約だけでも使えます。</div>';
+  }
+  h += '<label class="fl">業者さんのお名前（必ず）</label><input type="text" id="enName" placeholder="例：あおば交通">' +
+    '<label class="fl">名前の読み仮名（フリガナ）</label><input type="text" id="enKana" placeholder="例：あおばこうつう">' +
+    '<label class="fl">電話番号（入れなくても大丈夫です）</label><input type="tel" id="enPhone" placeholder="例：090-0000-0000">' +
+    '<h2 class="sec">繋がり方</h2>' +
+    '<div class="optrow" id="enLinkMode">' +
+    '<button type="button" class="opt' + (entryLinkMode === 'pair' ? ' on' : '') + '" data-lm="pair">繋がりだけ並べる</button>' +
+    '<button type="button" class="opt' + (entryLinkMode === 'multi' ? ' on' : '') + '" data-lm="multi">相手ごとの場所を持つ</button></div>' +
+    '<div class="note" style="margin-top:6px;">どちらでも、繋がりは相手ごとです。ほかの相手の事は見えません。</div>';
+  if (entryErr) h += '<div style="color:#a33b3b;font-weight:800;margin-top:10px;">' + esc(entryErr) + '</div>';
+  h += '<div style="margin-top:14px;"><button class="btn main big" id="enGo">' + (withCode ? '繋がる' : '始める') + '</button></div>';
+  h += '<div style="margin-top:10px;"><button class="btn" id="enSwitch">' +
+    (withCode ? '招待コードが無い方' : '招待コードがある方') + '</button></div></div>';
+  return h;
+}
 function renderEntry() {
   if (curTab !== 'home') { goTab('home'); return; }
-  if (entryStep === 'form') return renderRegForm();
   if (entryStep === 'done') return renderRegDone();
-  if (entryStep === 'expired') return renderExpired();
-  checkInviteGone();
-  var pending = S.contractors.filter(function (ct) { return !ct.registered; });
-  setSeenInvites(pending.map(function (ct) { return ct.id; }));
-  var h = '<div class="scroll">';
-  h += '<h2 class="sec">登録の案内</h2>';
-  if (inviteGone) {
-    h += '<div class="notice">この案内は時間が過ぎて消えました<span class="sub2">新しい案内を頼んでください</span></div>';
-  }
-  if (pending.length) {
-    h += '<div class="notice">登録の案内が届いています<span class="sub2">あなたへの案内です</span></div>';
-    h += pending.map(function (ct) {
-      return '<button class="pick" data-invite="' + ct.id + '"><span class="n">' + esc(ct.name) + '</span>' +
-        '<span class="s">押すと、登録が始まります</span></button>';
-    }).join('');
-    h += '<div class="note" style="margin-top:10px;">この案内は30分だけ使えます。過ぎた時は、新しい案内を頼んでください。</div>';
-  } else if (!inviteGone) {
-    h += '<div class="empty">登録の案内はまだ届いていません。協力業者さんを登録すると、ここに出ます。</div>';
-  }
-  var registered = S.contractors.filter(function (ct) { return ct.registered; });
-  if (registered.length) {
-    h += '<h2 class="sec">前に登録した方</h2>';
-    h += '<div class="note" style="margin-bottom:8px;">前に登録した事がある方は、自分の名前を押してください。そのまま仕事の画面に入ります。</div>';
-    h += registered.map(function (ct) {
-      return '<button class="pick" data-reenter="' + ct.id + '"><span class="n">' + esc(ct.name) + '</span>' +
-        '<span class="s">押すと、仕事の画面に入ります</span></button>';
-    }).join('');
-  }
-  if (entryErr) h += '<div style="color:#a33b3b;font-weight:800;margin-top:10px;">' + esc(entryErr) + '</div>';
-  h += '</div>';
-  $('view-home').innerHTML = h;
-  var bs = $('view-home').querySelectorAll('[data-invite]');
-  for (var i = 0; i < bs.length; i++) bs[i].addEventListener('click', function () {
-    entryCtId = this.getAttribute('data-invite');
-    entryStep = 'form'; entryErr = ''; inviteGone = false; render();
+  var withCode = entryMode === 'code';
+  $('view-home').innerHTML = entryFormHtml(withCode);
+  var lms = $('view-home').querySelectorAll('[data-lm]');
+  for (var i = 0; i < lms.length; i++) lms[i].addEventListener('click', function () {
+    entryLinkMode = this.getAttribute('data-lm');
+    var name = $('enName').value, kana = $('enKana').value, phone = $('enPhone').value;
+    var codeEl = $('enCode'); var code = codeEl ? codeEl.value : '';
+    renderEntry();
+    $('enName').value = name; $('enKana').value = kana; $('enPhone').value = phone;
+    if ($('enCode')) $('enCode').value = code;
   });
-  var rs = $('view-home').querySelectorAll('[data-reenter]');
-  for (var j = 0; j < rs.length; j++) rs[j].addEventListener('click', function () {
-    meId = this.getAttribute('data-reenter');
-    mePicked = true;
-    try { localStorage.setItem(MEKEY, meId); } catch (e) {}
-    entryStep = 'top'; entryErr = ''; inviteGone = false; render();
+  $('enSwitch').addEventListener('click', function () {
+    entryMode = withCode ? 'alone' : 'code'; entryErr = ''; renderEntry();
+  });
+  $('enGo').addEventListener('click', function () {
+    var payload = { name: $('enName').value.trim(), kana: $('enKana').value.trim(),
+      phone: $('enPhone').value.trim(), canDo: [], linkMode: entryLinkMode };
+    if (!payload.name || !payload.kana) { entryErr = 'お名前と読み仮名を入れてください。'; renderEntry(); return; }
+    if (withCode) payload.code = $('enCode').value.replace(/[^0-9]/g, '');
+    if (withCode && payload.code.length !== 6) { entryErr = '招待コードは6桁の数字です。'; renderEntry(); return; }
+    entryErr = '';
+    var btn = $('enGo'); btn.disabled = true; btn.textContent = '送っています…';
+    var call = withCode ? CT.redeemInvite(payload) : CT.startAlone(payload);
+    call.then(function (res) {
+      if (res.ok && res.contractor) {
+        meId = res.contractor.id; mePicked = true;
+        try { localStorage.setItem(MEKEY, meId); } catch (e) {}
+        entryStep = 'done'; render();
+      } else if (res.reason === 'expired') {
+        entryErr = 'このコードは、使える時間が過ぎています。送った人に、新しいコードを頼んでください。'; renderEntry();
+      } else if (res.reason === 'bad-code') {
+        entryErr = 'コードが違います。もう一度入れてください。'; renderEntry();
+      } else {
+        entryErr = '今はできませんでした。少し待って、もう一度押してください。'; renderEntry();
+      }
+    });
   });
 }
 function renderExpired() {
@@ -776,8 +828,8 @@ function renderRegDone() {
   var m = me();
   var h = '<div class="scroll">' +
     '<div class="notice">登録ができました</div>' +
-    '<div class="note" style="font-size:14.5px;">' + esc(m ? m.name : '') + 'さん、これから仕事が届くと、この画面に出ます。</div>' +
-    '<div style="margin-top:14px;"><button class="btn main big" id="doneGo">仕事の画面へ</button></div></div>';
+    '<div class="note" style="font-size:14.5px;">' + esc(m ? m.name : '') + 'さん、予約はホームに出ます。</div>' +
+    '<div style="margin-top:14px;"><button class="btn main big" id="doneGo">ホームへ</button></div></div>';
   $('view-home').innerHTML = h;
   $('doneGo').addEventListener('click', function () { entryStep = 'top'; render(); });
 }
@@ -1263,8 +1315,8 @@ function jobCard(r, withButtons, compact) {
   if (withButtons) {
     var aIss = acceptIssues(r);
     h += '<div class="row" style="margin-top:9px;">' +
-      '<button class="btn main grow" data-accept="' + r.id + '"' + (aIss.length ? ' disabled' : '') + '>受けます</button>' +
-      '<button class="btn warn grow" data-decline="' + r.id + '">受けられません</button></div>';
+      '<button class="btn main grow" style="min-height:64px;font-size:20px;" data-accept="' + r.id + '"' + (aIss.length ? ' disabled' : '') + '>受けます</button>' +
+      '<button class="btn warn grow" style="min-height:64px;" data-decline="' + r.id + '">受けられません</button></div>';
     if (aIss.length) h += '<div class="sub strong" style="color:#a33b3b;margin-top:6px;">' + aIss.map(function (x) { return timeIssueShort(x); }).join('<br>') + '</div>';
   }
   return h + '</div>';
@@ -1338,6 +1390,7 @@ function bindJobCards(root) {
 
 /* ---------- ホーム ---------- */
 function renderHome() {
+  S = CT.normalizeState(CT.state);
   var waiting = myJobs(['waiting']);
   var waitingNew = waiting.filter(function (r) { return r.date >= CT.today(); });
   var waitingOld = waiting.filter(function (r) { return r.date < CT.today(); });
@@ -1354,6 +1407,10 @@ function renderHome() {
   h += '<button class="btn-book" type="button" id="bookStart">＋ 予約を受ける</button>';
   /* first-run を通過した端末だけ、ここに小さい枠が出る（通常の利用者には何も出ない） */
   if (typeof frExtrasHtml === 'function') h += frExtrasHtml();
+  myNotices().forEach(function (n) {
+    h += '<div class="notice">' + esc(n.text) + '<span class="sub2">予約は無くなりました</span>' +
+      '<div style="margin-top:8px;"><button class="btn small" data-notice-ok="' + n.id + '">分かりました</button></div></div>';
+  });
   if (waitingNew.length) {
     h += '<div class="notice">新しい依頼が届きました（' + waitingNew.length + '件）<span class="sub2">下の依頼の「受けます」を押してください</span></div>';
   }
@@ -1408,11 +1465,17 @@ function renderHome() {
   h += '</div>';
   $('view-home').innerHTML = h;
   $('bookStart').addEventListener('click', function () { startBook(); });
+  var nbs = $('view-home').querySelectorAll('[data-notice-ok]');
+  for (var ni = 0; ni < nbs.length; ni++) nbs[ni].addEventListener('click', function () {
+    var n = (S.notices || []).find(function (x) { return x.id === this.getAttribute('data-notice-ok'); });
+    if (n) { n.readAt = new Date().toISOString(); CT.save(); }
+    render();
+  });
   if (typeof frBindExtras === 'function') frBindExtras();
   bindJobCards($('view-home'));
   var pends = $('view-home').querySelectorAll('[data-pend]');
   for (var p2 = 0; p2 < pends.length; p2++) pends[p2].addEventListener('click', function () {
-    reqSelId = this.getAttribute('data-pend'); goTab('request');
+    openDetail(this.getAttribute('data-pend'), 'home');
   });
   var bodies = $('view-home').querySelectorAll('.jobbody[data-job]');
   for (var b2 = 0; b2 < bodies.length; b2++) bodies[b2].addEventListener('click', function () {
@@ -1423,8 +1486,9 @@ function renderHome() {
 
 /* ---------- 仕事の詳しい内容 ---------- */
 function renderDetail() {
+  S = CT.normalizeState(CT.state);
   var r = CT.reservation(detailId);
-  if (!r || !isMine(r)) { homeMode = 'list'; renderHome(); return; }
+  if (!r || !(isMine(r) || r.createdBy === meId)) { homeMode = 'list'; renderHome(); return; }
   var p = CT.patient(r.patientId);
   var insts = r.instructions || [];
   if (insts.length > (r.instRead || 0)) { r.instRead = insts.length; CT.save(); }
@@ -1440,7 +1504,7 @@ function renderDetail() {
       '<textarea id="dNote" placeholder="例：診察が長引きました">' + esc(noteVal) + '</textarea>' +
       '<div class="row" style="margin-top:9px;"><button class="btn main" id="dNoteBtn"' + (noteVal.trim() ? '' : ' disabled') + '>申し送りを残す</button><span id="dNoteMsg" class="note">' + noteMsg + '</span></div>';
   }
-  if (p && p.caution) h += '<div class="caution"><span class="ct">気をつける事</span>' + esc(p.caution) + '</div>';
+  if (p && p.caution && (r.createdBy === meId || r.stage === 'fixed' || r.stage === 'doing' || r.stage === 'done')) h += '<div class="caution"><span class="ct">気をつける事</span>' + esc(p.caution) + '</div>';
   if (insts.length) {
     var unacked = insts.length - (r.instAck || 0);
     h += '<div class="instbox"><span class="ct">指示</span>' +
@@ -1465,7 +1529,16 @@ function renderDetail() {
     h += '<div class="kv"><div class="k">金額</div><div class="v">' + CT.fmtMoney(r.amount) + '</div></div>';
   }
   h += '<div style="margin-top:14px;">';
-  if (r.stage === 'waiting') {
+  if (r.createdBy === meId && r.stage === 'unrequested') {
+    h += '<h2 class="sec">この予約をどうしますか</h2><div id="reqAction"></div>' + cancelBtnHtml(r);
+  } else if (r.createdBy === meId && (r.stage === 'waiting' || r.stage === 'fixed') && r.contractorId && r.contractorId !== 'self' && r.contractorId !== meId) {
+    var goer = CT.contractor(r.contractorId);
+    h += '<div class="kv"><div class="k">依頼先</div><div class="v">' + esc(goer ? goer.name : '') + 'さん</div></div>' +
+      (r.stage === 'waiting' ? '<button class="btn warn" id="dStopReq">依頼をやめる</button>' : '') + cancelBtnHtml(r);
+  } else if (r.createdBy === meId && r.stage !== 'done' && r.stage !== 'cancelled' && r.stage !== 'doing') {
+    h += cancelBtnHtml(r);
+  }
+  if (r.stage === 'waiting' && r.contractorId === meId) {
     var aIssD = acceptIssues(r);
     h += '<div class="row"><button class="btn main grow" id="dAccept" style="min-height:56px;"' + (aIssD.length ? ' disabled' : '') + '>受けます</button>' +
       '<button class="btn warn grow" id="dDecline" style="min-height:56px;">受けられません</button></div>';
@@ -1541,6 +1614,16 @@ function renderDetail() {
     noteSavedFor[r.id] = true;
     CT.logHistory(r, '申し送りを残しました'); CT.save();
     $('dNoteMsg').textContent = '残しました。伝わります。';
+  });
+  if (r.createdBy === meId && r.stage === 'unrequested') renderReqAction(r);
+  bindCancelBtns($('view-home'));
+  var stopReq = $('dStopReq');
+  if (stopReq) stopReq.addEventListener('click', function () {
+    var toId = r.contractorId;
+    r.contractorId = null;
+    addNotice(toId, '依頼は無しになりました', r.id);
+    CT.setStage(r, 'unrequested', '依頼をやめました');
+    renderDetail();
   });
   syncGps();
 }
@@ -1953,8 +2036,8 @@ function renderBook() {
       reg = null; homeMode = 'list'; render();
     });
     $('bkReq').addEventListener('click', function () {
-      reqSelId = reg.doneId; reg = null; homeMode = 'list';
-      goTab('request');
+      var id = reg.doneId; reg = null;
+      openDetail(id, 'home');
     });
     $('bkHome').addEventListener('click', function () { reg = null; homeMode = 'list'; render(); });
     return;
@@ -1962,12 +2045,12 @@ function renderBook() {
   h += stepsBar(reg.step === 'newpatient' ? 'patient' : reg.step);
   if (reg.step === 'patient') {
     h += '<h2 class="sec" style="margin-top:0;">どなたの予約ですか</h2>';
-    if (!S.patients.length) h += '<div class="empty">患者さんはまだいません。下のボタンから登録できます。</div>';
+    if (!myPatients().length) h += '<div class="empty">患者さんはまだいません。下のボタンから登録できます。</div>';
     /* 登録とやめるのボタンは、患者さんの数の下ではなく、見出しのすぐ下の
        固定位置に出す（患者さんが増えてもボタンの位置が動かないように） */
     h += '<button class="btn main big" id="bkNewPt" style="width:100%;">＋ 新しい患者さんを登録</button>';
     h += '<div style="margin:9px 0 12px;"><button class="btn" id="bkCancel">やめる</button></div>';
-    h += S.patients.map(function (p) {
+    h += myPatients().map(function (p) {
       return '<button class="pick" data-pt="' + p.id + '"><span class="n">' + esc(p.name) + 'さん</span></button>';
     }).join('') + '</div>';
     $('view-home').innerHTML = h;
@@ -2228,100 +2311,17 @@ function bindCancelBtns(root) {
     var id = this.getAttribute('data-cancel');
     var r = CT.reservation(id);
     if (!r) return;
-    if (cancelArmId !== id) { cancelArmId = id; renderRequest(); return; }
+    if (cancelArmId !== id) { cancelArmId = id; render(); return; }
     cancelArmId = null;
     if (reqSelId === id) reqSelId = null;
-    CT.setStage(r, 'cancelled', '取り消しました');
-    render();
-  });
-}
-function renderRequest() {
-  var h = '<div class="scroll">';
-  /* 「依頼する予約」は、入れた予約のうち、まだ誰にも依頼していない物だけを出す。
-     作成者の印が無い物・タブレット側で作られた物は出さない（2026-12-07に予備の扱いを外した） */
-  var unreq = sortedRes(S.reservations.filter(function (r) {
-    return r.stage === 'unrequested' && r.date >= CT.today() && r.createdBy === meId;
-  }));
-  if (reqSelId && !unreq.some(function (r) { return r.id === reqSelId; })) reqSelId = null;
-  if (!reqSelId && unreq.length) reqSelId = unreq[0].id;
-  h += '<h2 class="sec">依頼する予約</h2>';
-  if (!unreq.length) {
-    h += '<div class="empty">依頼できる予約は入っていません</div>';
-  } else {
-    h += unreq.map(function (r) {
-      var p = CT.patient(r.patientId);
-      return '<button class="pick' + (r.id === reqSelId ? ' sel' : '') + '" data-sel="' + r.id + '"><span class="n">' +
-        CT.fmtDateShort(r.date) + ' ' + esc(CT.fmtTime(r)) + '　' + esc(p ? p.name : '') + 'さん</span>' +
-        '<span class="s">' + esc(r.jobType) + '　' + esc(r.fromPlace) + ' → ' + esc(r.toPlace) + '</span></button>';
-    }).join('');
-  }
-  var r = reqSelId ? CT.reservation(reqSelId) : null;
-  if (r && r.stage === 'unrequested') {
-    var pIssues = CT.patientTimeIssues(r);
-    if (pIssues.length) {
-      var pHasOverlap = pIssues.some(function (x) { return x.kind === 'overlap'; });
-      h += '<div class="caution"><span class="ct">' +
-        (pHasOverlap ? 'この予約は、まだ依頼できません' : '同じ患者さんの別の予約との間で、移動の時間がきついです') + '</span>' +
-        pIssues.map(function (iss) { return '<div>' + timeIssueLine(iss) + '</div>'; }).join('') + '</div>';
+    if (r.contractorId && r.contractorId !== 'self' && r.contractorId !== meId &&
+        (r.stage === 'waiting' || r.stage === 'fixed')) {
+      addNotice(r.contractorId, '取り消しになりました', r.id);
     }
-    h += '<div class="note" style="margin-top:6px;">選んだ相手には、この予約の内容が届きます。受けるかどうかは相手が決めます。</div>';
-    h += '<h2 class="sec">指名する相手</h2><div id="reqAction"></div>';
-    h += cancelBtnHtml(r);
-  }
-  /* 「返事待ち」は、自分が出した依頼だけ。自分宛に届いた依頼はここには出さない
-     （受ける側の操作はホームで行う）。作成者の印が自分の物だけを出す */
-  var waiting = sortedRes(S.reservations.filter(function (x) {
-    return x.stage === 'waiting' && x.createdBy === meId;
-  }));
-  if (waiting.length) {
-    h += '<h2 class="sec">返事待ち</h2>';
-    h += waiting.map(function (x) {
-      var p = CT.patient(x.patientId);
-      var c = x.contractorId ? CT.contractor(x.contractorId) : null;
-      return '<div class="card job waiting" data-wjob="' + x.id + '">' +
-        '<div class="top"><span class="time">' + esc(CT.fmtTime(x)) + '</span><span class="cdate">' + CT.fmtDateShort(x.date) + '</span><span class="grow"></span>' + chip(x.stage) + '</div>' +
-        '<div class="jname">' + esc(p ? p.name : '') + 'さん</div>' +
-        '<div class="sub">' + esc(x.jobType) + '　' + esc(x.fromPlace) + ' → ' + esc(x.toPlace) + '</div>' +
-        '<div class="sub strong">' + esc(c ? c.name : '') + 'さんに依頼しています</div>' +
-        '<div style="margin-top:8px;"><button class="btn warn" data-stop="' + x.id + '">依頼をやめる</button></div>' +
-        cancelBtnHtml(x) + '</div>';
-    }).join('');
-  }
-  /* 「決まっている予約」は、自分が関わる仕事だけ（自分が受ける・自社で行く・
-     自分が出して決まった仕事）。自分と関係ない仕事は出さない */
-  var fixed = sortedRes(S.reservations.filter(function (x) {
-    return (x.stage === 'fixed' || x.stage === 'doing') && x.date >= CT.today() && (isMine(x) || x.createdBy === meId);
-  }));
-  if (fixed.length) {
-    h += '<h2 class="sec">決まっている予約</h2>';
-    h += fixed.map(function (x) {
-      var p = CT.patient(x.patientId);
-      var c = x.contractorId ? CT.contractor(x.contractorId) : null;
-      return '<div class="card job ' + x.stage + '">' +
-        '<div class="top"><span class="time">' + esc(CT.fmtTime(x)) + '</span><span class="cdate">' + CT.fmtDateShort(x.date) + '</span><span class="grow"></span>' + chip(x.stage) + '</div>' +
-        '<div class="jname">' + esc(p ? p.name : '') + 'さん</div>' +
-        '<div class="sub">' + esc(x.jobType) + '　' + esc(x.fromPlace) + ' → ' + esc(x.toPlace) + '</div>' +
-        '<div class="sub">行く人：' + esc(c ? c.name : '') + ((c && !c.self) ? 'さん' : '') + '</div>' +
-        /* 取り消せるのは、自分が入れた予約だけ（相手から受けた仕事は取り消さない） */
-        (x.createdBy === meId ? cancelBtnHtml(x) : '') + '</div>';
-    }).join('');
-  }
-  h += '</div>';
-  $('view-request').innerHTML = h;
-  var sels = $('view-request').querySelectorAll('[data-sel]');
-  for (var i = 0; i < sels.length; i++) sels[i].addEventListener('click', function () {
-    reqSelId = this.getAttribute('data-sel'); renderRequest();
-  });
-  var stops = $('view-request').querySelectorAll('[data-stop]');
-  for (var s2 = 0; s2 < stops.length; s2++) stops[s2].addEventListener('click', function () {
-    var x = CT.reservation(this.getAttribute('data-stop'));
-    var c3 = x.contractorId ? CT.contractor(x.contractorId) : null;
-    x.contractorId = null;
-    CT.setStage(x, 'unrequested', (c3 ? c3.name + 'さんへの依頼' : '依頼') + 'をやめました');
+    CT.setStage(r, 'cancelled', '取り消しました');
+    homeMode = 'list'; detailId = null;
     render();
   });
-  bindCancelBtns($('view-request'));
-  if (r && r.stage === 'unrequested') renderReqAction(r);
 }
 function renderReqAction(r) {
   var box = $('reqAction'); if (!box) return;
@@ -2334,8 +2334,7 @@ function renderReqAction(r) {
   var h = '<button class="pick" data-req="self"' + (selfBlocked ? ' disabled' : '') + '><span class="n">自社で行く</span>' +
     selfIssues.map(function (iss) { return timeIssueSpan(iss); }).join('') +
     '</button>';
-  S.contractors.forEach(function (ct) {
-    if (meId && ct.id === meId) return; /* 自分自身は指名の相手に出さない（自社は先頭の「自社で行く」で足りる） */
+  linkedPartners().forEach(function (ct) {
     var missing = CT.missingCanDo(r, ct);
     var tIssues = CT.contractorTimeIssues(ct.id, r);
     var blocked = pBlocked || missing.length > 0 || tIssues.some(function (x) { return x.kind !== 'travel'; });
@@ -2347,10 +2346,14 @@ function renderReqAction(r) {
       (missing.length ? '<span class="missline">この予約に必要な物が足りません</span><span class="cdrow">' +
         missing.map(function (cd) { return '<span class="cd miss">' + esc(cd) + '</span>'; }).join('') + '</span>' : '') +
       (ct.vehicle ? '<span class="veh">車両：' + esc(ct.vehicle) + '</span>' : '') +
-      tIssues.map(function (iss) { return timeIssueSpan(iss); }).join('') +
+      tIssues.map(function (iss) {
+        return '<span class="' + (iss.kind === 'travel' ? 'tight' : 'busy') + '">' +
+          (iss.kind === 'plan' ? 'この時間は、予定が入っています' :
+           iss.kind === 'overlap' ? 'この時間は、別の予約が入っています' : '移動の時間がきついです') + '</span>';
+      }).join('') +
       '</button>';
   });
-  if (!S.contractors.length) h += '<div class="empty">協力業者さんはまだいません。「メニュー」の「協力業者」から登録できます。</div>';
+  if (!linkedPartners().length) h += '<div class="empty">繋がっている協力業者さんはまだいません。「メニュー」の「協力業者」から招待コードを作れます。</div>';
   h += '<div id="reqConfirm"></div>';
   box.innerHTML = h;
   var picks = box.querySelectorAll('[data-req]');
@@ -2367,163 +2370,158 @@ function renderReqAction(r) {
       r.contractorId = cid;
       if (isSelf) { r.createdBy = meId; CT.setStage(r, 'fixed', '自社で受ける事にしました'); }
       else { CT.setStage(r, 'waiting', target.name + 'さんに依頼しました'); }
-      render();
+      if (homeMode === 'detail') renderDetail(); else render();
     });
     $('reqNo').addEventListener('click', function () { cf.innerHTML = ''; });
   });
 }
 
-/* ---------- グループ（繋がっている相手） ---------- */
-var groupFormOpen = false;
-var newCanDo = [];
-var groupDetailId = null;   /* null=一覧／'self'=自分の詳細／業者さんのid=その方の詳細 */
+/* ---------- 協力業者（繋がっている相手） ---------- */
+var groupDetailId = null;
+var inviteCodeShown = '';
+var inviteErr = '';
+var msgDraft = '';
+function partnerBusyLines(ctId) {
+  var lines = [];
+  [CT.today(), CT.addDays(CT.today(), 1)].forEach(function (ds) {
+    var ranges = [];
+    S.reservations.forEach(function (r) {
+      var owner = r.contractorId === 'self' ? r.createdBy : r.contractorId;
+      if (owner === ctId && r.date === ds && (r.stage === 'fixed' || r.stage === 'doing' || r.stage === 'waiting') &&
+          /^\d{1,2}:\d{2}$/.test(r.time || '')) {
+        var st = CT.timeToMin(r.time), en = st + (r.durationMin || 60);
+        ranges.push(('0' + Math.floor(st / 60)).slice(-2) + ':' + ('0' + (st % 60)).slice(-2) + '〜' +
+          ('0' + Math.floor(en / 60)).slice(-2) + ':' + ('0' + (en % 60)).slice(-2));
+      }
+    });
+    S.privatePlans.forEach(function (pl) {
+      if (pl.contractorId === ctId && pl.date === ds) ranges.push(pl.start + '〜' + pl.end);
+    });
+    lines.push(CT.fmtDateShort(ds) + '：' + (ranges.length ? ranges.sort().join('、') + ' は予定が入っています' : '予定は入っていません'));
+  });
+  return lines;
+}
 function renderGroup() {
+  S = CT.normalizeState(CT.state);
   if (groupDetailId) { renderGroupDetail(); return; }
   var h = '<div class="scroll">';
   h += '<div style="margin-bottom:10px;"><button class="btn" id="gpBack">← メニューへ戻る</button></div>';
-  h += '<h2 class="sec">繋がっている相手</h2>';
+  h += '<h2 class="sec">協力業者</h2>';
   var m = me();
-  /* 相手の一覧に自分は入れない（自分のカードは上に別に出ている。
-     ここに自分が出ると、自分で自分の連携を外せてしまう） */
-  var partners = S.contractors.filter(function (ct) { return ct.id !== meId; });
+  var partners = linkedPartners();
+  h += '<div class="note" style="font-size:15px;">普段は自分の予約だけです。回らない時だけ、繋がっている相手に予約を依頼できます。</div>';
+  h += '<div class="card flat" style="margin-top:12px;"><div style="font-weight:900;font-size:17px;">新しい相手と繋がる</div>' +
+    '<div class="note" style="margin-top:5px;">招待コードを作って、自分のLINEで相手に送ってください。相手がアプリを開いてコードを入れると繋がります。コードは7日間、1回だけ使えます。</div>';
+  if (inviteCodeShown) {
+    h += '<div style="font-size:34px;font-weight:900;letter-spacing:4px;text-align:center;margin:14px 0;">' + esc(inviteCodeShown) + '</div>' +
+      '<button class="btn main big" id="inviteLine">LINEで送る</button>' +
+      '<button class="btn" id="inviteCopy" style="width:100%;margin-top:9px;">コードを写す</button>';
+  } else {
+    h += '<div style="margin-top:12px;"><button class="btn main big" id="inviteMake">招待コードを作る</button></div>';
+  }
+  if (inviteErr) h += '<div style="color:#a33b3b;font-weight:800;margin-top:9px;">' + esc(inviteErr) + '</div>';
+  h += '</div>';
+  h += '<h2 class="sec">繋がっている相手</h2>';
+  h += partners.length ? partners.map(function (ct) {
+    var unread = (S.messages || []).filter(function (x) { return x.fromId === ct.id && x.toId === meId && !x.readAt; }).length;
+    return '<div class="card" data-gopen="' + ct.id + '"><div class="top"><span class="name">' + esc(ct.name) + 'さん</span>' +
+      '<span class="grow"></span>' + (unread ? '<span class="chip st-waiting">新しい話 ' + unread + '件</span>' : '<span class="regok">繋がっています</span>') + '</div>' +
+      (ct.kana && ct.kana !== ct.name ? '<div class="sub">' + esc(ct.kana) + '</div>' : '') + '</div>';
+  }).join('') : '<div class="empty">繋がっている協力業者さんはまだいません。</div>';
   if (m) {
-    h += '<div class="card" data-gopen="self"><div class="top"><span class="name">自分（' + esc(m.name) + 'さん）</span><span class="grow"></span><span class="regok">登録済</span></div>' +
-      (m.kana && m.kana !== m.name ? '<div class="sub">' + esc(m.kana) + '</div>' : '') +
-      '</div>';
+    h += '<h2 class="sec">繋がり方</h2><div class="optrow" id="linkModeRow">' +
+      '<button type="button" class="opt' + (m.linkMode !== 'multi' ? ' on' : '') + '" data-linkmode="pair">繋がりだけ並べる</button>' +
+      '<button type="button" class="opt' + (m.linkMode === 'multi' ? ' on' : '') + '" data-linkmode="multi">相手ごとの場所を持つ</button></div>' +
+      '<div class="note" style="margin-top:6px;">どちらでも、ほかの相手の事は見えません。</div>';
   }
-  h += '<div class="row" style="margin:10px 0 12px;"><span class="grow" style="font-weight:800;">協力業者さん ' + partners.length + '人</span>' +
-    '<button class="btn main" id="ctAddBtn">＋ 協力業者さんを登録</button></div>';
-  if (groupFormOpen) {
-    h += '<div class="card flat">' +
-      '<label class="fl" style="margin-top:0;">業者さんのお名前（必ず）</label><input type="text" id="ncName" placeholder="例：あおば交通">' +
-      '<label class="fl">アプリを使う人のお名前</label><input type="text" id="ncPerson" placeholder="例：山田">' +
-      '<label class="fl">電話番号</label><input type="tel" id="ncPhone">' +
-      '<label class="fl">車両</label><input type="text" id="ncVehicle" placeholder="例：ハイエース（リフト付き）">' +
-      '<label class="fl">できる事</label><div class="optrow" id="ncCan">' +
-      CT.CANDO_OPTS.map(function (c) { return '<button class="opt' + (newCanDo.indexOf(c) >= 0 ? ' on' : '') + '" data-v="' + c + '">' + c + '</button>'; }).join('') + '</div>' +
-      '<div class="note" style="margin-top:12px;">車検と保険の期限は、近づいた時に知らせるために入れます。</div>' +
-      '<label class="fl">車検の期限</label><input type="date" id="ncInsp">' +
-      '<label class="fl">保険の期限</label><input type="date" id="ncIns">' +
-      '<div style="margin-top:14px;"><button class="btn main" id="ncGo">登録する</button></div></div>';
-  }
-  /* 一覧のカードは2行に揃える（1行目=名前と登録済の印、2行目=読み仮名）。
-     詳しい内容と「連携を外す」は、タップして開く詳細に出す */
-  h += partners.map(function (ct) {
-    return '<div class="card" data-gopen="' + ct.id + '">' +
-      '<div class="top"><span class="name">' + esc(ct.name) + 'さん</span>' +
-      '<span class="grow"></span>' +
-      (ct.registered ? '<span class="regok">登録済</span>' : '') +
-      '</div>' +
-      (ct.kana && ct.kana !== ct.name ? '<div class="sub">' + esc(ct.kana) + '</div>' : '') +
-      '</div>';
-  }).join('');
-  if (!partners.length && !groupFormOpen) h += '<div class="empty">協力業者さんはまだいません。上のボタンから登録できます。</div>';
-  h += '<div class="note">相手ごとに繋がります。ほかの相手の事は、この画面には出ません。</div>';
   h += '</div>';
   $('view-group').innerHTML = h;
   $('gpBack').addEventListener('click', function () { groupDetailId = null; menuMode = 'top'; goTab('menu'); });
-  $('ctAddBtn').addEventListener('click', function () { groupFormOpen = !groupFormOpen; renderGroup(); });
-  var canBox = $('ncCan');
-  if (canBox) {
-    var bs = canBox.querySelectorAll('.opt');
-    for (var i = 0; i < bs.length; i++) bs[i].addEventListener('click', function () {
-      var v = this.getAttribute('data-v'); var ix = newCanDo.indexOf(v);
-      if (ix >= 0) { newCanDo.splice(ix, 1); this.classList.remove('on'); }
-      else { newCanDo.push(v); this.classList.add('on'); }
+  var mk = $('inviteMake');
+  if (mk) mk.addEventListener('click', function () {
+    mk.disabled = true; mk.textContent = '作っています…';
+    CT.createInvite(meId).then(function (res) {
+      if (res.ok) { inviteCodeShown = res.code; inviteErr = ''; }
+      else inviteErr = '今は作れませんでした。少し待って、もう一度押してください。';
+      renderGroup();
     });
-  }
-  var ng = $('ncGo');
-  if (ng) ng.addEventListener('click', function () {
-    var name = $('ncName').value.trim(); if (!name) { $('ncName').focus(); return; }
-    var maxNo = 100;
-    S.contractors.forEach(function (c) { var n = parseInt(c.loginId, 10); if (n > maxNo) maxNo = n; });
-    var nc = {
-      id: CT.newId('ct'), name: name, person: $('ncPerson').value.trim(),
-      phone: $('ncPhone').value.trim(), vehicle: $('ncVehicle').value.trim(),
-      canDo: newCanDo.slice(), inspectionExpiry: $('ncInsp').value || '',
-      insuranceExpiry: $('ncIns').value || '',
-      loginId: String(maxNo + 1), kana: '', registered: false,
-      invitedAt: new Date().toISOString()
-    };
-    S.contractors.push(nc); CT.save();
-    newCanDo = []; groupFormOpen = false;
-    renderGroup();
+  });
+  var ln = $('inviteLine');
+  if (ln) ln.addEventListener('click', function () {
+    var text = 'ZenNCareで繋がりましょう。アプリを開いて、この招待コードを入れてください：' + inviteCodeShown +
+      '\nhttps://zenncare.projectarts.jp/';
+    location.href = 'https://line.me/R/share?text=' + encodeURIComponent(text);
+  });
+  var cp = $('inviteCopy');
+  if (cp) cp.addEventListener('click', function () {
+    if (navigator.clipboard) navigator.clipboard.writeText(inviteCodeShown);
+    cp.textContent = '写しました';
   });
   var ops = $('view-group').querySelectorAll('[data-gopen]');
   for (var oi = 0; oi < ops.length; oi++) ops[oi].addEventListener('click', function () {
-    groupDetailId = this.getAttribute('data-gopen');
-    groupFormOpen = false;
-    renderGroup();
+    groupDetailId = this.getAttribute('data-gopen'); renderGroup();
+  });
+  var lms = $('view-group').querySelectorAll('[data-linkmode]');
+  for (var li = 0; li < lms.length; li++) lms[li].addEventListener('click', function () {
+    m.linkMode = this.getAttribute('data-linkmode'); CT.save(); renderGroup();
   });
 }
-
-/* グループの詳細（カードをタップして開く先）。一覧に出さない詳しい内容と
-   「連携を外す」はここに置く。自分の詳細には、自社設定への案内を置く */
 function renderGroupDetail() {
+  S = CT.normalizeState(CT.state);
+  var ct = CT.contractor(groupDetailId);
+  if (!ct || !isLinkedPartner(ct.id)) { groupDetailId = null; renderGroup(); return; }
+  var multi = me() && me().linkMode === 'multi';
+  var msgs = (S.messages || []).filter(function (x) {
+    return (x.fromId === meId && x.toId === ct.id) || (x.fromId === ct.id && x.toId === meId);
+  }).sort(function (a, b) { return String(a.createdAt).localeCompare(String(b.createdAt)); });
+  var changed = false;
+  msgs.forEach(function (x) { if (x.toId === meId && !x.readAt) { x.readAt = new Date().toISOString(); changed = true; } });
+  if (changed) CT.save();
   var h = '<div class="scroll">';
   h += '<div style="margin-bottom:10px;"><button class="btn" id="gdBack">← 一覧へ戻る</button></div>';
-  if (groupDetailId === 'self') {
-    var m = me();
-    if (!m) { groupDetailId = null; renderGroup(); return; }
-    h += '<div class="card flat"><div class="top"><span class="name">自分（' + esc(m.name) + 'さん）</span><span class="grow"></span><span class="regok">登録済</span></div>' +
-      (m.kana && m.kana !== m.name ? '<div class="kv"><div class="k">フリガナ</div><div class="v">' + esc(m.kana) + '</div></div>' : '') +
-      (m.vehicle ? '<div class="kv"><div class="k">車両</div><div class="v">' + esc(m.vehicle) + '</div></div>' : '') +
-      '<div class="note" style="margin-top:5px;">自分の内容は、メニューの「自社設定」で変えられます。</div></div>';
+  h += '<div class="card flat"><div class="top"><span class="name">' + esc(ct.name) + 'さん</span>' +
+    '<span class="grow"></span><span class="regok">繋がっています</span></div>' +
+    (ct.kana && ct.kana !== ct.name ? '<div class="kv"><div class="k">フリガナ</div><div class="v">' + esc(ct.kana) + '</div></div>' : '') +
+    (ct.vehicle ? '<div class="kv"><div class="k">車両</div><div class="v">' + esc(ct.vehicle) + '</div></div>' : '') +
+    (ct.canDo && ct.canDo.length ? '<div class="kv"><div class="k">できる事</div><div class="v">' + esc(ct.canDo.join('、')) + '</div></div>' : '') +
+    '</div>';
+  if (multi) {
+    h += '<h2 class="sec">相手の予定</h2><div class="card flat">' +
+      partnerBusyLines(ct.id).map(function (x) { return '<div style="font-weight:700;margin:4px 0;">' + esc(x) + '</div>'; }).join('') +
+      '<div class="note">中身は見えません。空いている時間だけが分かります。</div></div>';
+    h += '<h2 class="sec">' + esc(ct.name) + 'さんとの話</h2>';
+    h += msgs.length ? msgs.map(function (x) {
+      var mine = x.fromId === meId;
+      return '<div class="card flat" style="' + (mine ? 'margin-left:36px;background:#e8f5f4;' : 'margin-right:36px;') + '">' +
+        '<div style="font-size:13px;color:#5f7477;font-weight:800;">' + (mine ? '自分' : esc(ct.name) + 'さん') + '</div>' +
+        '<div style="margin-top:3px;white-space:pre-wrap;">' + esc(x.text) + '</div></div>';
+    }).join('') : '<div class="empty">まだ話はありません。</div>';
+    h += '<label class="fl">話を送る</label><textarea id="msgText" placeholder="例：明日の朝、空いていますか">' + esc(msgDraft) + '</textarea>' +
+      '<div style="margin-top:9px;"><button class="btn main big" id="msgSend">送る</button></div>';
   } else {
-    var ct = CT.contractor(groupDetailId);
-    if (!ct) { groupDetailId = null; renderGroup(); return; }
-    var invite = '';
-    if (!ct.registered) {
-      var remainTxt = '出したばかりです';
-      if (ct.invitedAt) {
-        var remain = Math.ceil((Date.parse(ct.invitedAt) + 30 * 60000 - Date.now()) / 60000);
-        remainTxt = remain > 0 ? 'あと約' + remain + '分です' : '時間が過ぎています';
-      }
-      invite = '<div class="kv"><div class="k">登録の状態</div><div class="v">まだ登録していません</div></div>' +
-        '<div class="kv"><div class="k">案内の残り</div><div class="v">' + remainTxt + '</div></div>' +
-        '<div style="margin-top:10px;"><button class="btn" data-reinvite="' + ct.id + '">もう一度案内する</button></div>';
-    }
-    var unlink = '';
-    if (ct.registered) {
-      unlink = '<div style="margin-top:12px;"><button class="btn warn" data-unlink="' + ct.id + '">連携を外す</button></div>' +
-        '<div data-unlinkbox="' + ct.id + '"></div>';
-    }
-    /* 相手の電話番号と車検・保険の期限は、スマホでは出さない（タブレット側で見る） */
-    h += '<div class="card flat">' +
-      '<div class="top"><span class="name">' + esc(ct.name) + 'さん</span>' +
-      '<span class="grow"></span>' +
-      (ct.registered ? '<span class="regok">登録済</span>' : '') +
-      '</div>' +
-      (ct.kana && ct.kana !== ct.name ? '<div class="kv"><div class="k">フリガナ</div><div class="v">' + esc(ct.kana) + '</div></div>' : '') +
-      (ct.person && ct.person !== ct.kana && ct.person !== ct.name ? '<div class="kv"><div class="k">使う人</div><div class="v">' + esc(ct.person) + 'さん</div></div>' : '') +
-      (ct.vehicle ? '<div class="kv"><div class="k">車両</div><div class="v">' + esc(ct.vehicle) + '</div></div>' : '') +
-      invite + unlink + '</div>';
+    h += '<div class="note" style="margin-top:12px;">予約を依頼する時は、ホームの予約を開いて相手を選んでください。</div>';
   }
+  h += '<div style="margin-top:18px;"><button class="btn warn" id="unlinkBtn">連携を外す</button><div id="unlinkBox"></div></div>';
   h += '</div>';
   $('view-group').innerHTML = h;
-  $('gdBack').addEventListener('click', function () { groupDetailId = null; renderGroup(); });
-  bindGroupActions();
-}
-
-/* 詳細の中の「もう一度案内する」「連携を外す」の動き（従来どおり） */
-function bindGroupActions() {
-  var rbs = $('view-group').querySelectorAll('[data-reinvite]');
-  for (var ri = 0; ri < rbs.length; ri++) rbs[ri].addEventListener('click', function () {
-    var ct2 = CT.contractor(this.getAttribute('data-reinvite'));
-    if (ct2) { ct2.invitedAt = new Date().toISOString(); CT.save(); }
-    renderGroup();
+  $('gdBack').addEventListener('click', function () { groupDetailId = null; msgDraft = ''; renderGroup(); });
+  var mt = $('msgText');
+  if (mt) mt.addEventListener('input', function () { msgDraft = this.value; });
+  var ms = $('msgSend');
+  if (ms) ms.addEventListener('click', function () {
+    var text = $('msgText').value.trim(); if (!text) return;
+    S.messages = S.messages || [];
+    S.messages.push({ id: CT.newId('msg'), fromId: meId, toId: ct.id, text: text.slice(0, 1000),
+      createdAt: new Date().toISOString(), readAt: '' });
+    msgDraft = ''; CT.save(); renderGroupDetail();
   });
-  var ubs = $('view-group').querySelectorAll('[data-unlink]');
-  for (var ui = 0; ui < ubs.length; ui++) ubs[ui].addEventListener('click', function () {
-    var cid = this.getAttribute('data-unlink');
-    var ct3 = CT.contractor(cid);
-    var box = $('view-group').querySelector('[data-unlinkbox="' + cid + '"]');
-    if (!box || !ct3) return;
+  $('unlinkBtn').addEventListener('click', function () {
+    var box = $('unlinkBox');
     box.innerHTML = '<div class="caution" style="margin-top:10px;"><span class="ct">連携を外しますか</span>' +
-      esc(ct3.name) + 'さんの登録と、その方の自分の予定が消えます。終わっていない仕事は、誰にも依頼していない状態に戻ります。' +
+      esc(ct.name) + 'さんとは繋がらなくなります。終わっていない依頼は無しになります。' +
       '<div class="row" style="margin-top:9px;"><button class="btn danger" id="unlinkYes">外す</button><button class="btn" id="unlinkNo">やめる</button></div></div>';
     $('unlinkYes').addEventListener('click', function () {
-      CT.unlinkContractor(ct3.loginId).then(function () { groupDetailId = null; render(); });
+      CT.unlinkPair(meId, ct.id).then(function () { groupDetailId = null; render(); });
     });
     $('unlinkNo').addEventListener('click', function () { box.innerHTML = ''; });
   });
@@ -2535,6 +2533,7 @@ var calAnchor = null;
 var calSel = null;
 var calMode = 'top';   /* top | plans（自分の予定の画面） */
 function renderCalendar() {
+  S = CT.normalizeState(CT.state);
   if (calMode === 'plans') return renderPlans();
   if (!calAnchor) { calAnchor = weekStartOf(CT.today()); calSel = CT.today(); }
   var days = [];
@@ -2543,7 +2542,7 @@ function renderCalendar() {
   h += '<div class="row" style="margin-bottom:12px;"><button class="btn" id="calPrev">← 前の週</button>' +
     '<span class="grow" style="text-align:center;font-weight:900;">' + CT.fmtDate(days[0]) + '〜' + CT.fmtDate(days[6]) + '</span>' +
     '<button class="btn" id="calNext">次の週 →</button></div>';
-  h += '<div class="legend"><span class="dot dot-own"></span>自分の仕事<span class="dot dot-wait"></span>返事待ち</div>';
+  h += '<div class="legend"><span class="dot dot-own"></span>予約<span class="dot dot-wait"></span>返事待ち</div>';
   h += '<div class="week">' + days.map(function (ds) {
     var d = CT.parse(ds);
     var jobs = S.reservations.filter(function (r) { return r.date === ds && r.stage !== 'cancelled'; });
@@ -2568,7 +2567,7 @@ function renderCalendar() {
   /* その日の自分の予定も、仕事と同じ時間軸に混ぜて出す（自分の予定は
      自分にだけ見える。見せ方はホームの「今日の自分の仕事」と同じ形） */
   var dPlans = S.privatePlans.filter(function (p) { return p.contractorId === meId && p.date === calSel; });
-  h += '<h2 class="sec">' + CT.fmtDate(calSel) + 'の仕事</h2>';
+  h += '<h2 class="sec">' + CT.fmtDate(calSel) + 'の予約</h2>';
   /* 選んだ日は文字の一覧ではなく、横の時間軸（タイムライン）で出す。
      自分の仕事・返事待ち・自分の予定を同じ軸に置き、
      ブロックの無い時間がそのまま空き時間として見える形にする。
@@ -2676,7 +2675,7 @@ function renderCalendar() {
       var b = rw.b;
       if (b.p) {
         return '<div class="caljob" data-plan="' + b.p.id + '"><div class="ct2">' + esc(b.p.start) + '</div><div class="cb">' +
-          '<span class="cn">自分の予定</span> <span class="chip st-unreq">' + esc(b.p.title) + '</span>' +
+          '<span class="cn">予定</span> <span class="chip st-unreq">' + esc(b.p.title) + '</span>' +
           '<div class="cr">' + esc(b.p.end) + 'まで</div></div></div>';
       }
       var r = b.r;
@@ -2703,8 +2702,7 @@ function renderCalendar() {
   for (var j2 = 0; j2 < cjs.length; j2++) cjs[j2].addEventListener('click', function () {
     var r = CT.reservation(this.getAttribute('data-cjob'));
     if (!r) return;
-    if (isMine(r)) openDetail(r.id, 'calendar');
-    else if (r.stage === 'unrequested') { reqSelId = r.id; goTab('request'); }
+    if (isMine(r) || r.createdBy === meId) openDetail(r.id, 'calendar');
   });
   var pls = $('view-calendar').querySelectorAll('[data-plan]');
   for (var k2 = 0; k2 < pls.length; k2++) pls[k2].addEventListener('click', function () {
@@ -2722,6 +2720,7 @@ function renderMenuTab() {
   renderMenuTop();
 }
 function renderMenuTop() {
+  S = CT.normalizeState(CT.state);
   var h = '<div class="scroll"><div class="menugrid">';
   h += '<button class="menucard" type="button" data-menu="karte"><span class="mic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-1.8-1.4-4.2-2-7-2v14c2.8 0 5.2.6 7 2 1.8-1.4 4.2-2 7-2V4c-2.8 0-5.2.6-7 2Z"/><path d="M12 6v14"/></svg></span><span class="mt">カルテ</span></button>';
   h += '<button class="menucard r" type="button" data-menu="money"><span class="mic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12V20l-2-1.4L14 20l-2-1.4L10 20l-2-1.4L6 20Z"/><path d="M9 8h6M9 11.5h6"/></svg></span><span class="mt">請求と支払</span></button>';
@@ -2748,7 +2747,7 @@ var patientFormOpen = false;
 var npDraft = { name: '', kana: '', phone: '', addr: '', caution: '' };
 var karteMoneySel = null;
 function renderKarteList() {
-  var list = S.patients.slice().sort(function (a, b) { return (a.furigana || a.name).localeCompare(b.furigana || b.name, 'ja'); });
+  var list = myPatients().slice().sort(function (a, b) { return (a.furigana || a.name).localeCompare(b.furigana || b.name, 'ja'); });
   var h = '<div class="scroll">';
   h += '<div style="margin-bottom:10px;"><button class="btn" id="ptBack">← メニューへ戻る</button></div>';
   h += '<div class="row" style="margin-bottom:12px;"><h2 class="sec grow" style="margin:0;white-space:nowrap;font-size:17px;">カルテ（患者さん' + list.length + '人）</h2>' +
@@ -3570,7 +3569,6 @@ function frSet(band, h) {
 function renderFirstRun() {
   var tb = $('tabbar'); if (tb) tb.style.display = 'none';
   $('view-home').classList.add('on');
-  $('view-request').classList.remove('on');
   $('view-group').classList.remove('on');
   $('view-calendar').classList.remove('on');
   $('view-menu').classList.remove('on');
