@@ -713,7 +713,10 @@ function entryFormHtml(withCode) {
   return h;
 }
 function renderEntry() {
-  if (curTab !== 'home') { goTab('home'); return; }
+  /* 入口はホームではない。下のタブは残し、どれも選ばれていない形にする */
+  var tabs = $('tabbar').querySelectorAll('button');
+  for (var ti = 0; ti < tabs.length; ti++) tabs[ti].classList.remove('on');
+  $('view-home').classList.add('on');
   if (entryStep === 'done') return renderRegDone();
   var withCode = entryMode === 'code';
   $('view-home').innerHTML = entryFormHtml(withCode);
