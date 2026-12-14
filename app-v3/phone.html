@@ -659,7 +659,7 @@ function render() {
     bd.style.display = w ? '' : 'none';
     bd.textContent = w ? String(w) : '';
   }
-  if (!me() && entryOpen) { renderEntry(); return; }
+  if (entryOpen) { renderEntry(); return; }
   if (curTab === 'home') {
     if (homeMode === 'detail') renderDetail();
     else if (homeMode === 'book') renderBook();
@@ -693,15 +693,15 @@ function checkInviteGone() {
   for (var i = 0; i < seen.length; i++) if (!alive[seen[i]]) { inviteGone = true; return; }
 }
 function entryContractor() { return entryCtId ? CT.contractor(entryCtId) : null; }
-var entryOpen = false;
-var entryMode = 'alone'; /* code | alone。最初は自分の予約から始める形を前に出す */
+var inviteLinkCode = (new URLSearchParams(location.search).get('invite') || '').replace(/[^0-9]/g, '');
+var entryOpen = !!inviteLinkCode;
+var entryMode = inviteLinkCode ? 'code' : 'alone'; /* code | alone。最初は自分の予約から始める形を前に出す */
 var entryLinkMode = 'pair';
 function entryFormHtml(withCode) {
   var h = '<div class="scroll">';
-  h += '<h2 class="sec">' + (withCode ? '招待コード' : '新しく始める') + '</h2>';
+  h += '<h2 class="sec">' + (withCode ? '友達と繋がる' : '新しく始める') + '</h2>';
   if (withCode) {
-    h += '<div class="note" style="font-size:15px;">LINEで届いた6桁の数字を入れてください。</div>' +
-      '<label class="fl">招待コード</label><input type="text" id="enCode" inputmode="numeric" maxlength="6" placeholder="123456">';
+    h += '<div class="note" style="font-size:15px;">名前と読み仮名を入れて、「繋がる」を押してください。</div>';
   } else {
     h += '<div class="note" style="font-size:15px;">自分の予約を入れる所から始めます。</div>';
   }
@@ -709,8 +709,7 @@ function entryFormHtml(withCode) {
     '<label class="fl">名前の読み仮名</label><input type="text" id="enKana" placeholder="例：あおばこうつう">';
   if (entryErr) h += '<div style="color:#a33b3b;font-weight:800;margin-top:10px;">' + esc(entryErr) + '</div>';
   h += '<div style="margin-top:18px;"><button class="btn main big" id="enGo">' + (withCode ? '繋がる' : '始める') + '</button></div>';
-  h += '<div style="margin-top:10px;"><button class="btn" id="enSwitch">' +
-    (withCode ? '招待コードが無い方' : '招待コードがある方') + '</button></div></div>';
+  h += '</div>';
   return h;
 }
 function renderEntry() {
@@ -721,15 +720,12 @@ function renderEntry() {
   if (entryStep === 'done') return renderRegDone();
   var withCode = entryMode === 'code';
   $('view-home').innerHTML = entryFormHtml(withCode);
-  $('enSwitch').addEventListener('click', function () {
-    entryMode = withCode ? 'alone' : 'code'; entryErr = ''; renderEntry();
-  });
+  if (me()) { $('enName').value = me().name || ''; $('enKana').value = me().kana || ''; }
   $('enGo').addEventListener('click', function () {
     var payload = { name: $('enName').value.trim(), kana: $('enKana').value.trim(),
       phone: '', canDo: [], linkMode: 'pair' };
     if (!payload.name || !payload.kana) { entryErr = 'お名前と読み仮名を入れてください。'; renderEntry(); return; }
-    if (withCode) payload.code = $('enCode').value.replace(/[^0-9]/g, '');
-    if (withCode && payload.code.length !== 6) { entryErr = '招待コードは6桁の数字です。'; renderEntry(); return; }
+    if (withCode) { payload.code = inviteLinkCode; if (meId) payload.existingId = meId; }
     entryErr = '';
     var btn = $('enGo'); btn.disabled = true; btn.textContent = '送っています…';
     var call = withCode ? CT.redeemInvite(payload) : CT.startAlone(payload);
@@ -2343,7 +2339,7 @@ function renderReqAction(r) {
       }).join('') +
       '</button>';
   });
-  if (!linkedPartners().length) h += '<div class="empty">繋がっている協力業者さんはまだいません。「メニュー」の「協力業者」から招待コードを作れます。</div>';
+  if (!linkedPartners().length) h += '<div class="empty">繋がっている協力業者さんはまだいません。「メニュー」の「協力業者」から友達を追加できます。</div>';
   h += '<div id="reqConfirm"></div>';
   box.innerHTML = h;
   var picks = box.querySelectorAll('[data-req]');
@@ -2392,7 +2388,7 @@ function partnerBusyLines(ctId) {
   return lines;
 }
 function renderGroup() {
-  if (!me()) { entryOpen = true; entryMode = 'code'; render(); return; }
+  if (!me()) { entryOpen = true; entryMode = inviteLinkCode ? 'code' : 'alone'; render(); return; }
   S = CT.normalizeState(CT.state);
   if (groupDetailId) { renderGroupDetail(); return; }
   var h = '<div class="scroll">';
@@ -2402,13 +2398,12 @@ function renderGroup() {
   var partners = linkedPartners().slice(0, 1);
   h += '<div class="note" style="font-size:15px;">普段は自分の予約だけです。回らない時だけ、繋がっている相手に予約を依頼できます。</div>';
   h += '<div class="card flat" style="margin-top:12px;"><div style="font-weight:900;font-size:17px;">新しい相手と繋がる</div>' +
-    '<div class="note" style="margin-top:5px;">招待コードを作って、自分のLINEで相手に送ってください。相手がアプリを開いてコードを入れると繋がります。コードは7日間、1回だけ使えます。</div>';
+    '<div class="note" style="margin-top:5px;">LINEでリンクを送ってください。相手がリンクを押すと繋がれます。リンクは7日間、1回だけ使えます。</div>';
   if (inviteCodeShown) {
-    h += '<div style="font-size:34px;font-weight:900;letter-spacing:4px;text-align:center;margin:14px 0;">' + esc(inviteCodeShown) + '</div>' +
-      '<button class="btn main big" id="inviteLine">LINEで送る</button>' +
-      '<button class="btn" id="inviteCopy" style="width:100%;margin-top:9px;">コードを写す</button>';
+    h += '<button class="btn main big" id="inviteLine" style="margin-top:12px;">LINEで送る</button>' +
+      '<button class="btn" id="inviteCopy" style="width:100%;margin-top:9px;">リンクを写す</button>';
   } else {
-    h += '<div style="margin-top:12px;"><button class="btn main big" id="inviteMake">招待コードを作る</button></div>';
+    h += '<div style="margin-top:12px;"><button class="btn main big" id="inviteMake">友達を追加</button></div>';
   }
   if (inviteErr) h += '<div style="color:#a33b3b;font-weight:800;margin-top:9px;">' + esc(inviteErr) + '</div>';
   h += '</div>';
@@ -2439,13 +2434,12 @@ function renderGroup() {
   });
   var ln = $('inviteLine');
   if (ln) ln.addEventListener('click', function () {
-    var text = 'ZenNCareで繋がりましょう。アプリを開いて、この招待コードを入れてください：' + inviteCodeShown +
-      '\nhttps://zenncare.projectarts.jp/';
+    var text = 'ZenNCareで繋がりましょう。こちらを押してください。\nhttps://zenncare.projectarts.jp/?invite=' + inviteCodeShown;
     location.href = 'https://line.me/R/share?text=' + encodeURIComponent(text);
   });
   var cp = $('inviteCopy');
   if (cp) cp.addEventListener('click', function () {
-    if (navigator.clipboard) navigator.clipboard.writeText(inviteCodeShown);
+    if (navigator.clipboard) navigator.clipboard.writeText('https://zenncare.projectarts.jp/?invite=' + inviteCodeShown);
     cp.textContent = '写しました';
   });
   var ops = $('view-group').querySelectorAll('[data-gopen]');
@@ -3851,7 +3845,7 @@ function frViewHome() {
     if (todos.indexOf('cando') >= 0) h += '<button type="button" class="pick" data-fr="cando"><span class="n">できる事を選ぶ</span><span class="s">車に積んでいる物と、できる介助です</span></button>';
     if (todos.indexOf('connect') >= 0) {
       var pend = FR.invites.filter(function (v) { return v.sent && !v.joined; }).length;
-      h += '<button type="button" class="pick" data-fr="connect"><span class="n">業者さんと繋がる</span><span class="s">' + (pend ? '招待した相手は、まだ入っていません' : '招待コードを作って、LINEで送ります') + '</span></button>';
+      h += '<button type="button" class="pick" data-fr="connect"><span class="n">業者さんと繋がる</span><span class="s">' + (pend ? '招待した相手は、まだ入っていません' : 'リンクをLINEで送ります') + '</span></button>';
     }
   }
   if (FR.patients.length) {
@@ -4145,7 +4139,7 @@ function frViewBookDone() {
   $('frDoneHome').addEventListener('click', function () { frGo('home'); });
 }
 
-/* 段階5：繋がる。招待コードを作る→LINEで送る→相手は「まだ入っていません」で出る */
+/* 段階5：繋がる。友達を追加→LINEで送る→相手は「まだ入っていません」で出る */
 function frNewCode() {
   return String(Math.floor(100000 + Math.random() * 900000));
 }
@@ -4157,8 +4151,8 @@ function frViewConnect() {
     h += '<div class="notice">業者さんと繋がりました<span class="sub2">依頼できるようになりました</span></div>';
   }
   if (!active) {
-    h += '<div class="note" style="font-size:15px;margin-bottom:10px;">招待コードを作って、LINEで相手に送ります。相手がアプリを入れて、コードを入れると繋がります。</div>' +
-      '<button type="button" class="btn main big" id="frMakeCode">招待コードを作る</button>';
+    h += '<div class="note" style="font-size:15px;margin-bottom:10px;">リンクをLINEで相手に送ります。相手がリンクを押すと繋がれます。</div>' +
+      '<button type="button" class="btn main big" id="frMakeCode">友達を追加</button>';
   } else if (!active.sent) {
     h += '<div class="note" style="font-size:15px;">このコードを、相手に送ってください。</div>' +
       '<div class="fr-codeview">' + esc(active.code) + '</div>' +
