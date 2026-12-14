@@ -638,6 +638,8 @@ function renderBand() {
   $('bandTime').textContent = (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
 }
 function goTab(tab) {
+  /* 登録の画面が出ていても、下のタブは必ず押せる。タブを押したら登録画面は閉じる */
+  if (typeof entryOpen !== 'undefined') entryOpen = false;
   /* メニューのタブを押した時：既にメニューにいるなら一番上へ戻る。
      別のタブから来た時は今の階層を保つ（カルテの途中などへ戻る） */
   if (tab === 'menu' && curTab === 'menu') menuMode = 'top';
@@ -719,11 +721,12 @@ function entryFormHtml(withCode) {
 function renderEntry() {
   /* 入口はホームではない。下のタブは残し、どれも選ばれていない形にする */
   var tabs = $('tabbar').querySelectorAll('button');
-  for (var ti = 0; ti < tabs.length; ti++) tabs[ti].classList.remove('on');
-  $('view-home').classList.add('on');
+  for (var ti = 0; ti < tabs.length; ti++) tabs[ti].classList.toggle('on', tabs[ti].getAttribute('data-tab') === curTab || (curTab === 'group' && tabs[ti].getAttribute('data-tab') === 'menu'));
+  var host = curTab === 'menu' ? $('view-menu') : curTab === 'group' ? $('view-group') : $('view-home');
+  ['view-home','view-group','view-calendar','view-menu'].forEach(function (id) { $(id).classList.toggle('on', $(id) === host); });
   if (entryStep === 'done') return renderRegDone();
   var withCode = entryMode === 'code';
-  $('view-home').innerHTML = entryFormHtml(withCode);
+  host.innerHTML = entryFormHtml(withCode);
   if (me()) { $('enName').value = me().name || ''; $('enKana').value = me().kana || ''; }
   $('enGo').addEventListener('click', function () {
     var payload = { name: $('enName').value.trim(), kana: $('enKana').value.trim(),
