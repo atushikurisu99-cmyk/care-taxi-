@@ -724,7 +724,7 @@ function renderEntry() {
   var tabs = $('tabbar').querySelectorAll('button');
   for (var ti = 0; ti < tabs.length; ti++) tabs[ti].classList.toggle('on', tabs[ti].getAttribute('data-tab') === curTab || (curTab === 'group' && tabs[ti].getAttribute('data-tab') === 'menu'));
   var host = curTab === 'menu' ? $('view-menu') : curTab === 'group' ? $('view-group') : $('view-home');
-  ['view-home','view-group','view-calendar','view-menu'].forEach(function (id) { $(id).classList.toggle('on', $(id) === host); });
+  ['view-home','view-group','view-calendar','view-menu'].forEach(function (id) { $(id).classList.toggle('on', $(id) === host); if ($(id) !== host) $(id).innerHTML = ''; });
   if (entryStep === 'done') return renderRegDone();
   var withCode = entryMode === 'code';
   host.innerHTML = entryFormHtml(withCode);
