@@ -1343,7 +1343,6 @@ function renderHome() {
   var waitingOld = waiting.filter(function (r) { return r.date < CT.today(); });
   var doing = myJobs(['doing']);
   var upcomingAll = myJobs(['fixed', 'doing']).filter(function (r) { return r.date >= CT.today(); });
-  var done = myJobs(['done']).reverse().slice(0, 10);
   var hero = null, heroDoing = false;
   if (doing.length) { hero = doing[0]; heroDoing = true; }
   else {
@@ -1372,7 +1371,7 @@ function renderHome() {
      時点で自分の仕事という前提で、状態の印は付けない（登録したのにホームに
      無い、を無くすため）。並びは日付→時刻の近い順で、先の日付の物は
      日付を出して区別する */
-  var tJobs = myJobs(['fixed', 'doing', 'done']).filter(function (r) { return r.date === CT.today(); });
+  var tJobs = myJobs(['fixed', 'doing']).filter(function (r) { return r.date === CT.today(); });
   var tPlans = S.privatePlans.filter(function (p) { return p.contractorId === meId && p.date === CT.today(); });
   var pend = sortedRes(S.reservations.filter(function (r) { return r.stage === 'unrequested' && r.createdBy === meId && r.date >= CT.today(); }));
   var items = [];
@@ -1405,10 +1404,6 @@ function renderHome() {
   if (upcoming.length) {
     h += '<h2 class="sec">これからの仕事</h2>';
     h += upcoming.map(function (r) { return jobCard(r, false); }).join('');
-  }
-  if (done.length) {
-    h += '<h2 class="sec sec-done">終わった仕事<span class="seccount">' + done.length + '</span></h2>';
-    h += done.map(function (r) { return jobCard(r, false, true); }).join('');
   }
   h += '</div>';
   $('view-home').innerHTML = h;
@@ -2251,8 +2246,7 @@ function renderRequest() {
   if (!reqSelId && unreq.length) reqSelId = unreq[0].id;
   h += '<h2 class="sec">自分の予約</h2>';
   if (!unreq.length) {
-    h += '<div class="empty">予約は入っていません</div>' +
-      '<button class="btn main big" id="rqBook">＋ 予約を受ける</button>';
+    h += '<div class="empty">予約は入っていません</div>';
   } else {
     h += unreq.map(function (r) {
       var p = CT.patient(r.patientId);
@@ -2314,8 +2308,6 @@ function renderRequest() {
   }
   h += '</div>';
   $('view-request').innerHTML = h;
-  var qb = $('rqBook');
-  if (qb) qb.addEventListener('click', function () { startBook(); });
   var sels = $('view-request').querySelectorAll('[data-sel]');
   for (var i = 0; i < sels.length; i++) sels[i].addEventListener('click', function () {
     reqSelId = this.getAttribute('data-sel'); renderRequest();
@@ -2660,9 +2652,6 @@ function renderCalendar() {
   }
   tl += '</div></div>';
   h += tl;
-  /* 毎日の操作ボタンは、タイムラインのすぐ下の固定位置に出す。案件一覧の
-     件数でボタンの位置が上下しないように、一覧より前に置く */
-  h += '<button class="btn main big" id="calBook" style="margin-bottom:14px;">＋ この日の予約を受ける</button>';
   /* タイムラインの下に、その日の案件を時間の早い順に並べる。
      帯は隙間を見る物で、誰の案件かはこの一覧で見る形にする。
      時刻が決まっていない案件は軸に置けないので、一覧の最後に置く */
@@ -2717,7 +2706,6 @@ function renderCalendar() {
     if (isMine(r)) openDetail(r.id, 'calendar');
     else if (r.stage === 'unrequested') { reqSelId = r.id; goTab('request'); }
   });
-  $('calBook').addEventListener('click', function () { startBook(calSel); });
   var pls = $('view-calendar').querySelectorAll('[data-plan]');
   for (var k2 = 0; k2 < pls.length; k2++) pls[k2].addEventListener('click', function () {
     planDate = calSel; calMode = 'plans'; renderCalendar();
