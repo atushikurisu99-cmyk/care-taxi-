@@ -659,6 +659,7 @@ function render() {
     bd.style.display = w ? '' : 'none';
     bd.textContent = w ? String(w) : '';
   }
+  var tb0 = $('tabbar'); if (tb0) tb0.style.display = me() ? '' : 'none';
   if (!me()) { renderEntry(); return; }
   if (curTab === 'home') {
     if (homeMode === 'detail') renderDetail();
@@ -693,7 +694,7 @@ function checkInviteGone() {
   for (var i = 0; i < seen.length; i++) if (!alive[seen[i]]) { inviteGone = true; return; }
 }
 function entryContractor() { return entryCtId ? CT.contractor(entryCtId) : null; }
-var entryMode = 'code'; /* code | alone */
+var entryMode = 'alone'; /* code | alone。最初は自分の予約から始める形を前に出す */
 var entryLinkMode = 'pair';
 function entryFormHtml(withCode) {
   var h = '<div class="scroll">';
