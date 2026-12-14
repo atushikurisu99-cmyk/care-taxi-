@@ -2373,6 +2373,7 @@ function renderReqAction(r) {
 /* ---------- 協力業者（繋がっている相手） ---------- */
 var groupDetailId = null;
 var inviteCodeShown = '';
+var invitePartnerIds = '';
 var inviteErr = '';
 var msgDraft = '';
 function partnerBusyLines(ctId) {
@@ -2415,7 +2416,7 @@ function renderGroup() {
         meId = res.contractor.id; mePicked = true;
         try { localStorage.setItem(MEKEY, meId); } catch (e) {}
         return CT.createInvite(meId).then(function (r2) {
-          if (r2.ok) { inviteCodeShown = r2.code; inviteErr = ''; }
+          if (r2.ok) { inviteCodeShown = r2.code; invitePartnerIds = linkedPartners().map(function (c) { return c.id; }).join(','); inviteErr = ''; }
           else inviteErr = 'リンクを作れませんでした。もう一度「追加」を押してください。';
           renderGroup();
         });
@@ -2424,6 +2425,7 @@ function renderGroup() {
     return;
   }
   S = CT.normalizeState(CT.state);
+  if (inviteCodeShown && invitePartnerIds !== linkedPartners().map(function (c) { return c.id; }).join(',')) inviteCodeShown = '';
   if (groupDetailId) { renderGroupDetail(); return; }
   var h = '<div class="scroll">';
   h += '<div style="margin-bottom:10px;"><button class="btn" id="gpBack">← メニューへ戻る</button></div>';
@@ -2455,7 +2457,7 @@ function renderGroup() {
   if (mk) mk.addEventListener('click', function () {
     mk.disabled = true; mk.textContent = '作っています…';
     CT.createInvite(meId).then(function (res) {
-      if (res.ok) { inviteCodeShown = res.code; inviteErr = ''; }
+      if (res.ok) { inviteCodeShown = res.code; invitePartnerIds = linkedPartners().map(function (c) { return c.id; }).join(','); inviteErr = ''; }
       else inviteErr = '今は作れませんでした。少し待って、もう一度押してください。';
       renderGroup();
     });
