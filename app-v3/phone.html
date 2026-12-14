@@ -2399,11 +2399,11 @@ function renderGroup() {
   if (!me()) {
     var hh = '<div class="scroll"><div style="margin-bottom:10px;"><button class="btn" id="gpBack0">← メニューへ戻る</button></div>' +
       '<h2 class="sec">協力業者を追加</h2>' +
-      '<div class="note" style="font-size:15px;">自分の名前を入れて「友達を追加」を押すと、LINEで送るリンクができます。</div>' +
+      '<div class="note" style="font-size:15px;">自分の名前を入れて「追加」を押すと、LINEで送るリンクができます。</div>' +
       '<label class="fl">業者さんのお名前</label><input type="text" id="gpName" placeholder="例：あおば交通">' +
       '<label class="fl">名前の読み仮名</label><input type="text" id="gpKana" placeholder="例：あおばこうつう">' +
       (inviteErr ? '<div style="color:#a33b3b;font-weight:800;margin-top:10px;">' + esc(inviteErr) + '</div>' : '') +
-      '<div style="margin-top:18px;"><button class="btn main big" id="gpAdd" style="width:100%;">友達を追加</button></div></div>';
+      '<div style="margin-top:18px;"><button class="btn main big" id="gpAdd" style="width:100%;">＋ 追加</button></div></div>';
     $('view-group').innerHTML = hh;
     $('gpBack0').addEventListener('click', function () { menuMode = 'top'; goTab('menu'); });
     $('gpAdd').addEventListener('click', function () {
@@ -2416,7 +2416,7 @@ function renderGroup() {
         try { localStorage.setItem(MEKEY, meId); } catch (e) {}
         return CT.createInvite(meId).then(function (r2) {
           if (r2.ok) { inviteCodeShown = r2.code; inviteErr = ''; }
-          else inviteErr = 'リンクを作れませんでした。もう一度「友達を追加」を押してください。';
+          else inviteErr = 'リンクを作れませんでした。もう一度「追加」を押してください。';
           renderGroup();
         });
       });
@@ -2434,10 +2434,10 @@ function renderGroup() {
   h += '<div class="card flat" style="margin-top:12px;"><div style="font-weight:900;font-size:17px;">新しい相手と繋がる</div>' +
     '<div class="note" style="margin-top:5px;">LINEでリンクを送ってください。相手がリンクを押すと繋がれます。リンクは7日間、1回だけ使えます。</div>';
   if (inviteCodeShown) {
-    h += '<button class="btn main big" id="inviteLine" style="margin-top:12px;">LINEで送る</button>' +
+    h += '<button class="btn main big" id="inviteLine" style="margin-top:12px;">リンクを送る</button>' +
       '<button class="btn" id="inviteCopy" style="width:100%;margin-top:9px;">リンクを写す</button>';
   } else {
-    h += '<div style="margin-top:12px;"><button class="btn main big" id="inviteMake">友達を追加</button></div>';
+    h += '<div style="margin-top:12px;"><button class="btn main big" id="inviteMake">＋ 追加</button></div>';
   }
   if (inviteErr) h += '<div style="color:#a33b3b;font-weight:800;margin-top:9px;">' + esc(inviteErr) + '</div>';
   h += '</div>';
@@ -2469,7 +2469,8 @@ function renderGroup() {
   var ln = $('inviteLine');
   if (ln) ln.addEventListener('click', function () {
     var text = 'ZenNCareで繋がりましょう。こちらを押してください。\nhttps://zenncare.projectarts.jp/?invite=' + inviteCodeShown;
-    location.href = 'https://line.me/R/share?text=' + encodeURIComponent(text);
+    if (navigator.share) { navigator.share({ text: text }).catch(function () {}); }
+    else location.href = 'https://line.me/R/share?text=' + encodeURIComponent(text);
   });
   var cp = $('inviteCopy');
   if (cp) cp.addEventListener('click', function () {
