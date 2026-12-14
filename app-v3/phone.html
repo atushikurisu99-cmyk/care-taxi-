@@ -2334,7 +2334,7 @@ function renderReqAction(r) {
   var h = '<button class="pick" data-req="self"' + (selfBlocked ? ' disabled' : '') + '><span class="n">自社で行く</span>' +
     selfIssues.map(function (iss) { return timeIssueSpan(iss); }).join('') +
     '</button>';
-  linkedPartners().forEach(function (ct) {
+  linkedPartners().slice(0, 1).forEach(function (ct) {
     var missing = CT.missingCanDo(r, ct);
     var tIssues = CT.contractorTimeIssues(ct.id, r);
     var blocked = pBlocked || missing.length > 0 || tIssues.some(function (x) { return x.kind !== 'travel'; });
@@ -2408,7 +2408,7 @@ function renderGroup() {
   h += '<div style="margin-bottom:10px;"><button class="btn" id="gpBack">← メニューへ戻る</button></div>';
   h += '<h2 class="sec">協力業者</h2>';
   var m = me();
-  var partners = linkedPartners();
+  var partners = linkedPartners().slice(0, 1);
   h += '<div class="note" style="font-size:15px;">普段は自分の予約だけです。回らない時だけ、繋がっている相手に予約を依頼できます。</div>';
   h += '<div class="card flat" style="margin-top:12px;"><div style="font-weight:900;font-size:17px;">新しい相手と繋がる</div>' +
     '<div class="note" style="margin-top:5px;">招待コードを作って、自分のLINEで相手に送ってください。相手がアプリを開いてコードを入れると繋がります。コードは7日間、1回だけ使えます。</div>';
