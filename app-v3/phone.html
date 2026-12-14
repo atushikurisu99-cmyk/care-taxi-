@@ -659,7 +659,7 @@ function render() {
     bd.style.display = w ? '' : 'none';
     bd.textContent = w ? String(w) : '';
   }
-  if (!me()) { renderEntry(); return; }
+  if (!me() && entryOpen) { renderEntry(); return; }
   if (curTab === 'home') {
     if (homeMode === 'detail') renderDetail();
     else if (homeMode === 'book') renderBook();
@@ -693,6 +693,7 @@ function checkInviteGone() {
   for (var i = 0; i < seen.length; i++) if (!alive[seen[i]]) { inviteGone = true; return; }
 }
 function entryContractor() { return entryCtId ? CT.contractor(entryCtId) : null; }
+var entryOpen = false;
 var entryMode = 'alone'; /* code | alone。最初は自分の予約から始める形を前に出す */
 var entryLinkMode = 'pair';
 function entryFormHtml(withCode) {
@@ -736,7 +737,7 @@ function renderEntry() {
       if (res.ok && res.contractor) {
         meId = res.contractor.id; mePicked = true;
         try { localStorage.setItem(MEKEY, meId); } catch (e) {}
-        entryStep = 'done'; render();
+        entryOpen = false; entryStep = 'top'; goTab('home');
       } else if (res.reason === 'expired') {
         entryErr = 'このコードは、使える時間が過ぎています。送った人に、新しいコードを頼んでください。'; renderEntry();
       } else if (res.reason === 'bad-code') {
@@ -1622,6 +1623,7 @@ var COND_OPTS = ['車椅子', '車椅子（リクライニング）', 'ストレ
 var EQUIP_OPTS = ['車椅子', 'リクライニング車椅子', 'ストレッチャー'];
 var reg = null;
 function startBook(presetDate) {
+  if (!me()) { goTab('menu'); return; }
   reg = {
     step: 'patient', patientId: null, date: presetDate || null, time: null,
     jobType: '', fromPlace: '', toPlace: '', conditions: [], equipment: [], attendant: '',
@@ -2390,6 +2392,7 @@ function partnerBusyLines(ctId) {
   return lines;
 }
 function renderGroup() {
+  if (!me()) { entryOpen = true; entryMode = 'code'; render(); return; }
   S = CT.normalizeState(CT.state);
   if (groupDetailId) { renderGroupDetail(); return; }
   var h = '<div class="scroll">';
@@ -2704,7 +2707,7 @@ function renderMenuTab() {
   if (menuMode === 'kartePt') return renderKartePt();
   if (menuMode === 'money') return renderMoney();
   if (menuMode === 'price') return renderPrice();
-  if (menuMode === 'me') return renderMe();
+  if (menuMode === 'me') { if (!me()) { entryOpen = true; entryMode = 'alone'; render(); return; } return renderMe(); }
   renderMenuTop();
 }
 function renderMenuTop() {
