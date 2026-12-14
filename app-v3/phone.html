@@ -703,18 +703,12 @@ function entryFormHtml(withCode) {
     h += '<div class="note" style="font-size:15px;">LINEで届いた6桁の数字を入れてください。</div>' +
       '<label class="fl">招待コード</label><input type="text" id="enCode" inputmode="numeric" maxlength="6" placeholder="123456">';
   } else {
-    h += '<div class="note" style="font-size:15px;">繋がりはまだありません。自分の予約だけでも使えます。</div>';
+    h += '<div class="note" style="font-size:15px;">自分の予約を入れる所から始めます。</div>';
   }
-  h += '<label class="fl">業者さんのお名前（必ず）</label><input type="text" id="enName" placeholder="例：あおば交通">' +
-    '<label class="fl">名前の読み仮名（フリガナ）</label><input type="text" id="enKana" placeholder="例：あおばこうつう">' +
-    '<label class="fl">電話番号（入れなくても大丈夫です）</label><input type="tel" id="enPhone" placeholder="例：090-0000-0000">' +
-    '<h2 class="sec">繋がり方</h2>' +
-    '<div class="optrow" id="enLinkMode">' +
-    '<button type="button" class="opt' + (entryLinkMode === 'pair' ? ' on' : '') + '" data-lm="pair">繋がりだけ並べる</button>' +
-    '<button type="button" class="opt' + (entryLinkMode === 'multi' ? ' on' : '') + '" data-lm="multi">相手ごとの場所を持つ</button></div>' +
-    '<div class="note" style="margin-top:6px;">どちらでも、繋がりは相手ごとです。ほかの相手の事は見えません。</div>';
+  h += '<label class="fl">業者さんのお名前</label><input type="text" id="enName" placeholder="例：あおば交通">' +
+    '<label class="fl">名前の読み仮名</label><input type="text" id="enKana" placeholder="例：あおばこうつう">';
   if (entryErr) h += '<div style="color:#a33b3b;font-weight:800;margin-top:10px;">' + esc(entryErr) + '</div>';
-  h += '<div style="margin-top:14px;"><button class="btn main big" id="enGo">' + (withCode ? '繋がる' : '始める') + '</button></div>';
+  h += '<div style="margin-top:18px;"><button class="btn main big" id="enGo">' + (withCode ? '繋がる' : '始める') + '</button></div>';
   h += '<div style="margin-top:10px;"><button class="btn" id="enSwitch">' +
     (withCode ? '招待コードが無い方' : '招待コードがある方') + '</button></div></div>';
   return h;
@@ -724,21 +718,12 @@ function renderEntry() {
   if (entryStep === 'done') return renderRegDone();
   var withCode = entryMode === 'code';
   $('view-home').innerHTML = entryFormHtml(withCode);
-  var lms = $('view-home').querySelectorAll('[data-lm]');
-  for (var i = 0; i < lms.length; i++) lms[i].addEventListener('click', function () {
-    entryLinkMode = this.getAttribute('data-lm');
-    var name = $('enName').value, kana = $('enKana').value, phone = $('enPhone').value;
-    var codeEl = $('enCode'); var code = codeEl ? codeEl.value : '';
-    renderEntry();
-    $('enName').value = name; $('enKana').value = kana; $('enPhone').value = phone;
-    if ($('enCode')) $('enCode').value = code;
-  });
   $('enSwitch').addEventListener('click', function () {
     entryMode = withCode ? 'alone' : 'code'; entryErr = ''; renderEntry();
   });
   $('enGo').addEventListener('click', function () {
     var payload = { name: $('enName').value.trim(), kana: $('enKana').value.trim(),
-      phone: $('enPhone').value.trim(), canDo: [], linkMode: entryLinkMode };
+      phone: '', canDo: [], linkMode: 'pair' };
     if (!payload.name || !payload.kana) { entryErr = 'お名前と読み仮名を入れてください。'; renderEntry(); return; }
     if (withCode) payload.code = $('enCode').value.replace(/[^0-9]/g, '');
     if (withCode && payload.code.length !== 6) { entryErr = '招待コードは6桁の数字です。'; renderEntry(); return; }
