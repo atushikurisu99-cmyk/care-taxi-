@@ -2430,9 +2430,8 @@ function renderGroup() {
   h += '<h2 class="sec">協力業者</h2>';
   var m = me();
   var partners = linkedPartners().slice(0, 1);
-  h += '<div class="note" style="font-size:15px;">普段は自分の予約だけです。回らない時だけ、繋がっている相手に予約を依頼できます。</div>';
   h += '<div class="card flat" style="margin-top:12px;"><div style="font-weight:900;font-size:17px;">新しい相手と繋がる</div>' +
-    '<div class="note" style="margin-top:5px;">LINEでリンクを送ってください。相手がリンクを押すと繋がれます。リンクは7日間、1回だけ使えます。</div>';
+    '<div class="note" style="margin-top:5px;">リンクを送ると、相手と繋がれます。</div>';
   if (inviteCodeShown) {
     h += '<button class="btn main big" id="inviteLine" style="margin-top:12px;">リンクを送る</button>' +
       '<button class="btn" id="inviteCopy" style="width:100%;margin-top:9px;">リンクを写す</button>';
@@ -2448,12 +2447,6 @@ function renderGroup() {
       '<span class="grow"></span>' + (unread ? '<span class="chip st-waiting">新しい話 ' + unread + '件</span>' : '<span class="regok">繋がっています</span>') + '</div>' +
       (ct.kana && ct.kana !== ct.name ? '<div class="sub">' + esc(ct.kana) + '</div>' : '') + '</div>';
   }).join('') : '<div class="empty">繋がっている協力業者さんはまだいません。</div>';
-  if (m) {
-    h += '<h2 class="sec">繋がり方</h2><div class="optrow" id="linkModeRow">' +
-      '<button type="button" class="opt' + (m.linkMode !== 'multi' ? ' on' : '') + '" data-linkmode="pair">繋がりだけ並べる</button>' +
-      '<button type="button" class="opt' + (m.linkMode === 'multi' ? ' on' : '') + '" data-linkmode="multi">相手ごとの場所を持つ</button></div>' +
-      '<div class="note" style="margin-top:6px;">どちらでも、ほかの相手の事は見えません。</div>';
-  }
   h += '</div>';
   $('view-group').innerHTML = h;
   $('gpBack').addEventListener('click', function () { groupDetailId = null; menuMode = 'top'; goTab('menu'); });
