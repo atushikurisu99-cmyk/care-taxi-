@@ -659,7 +659,6 @@ function render() {
     bd.style.display = w ? '' : 'none';
     bd.textContent = w ? String(w) : '';
   }
-  var tb0 = $('tabbar'); if (tb0) tb0.style.display = me() ? '' : 'none';
   if (!me()) { renderEntry(); return; }
   if (curTab === 'home') {
     if (homeMode === 'detail') renderDetail();
