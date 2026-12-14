@@ -1242,8 +1242,8 @@ function emptyHomeHtml() {
     '<path d="M23 60h9l3 9" fill="none" stroke="#3c5a68" stroke-width="2.6" stroke-linecap="round"/>' +
     '</svg>';
   return '<div class="empty-home"><div class="eill">' + ill + '</div><div>' +
-    '<div class="etitle">今日の仕事は入っていません。</div>' +
-    '<div class="ebody">本日の予定はすべて完了しているか、登録されていません。</div></div></div>';
+    '<div class="etitle">今日の予約は入っていません。</div>' +
+    '<div class="ebody">予約を受けると、ここに出ます。</div></div></div>';
 }
 
 function jobCard(r, withButtons, compact) {
@@ -1258,7 +1258,7 @@ function jobCard(r, withButtons, compact) {
     '<div class="top"><span class="time">' + CT.fmtDateShort(r.date) + ' ' + esc(CT.fmtTime(r)) + '</span>' +
     '<span class="name">' + personIcon() + esc(p ? p.name : '') + 'さん</span><span class="grow"></span>' + chip(r.stage) + '</div>' +
     kindPill(r.jobType) + routeLines(r);
-  if (r.payPattern === 'collect') h += '<div class="sub strong" style="color:#7a5410;">当日現金払いで ' + CT.fmtMoney(r.amount) + ' を受け取る仕事です</div>';
+  if (r.payPattern === 'collect') h += '<div class="sub strong" style="color:#7a5410;">当日現金払いで ' + CT.fmtMoney(r.amount) + ' を受け取ります</div>';
   h += instLine(r);
   if (withButtons) {
     var aIss = acceptIssues(r);
@@ -1273,13 +1273,13 @@ function heroCard(r, isDoing) {
   var p = CT.patient(r.patientId);
   var na = nextAction(r) || { act: 'depart', label: '向かいます' };
   var h = '<div class="hero' + (isDoing ? ' doing' : '') + '" data-job="' + r.id + '">' +
-    '<div class="htop"><span class="hlab">' + (isDoing ? '今の仕事' : '次の仕事') + '</span><span class="grow"></span>' + chip(r.stage) + '</div>' +
+    '<div class="htop"><span class="hlab">' + (isDoing ? '今の予約' : '次の予約') + '</span><span class="grow"></span>' + chip(r.stage) + '</div>' +
     '<div class="htop" style="margin-top:2px;"><span class="htime">' + esc(CT.fmtTime(r)) + '</span>' +
     '<span class="hdate">' + CT.fmtDate(r.date) + '</span></div>' +
     '<div class="hname">' + personIcon() + esc(p ? p.name : '') + 'さん</div>' +
     kindPill(r.jobType) + routeLines(r);
   if (p && p.caution) h += '<div class="hcaution">気をつける事：' + esc(p.caution) + '</div>';
-  if (r.payPattern === 'collect') h += '<div class="hsub" style="font-weight:800;color:#7a5410;">当日現金払いで ' + CT.fmtMoney(r.amount) + ' を受け取る仕事です</div>';
+  if (r.payPattern === 'collect') h += '<div class="hsub" style="font-weight:800;color:#7a5410;">当日現金払いで ' + CT.fmtMoney(r.amount) + ' を受け取ります</div>';
   h += instLine(r);
   h += arrivalLines(r);
   if (isDoing && gpsNextTarget(r)) h += '<div class="hsub" id="gpsLine"></div>';
@@ -1307,7 +1307,7 @@ function bindJobCards(root) {
   /* 日付を過ぎた仕事を受けるときは、その場で日付を確認する */
   function confirmPastAccept(r) {
     if (!r || r.date >= CT.today()) return true;
-    return confirm('この仕事の日付（' + CT.fmtDateShort(r.date) + '）は過ぎています。受けますか？');
+    return confirm('この予約の日付（' + CT.fmtDateShort(r.date) + '）は過ぎています。受けますか？');
   }
   var acc = root.querySelectorAll('[data-accept]');
   for (var j = 0; j < acc.length; j++) acc[j].addEventListener('click', function () {
@@ -1355,7 +1355,7 @@ function renderHome() {
   /* first-run を通過した端末だけ、ここに小さい枠が出る（通常の利用者には何も出ない） */
   if (typeof frExtrasHtml === 'function') h += frExtrasHtml();
   if (waitingNew.length) {
-    h += '<div class="notice">新しい仕事が届きました（' + waitingNew.length + '件）<span class="sub2">下の仕事の「受けます」を押してください</span></div>';
+    h += '<div class="notice">新しい依頼が届きました（' + waitingNew.length + '件）<span class="sub2">下の依頼の「受けます」を押してください</span></div>';
   }
   if (hero) h += heroCard(hero, heroDoing);
   if (waitingNew.length) {
@@ -1366,9 +1366,9 @@ function renderHome() {
     h += '<h2 class="sec">日付を過ぎた依頼</h2>';
     h += waitingOld.map(function (r) { return jobCard(r, true); }).join('');
   }
-  /* 自分の仕事。今日の仕事（自分の予定も同じ並びに）と、自分が登録した
+  /* 仕事。今日の仕事（予定も同じ並びに）と、登録した
      予約（先の日付の物も）を、区分を分けず1つの一覧にする。予約は登録した
-     時点で自分の仕事という前提で、状態の印は付けない（登録したのにホームに
+     時点で仕事という前提で、状態の印は付けない（登録したのにホームに
      無い、を無くすため）。並びは日付→時刻の近い順で、先の日付の物は
      日付を出して区別する */
   var tJobs = myJobs(['fixed', 'doing']).filter(function (r) { return r.date === CT.today(); });
@@ -1382,12 +1382,12 @@ function renderHome() {
     if (a.d !== b.d) return a.d < b.d ? -1 : 1;
     return a.t - b.t;
   });
-  h += '<h2 class="sec">自分の仕事</h2>';
+  h += '<h2 class="sec">今日の予約</h2>';
   if (items.length) {
     h += items.map(function (it) {
       if (it.p) {
         return '<div class="card flat"><div class="top"><span class="time">' + esc(it.p.start) + '</span>' +
-          '<span class="name">自分の予定</span><span class="grow"></span><span class="chip st-unreq">' + esc(it.p.title) + '</span></div>' +
+          '<span class="name">予定</span><span class="grow"></span><span class="chip st-unreq">' + esc(it.p.title) + '</span></div>' +
           '<div class="sub" style="margin-top:9px;">' + esc(it.p.end) + 'まで</div></div>';
       }
       var r = it.r;
@@ -1402,7 +1402,7 @@ function renderHome() {
     h += emptyHomeHtml();
   }
   if (upcoming.length) {
-    h += '<h2 class="sec">これからの仕事</h2>';
+    h += '<h2 class="sec">これからの予約</h2>';
     h += upcoming.map(function (r) { return jobCard(r, false); }).join('');
   }
   h += '</div>';
@@ -1452,7 +1452,7 @@ function renderDetail() {
   }
   h += '<div class="kv"><div class="k">患者さん</div><div class="v">' + esc(p ? p.name : '') + 'さん</div></div>';
   if (r.timeNote) h += '<div class="kv"><div class="k">時刻</div><div class="v">' + esc(r.timeNote) + '</div></div>';
-  h += '<div class="kv"><div class="k">仕事</div><div class="v">' + esc(r.jobType) + '</div></div>';
+  h += '<div class="kv"><div class="k">内容</div><div class="v">' + esc(r.jobType) + '</div></div>';
   h += placeKv(r, 'from', '迎え場所');
   h += placeKv(r, 'to', '行き先');
   h += '<div id="dMapMsg" style="color:#a33b3b;font-weight:800;margin-top:4px;"></div>';
@@ -1939,7 +1939,7 @@ function renderBook() {
     if (dPIssues.length) {
       var dPHasOverlap = dPIssues.some(function (x) { return x.kind === 'overlap'; });
       h += '<div class="caution"><span class="ct">' +
-        (dPHasOverlap ? 'この仕事は、まだ依頼できません' : '同じ患者さんの別の仕事との間で、移動の時間がきついです') + '</span>' +
+        (dPHasOverlap ? 'この予約は、まだ依頼できません' : '同じ患者さんの別の予約との間で、移動の時間がきついです') + '</span>' +
         dPIssues.map(function (iss) { return '<div>' + timeIssueLine(iss) + '</div>'; }).join('') + '</div>';
     }
     h += '<button class="btn main big" id="bkSelf" style="margin-top:8px;"' + (dBlocked ? ' disabled' : '') + '>自社で行く</button>' +
@@ -2067,7 +2067,7 @@ function renderBook() {
   }
   /* detail */
   h += '<h2 class="sec" style="margin-top:0;">' + esc(p2.name) + 'さん　' + CT.fmtDate(reg.date) + ' ' + esc(reg.time) + '</h2>';
-  h += '<label class="fl" style="margin-top:0;">仕事の種類</label><div class="optrow" id="rgJob">' +
+  h += '<label class="fl" style="margin-top:0;">内容</label><div class="optrow" id="rgJob">' +
     JOB_TYPES.map(function (j) { return '<button class="opt' + (reg.jobType === j ? ' on' : '') + '" data-v="' + j + '">' + j + '</button>'; }).join('') + '</div>';
   h += '<label class="fl">迎え場所</label><input type="text" id="rgFrom" value="' + esc(reg.fromPlace) + '">' +
     placeCandHtml('from') +
@@ -2201,19 +2201,19 @@ function renderBook() {
 
 /* ---------- 依頼する ---------- */
 function timeIssueShort(iss) {
-  if (iss.kind === 'plan') return 'この時間は、自分の予定が入っています';
-  if (iss.kind === 'overlap') return 'この時間は、別の仕事が入っています（' + esc(CT.fmtTime(iss.job)) + '　' + esc(iss.job.fromPlace) + ' → ' + esc(iss.job.toPlace) + '）';
-  return '時間がきついです（' + esc(CT.fmtTime(iss.first)) + 'の仕事の行き先から、この仕事の迎え場所まで、目安で' + iss.need + '分かかります）';
+  if (iss.kind === 'plan') return 'この時間は、予定が入っています';
+  if (iss.kind === 'overlap') return 'この時間は、別の予約が入っています（' + esc(CT.fmtTime(iss.job)) + '　' + esc(iss.job.fromPlace) + ' → ' + esc(iss.job.toPlace) + '）';
+  return '時間がきついです（' + esc(CT.fmtTime(iss.first)) + 'の予約の行き先から、この予約の迎え場所まで、目安で' + iss.need + '分かかります）';
 }
 function timeIssueSpan(iss) {
   return '<span class="' + (iss.kind === 'travel' ? 'tight' : 'busy') + '">' + timeIssueShort(iss) + '</span>';
 }
 function timeIssueLine(iss) {
   if (iss.kind === 'overlap') {
-    return '時間が重なっている仕事：' + CT.fmtDate(iss.job.date) + ' ' + esc(CT.fmtTime(iss.job)) + '　' + esc(iss.job.fromPlace) + ' → ' + esc(iss.job.toPlace);
+    return '時間が重なっている予約：' + CT.fmtDate(iss.job.date) + ' ' + esc(CT.fmtTime(iss.job)) + '　' + esc(iss.job.fromPlace) + ' → ' + esc(iss.job.toPlace);
   }
-  return '移動の時間がきつい仕事：' + esc(CT.fmtTime(iss.first)) + 'の仕事の行き先（' + esc(iss.first.toPlace) + '）から、' +
-    esc(CT.fmtTime(iss.second)) + 'の仕事の迎え場所（' + esc(iss.second.fromPlace) + '）まで、目安で' + iss.need + '分かかります（間は' + iss.gap + '分です）';
+  return '移動の時間がきつい予約：' + esc(CT.fmtTime(iss.first)) + 'の予約の行き先（' + esc(iss.first.toPlace) + '）から、' +
+    esc(CT.fmtTime(iss.second)) + 'の予約の迎え場所（' + esc(iss.second.fromPlace) + '）まで、目安で' + iss.need + '分かかります（間は' + iss.gap + '分です）';
 }
 /* 予約の取り消し（スマホ版）。タブレット側と同じく2度押しの確認つきで、
    記録は消さず「取り消し」の状態にし、経過にも残す。取り消せるのは自分の予約だけ */
@@ -2237,16 +2237,16 @@ function bindCancelBtns(root) {
 }
 function renderRequest() {
   var h = '<div class="scroll">';
-  /* 「自分の予約」は、自分が入れた予約だけを出す（相手が入れた予約は出さない）。
+  /* 「依頼する予約」は、入れた予約のうち、まだ誰にも依頼していない物だけを出す。
      作成者の印が無い物・タブレット側で作られた物は出さない（2026-12-07に予備の扱いを外した） */
   var unreq = sortedRes(S.reservations.filter(function (r) {
     return r.stage === 'unrequested' && r.date >= CT.today() && r.createdBy === meId;
   }));
   if (reqSelId && !unreq.some(function (r) { return r.id === reqSelId; })) reqSelId = null;
   if (!reqSelId && unreq.length) reqSelId = unreq[0].id;
-  h += '<h2 class="sec">自分の予約</h2>';
+  h += '<h2 class="sec">依頼する予約</h2>';
   if (!unreq.length) {
-    h += '<div class="empty">予約は入っていません</div>';
+    h += '<div class="empty">依頼できる予約は入っていません</div>';
   } else {
     h += unreq.map(function (r) {
       var p = CT.patient(r.patientId);
@@ -2261,7 +2261,7 @@ function renderRequest() {
     if (pIssues.length) {
       var pHasOverlap = pIssues.some(function (x) { return x.kind === 'overlap'; });
       h += '<div class="caution"><span class="ct">' +
-        (pHasOverlap ? 'この仕事は、まだ依頼できません' : '同じ患者さんの別の仕事との間で、移動の時間がきついです') + '</span>' +
+        (pHasOverlap ? 'この予約は、まだ依頼できません' : '同じ患者さんの別の予約との間で、移動の時間がきついです') + '</span>' +
         pIssues.map(function (iss) { return '<div>' + timeIssueLine(iss) + '</div>'; }).join('') + '</div>';
     }
     h += '<div class="note" style="margin-top:6px;">選んだ相手には、この予約の内容が届きます。受けるかどうかは相手が決めます。</div>';
@@ -2287,13 +2287,13 @@ function renderRequest() {
         cancelBtnHtml(x) + '</div>';
     }).join('');
   }
-  /* 「決まっている仕事」は、自分が関わる仕事だけ（自分が受ける・自社で行く・
+  /* 「決まっている予約」は、自分が関わる仕事だけ（自分が受ける・自社で行く・
      自分が出して決まった仕事）。自分と関係ない仕事は出さない */
   var fixed = sortedRes(S.reservations.filter(function (x) {
     return (x.stage === 'fixed' || x.stage === 'doing') && x.date >= CT.today() && (isMine(x) || x.createdBy === meId);
   }));
   if (fixed.length) {
-    h += '<h2 class="sec">決まっている仕事</h2>';
+    h += '<h2 class="sec">決まっている予約</h2>';
     h += fixed.map(function (x) {
       var p = CT.patient(x.patientId);
       var c = x.contractorId ? CT.contractor(x.contractorId) : null;
@@ -2344,7 +2344,7 @@ function renderReqAction(r) {
       '<span class="n">' + esc(ct.name) + kana + 'さんに依頼する</span>' +
       (ct.canDo && ct.canDo.length ? '<span class="cdrow">' +
         ct.canDo.map(function (cd) { return '<span class="cd">' + esc(cd) + '</span>'; }).join('') + '</span>' : '') +
-      (missing.length ? '<span class="missline">この仕事に必要な物が足りません</span><span class="cdrow">' +
+      (missing.length ? '<span class="missline">この予約に必要な物が足りません</span><span class="cdrow">' +
         missing.map(function (cd) { return '<span class="cd miss">' + esc(cd) + '</span>'; }).join('') + '</span>' : '') +
       (ct.vehicle ? '<span class="veh">車両：' + esc(ct.vehicle) + '</span>' : '') +
       tIssues.map(function (iss) { return timeIssueSpan(iss); }).join('') +
