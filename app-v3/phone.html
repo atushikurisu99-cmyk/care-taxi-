@@ -701,15 +701,16 @@ function checkInviteGone() {
 function entryContractor() { return entryCtId ? CT.contractor(entryCtId) : null; }
 var inviteLinkCode = (new URLSearchParams(location.search).get('invite') || '').replace(/[^0-9]/g, '');
 var entryOpen = !!inviteLinkCode;
-var entryMode = inviteLinkCode ? 'code' : 'alone'; /* code | alone。最初は自分の予約から始める形を前に出す */
+var entryMode = inviteLinkCode ? 'code' : 'alone';
+var entryWhy = ''; /* code | alone。最初は自分の予約から始める形を前に出す */
 var entryLinkMode = 'pair';
 function entryFormHtml(withCode) {
   var h = '<div class="scroll">';
-  h += '<h2 class="sec">' + (withCode ? '友達と繋がる' : '新しく始める') + '</h2>';
+  h += '<h2 class="sec">' + (withCode ? '友達と繋がる' : entryWhy === 'friend' ? 'まず名前を入れてください' : '新しく始める') + '</h2>';
   if (withCode) {
     h += '<div class="note" style="font-size:15px;">名前と読み仮名を入れて、「繋がる」を押してください。</div>';
   } else {
-    h += '<div class="note" style="font-size:15px;">自分の予約を入れる所から始めます。</div>';
+    h += '<div class="note" style="font-size:15px;">' + (entryWhy === 'friend' ? '友達を追加する前に、自分の名前を入れます。入れたら、協力業者の画面へ進みます。' : '自分の予約を入れる所から始めます。') + '</div>';
   }
   h += '<label class="fl">業者さんのお名前</label><input type="text" id="enName" placeholder="例：あおば交通">' +
     '<label class="fl">名前の読み仮名</label><input type="text" id="enKana" placeholder="例：あおばこうつう">';
@@ -740,7 +741,7 @@ function renderEntry() {
       if (res.ok && res.contractor) {
         meId = res.contractor.id; mePicked = true;
         try { localStorage.setItem(MEKEY, meId); } catch (e) {}
-        entryOpen = false; entryStep = 'top'; goTab('home');
+        entryOpen = false; entryStep = 'top'; var dest = entryWhy === 'friend' ? 'group' : 'home'; entryWhy = ''; goTab(dest);
       } else if (res.reason === 'expired') {
         entryErr = 'このコードは、使える時間が過ぎています。送った人に、新しいコードを頼んでください。'; renderEntry();
       } else if (res.reason === 'bad-code') {
@@ -2395,7 +2396,33 @@ function partnerBusyLines(ctId) {
   return lines;
 }
 function renderGroup() {
-  if (!me()) { entryOpen = true; entryMode = inviteLinkCode ? 'code' : 'alone'; render(); return; }
+  if (!me()) {
+    var hh = '<div class="scroll"><div style="margin-bottom:10px;"><button class="btn" id="gpBack0">← メニューへ戻る</button></div>' +
+      '<h2 class="sec">協力業者を追加</h2>' +
+      '<div class="note" style="font-size:15px;">自分の名前を入れて「友達を追加」を押すと、LINEで送るリンクができます。</div>' +
+      '<label class="fl">業者さんのお名前</label><input type="text" id="gpName" placeholder="例：あおば交通">' +
+      '<label class="fl">名前の読み仮名</label><input type="text" id="gpKana" placeholder="例：あおばこうつう">' +
+      (inviteErr ? '<div style="color:#a33b3b;font-weight:800;margin-top:10px;">' + esc(inviteErr) + '</div>' : '') +
+      '<div style="margin-top:18px;"><button class="btn main big" id="gpAdd" style="width:100%;">友達を追加</button></div></div>';
+    $('view-group').innerHTML = hh;
+    $('gpBack0').addEventListener('click', function () { menuMode = 'top'; goTab('menu'); });
+    $('gpAdd').addEventListener('click', function () {
+      var name = $('gpName').value.trim(), kana = $('gpKana').value.trim();
+      if (!name || !kana) { inviteErr = 'お名前と読み仮名を入れてください。'; renderGroup(); return; }
+      var btn = $('gpAdd'); btn.disabled = true; btn.textContent = '作っています…';
+      CT.startAlone({ name: name, kana: kana, phone: '', canDo: [], linkMode: 'pair' }).then(function (res) {
+        if (!res.ok || !res.contractor) { inviteErr = '今はできませんでした。少し待って、もう一度押してください。'; renderGroup(); return; }
+        meId = res.contractor.id; mePicked = true;
+        try { localStorage.setItem(MEKEY, meId); } catch (e) {}
+        return CT.createInvite(meId).then(function (r2) {
+          if (r2.ok) { inviteCodeShown = r2.code; inviteErr = ''; }
+          else inviteErr = 'リンクを作れませんでした。もう一度「友達を追加」を押してください。';
+          renderGroup();
+        });
+      });
+    });
+    return;
+  }
   S = CT.normalizeState(CT.state);
   if (groupDetailId) { renderGroupDetail(); return; }
   var h = '<div class="scroll">';
@@ -2708,7 +2735,7 @@ function renderMenuTab() {
   if (menuMode === 'kartePt') return renderKartePt();
   if (menuMode === 'money') return renderMoney();
   if (menuMode === 'price') return renderPrice();
-  if (menuMode === 'me') { if (!me()) { entryOpen = true; entryMode = 'alone'; render(); return; } return renderMe(); }
+  if (menuMode === 'me') { if (!me()) { entryOpen = true; entryMode = 'alone'; entryWhy = ''; entryErr = ''; render(); return; } return renderMe(); }
   renderMenuTop();
 }
 function renderMenuTop() {
