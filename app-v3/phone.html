@@ -2713,8 +2713,12 @@ function renderMenuTop() {
   h += '<button class="menucard r" type="button" data-menu="me"><span class="mic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.5-5.4 7-5.4s6.2 1.8 7 5.4"/></svg></span><span class="mt">自社設定</span></button>';
   h += '</div>';
   h += '<div class="note">料金は自分の画面の中だけの物です。他の業者さんに金額が見える事はありません。</div>';
+  h += '<div style="margin-top:16px;"><button class="btn main big" id="forceUpdate" style="width:100%;">最新に更新</button></div>';
   h += '</div>';
   $('view-menu').innerHTML = h;
+  $('forceUpdate').addEventListener('click', function () {
+    var u = new URL(location.href); u.searchParams.set('v', Date.now()); location.replace(u.toString());
+  });
   var btns = $('view-menu').querySelectorAll('[data-menu]');
   for (var i = 0; i < btns.length; i++) btns[i].addEventListener('click', function () {
     var t = this.getAttribute('data-menu');
