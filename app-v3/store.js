@@ -114,6 +114,10 @@
     ['patients','contractors','reservations','privatePlans','billTos','links','inviteCodes','notices','messages','contacts'].forEach(function (k) {
       if (!Array.isArray(st[k])) st[k] = [];
     });
+    /* デモの請求先は残さない */
+    st.billTos = st.billTos.filter(function (b) { return b.id !== 'bt-3'; });
+    st.patients.forEach(function (pt) { if (pt.billToId === 'bt-3') { pt.billToId = null; if (pt.billKind === 'payer') pt.billKind = null; } });
+    st.reservations.forEach(function (r) { if (r.billToId === 'bt-3') r.billToId = null; });
     return st;
   }
   var state = normalizeState(loadLocal());
