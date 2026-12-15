@@ -111,7 +111,7 @@
 
   function normalizeState(st) {
     if (!st || typeof st !== 'object') return st;
-    ['patients','contractors','reservations','privatePlans','billTos','links','inviteCodes','notices','messages'].forEach(function (k) {
+    ['patients','contractors','reservations','privatePlans','billTos','links','inviteCodes','notices','messages','contacts'].forEach(function (k) {
       if (!Array.isArray(st[k])) st[k] = [];
     });
     return st;
@@ -486,6 +486,31 @@
   }
   /* 請求先のうち、実名の宛先だけ。本人・家族は宛先の名前ではなく種類なので含めない。
      これまでのデータで請求先の中に残っている「本人」「家族」の項目も、ここでは除く。 */
+  /* 関係先：ケアマネージャーさん・請求先・協力業者さんを1つの登録に立場を付けて持つ。
+     古い記録には無いので、無ければ空として読む */
+  function contact(id) {
+    var list = state.contacts || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+  function contactsByRole(role) {
+    return (state.contacts || []).filter(function (c) { return (c.roles || []).indexOf(role) >= 0; });
+  }
+  function careManagerOf(patientRec) {
+    if (!patientRec || !patientRec.careManagerId) return null;
+    return contact(patientRec.careManagerId);
+  }
+  function billToContact(bt) {
+    if (!bt || !bt.contactId) return null;
+    return contact(bt.contactId);
+  }
+  /* 金額の内訳（税込）。内訳が無い古い仕事は、合計を「その他」として読む。合計は変えない */
+  function amountItemsOf(r) {
+    if (!r) return [];
+    if (Array.isArray(r.amountItems) && r.amountItems.length) return r.amountItems;
+    if (r.amount === null || r.amount === undefined) return [];
+    return [{ kind: 'other', label: 'その他', amount: r.amount }];
+  }
   function payerBillTos() {
     return state.billTos.filter(function (b) { return b.name !== '本人' && b.name !== '家族'; });
   }
@@ -985,6 +1010,11 @@
     distanceM: distanceM,
     fmtDistance: fmtDistance,
     payerBillTos: payerBillTos,
+    contact: contact,
+    contactsByRole: contactsByRole,
+    careManagerOf: careManagerOf,
+    billToContact: billToContact,
+    amountItemsOf: amountItemsOf,
     billDestOfPatient: billDestOfPatient,
     billDestOfRes: billDestOfRes,
     logHistory: logHistory,

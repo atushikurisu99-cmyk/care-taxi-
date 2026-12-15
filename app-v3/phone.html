@@ -1531,9 +1531,33 @@ function renderDetail() {
   if (r.equipment && r.equipment.length) h += '<div class="kv"><div class="k">資機材</div><div class="v">' + esc(r.equipment.join('、')) + '</div></div>';
   if (r.attendant) h += '<div class="kv"><div class="k">付き添い</div><div class="v">' + esc(r.attendant) + '</div></div>';
   if (r.payPattern === 'collect') {
-    h += '<div class="collectbox"><div class="lab">当日現金払いの金額</div><div class="amt">' + CT.fmtMoney(r.amount) + '</div></div>';
+    h += '<div class="collectbox"><div class="lab">当日現金払いの金額（税込）</div><div class="amt">' + CT.fmtMoney(r.amount) + '</div></div>';
   } else {
-    h += '<div class="kv"><div class="k">金額</div><div class="v">' + CT.fmtMoney(r.amount) + '</div></div>';
+    h += '<div class="kv"><div class="k">金額（税込）</div><div class="v">' + CT.fmtMoney(r.amount) + '</div></div>';
+  }
+  var amtItems = CT.amountItemsOf ? CT.amountItemsOf(r) : [];
+  if (amtItems.length > 1 || (amtItems.length === 1 && amtItems[0].kind !== 'other')) {
+    h += '<div class="kv"><div class="k">内訳</div><div class="v">' +
+      amtItems.map(function (it) { return esc(it.label || 'その他') + ' ' + CT.fmtMoney(it.amount); }).join('<br>') + '</div></div>';
+  }
+  if (r.createdBy === meId && r.contractorId && r.contractorId !== 'self' && r.contractorId !== meId) {
+    if (r.cashHandling === 'partnerSales') {
+      h += '<div class="note">現金は依頼先の売上になります。こちらには売上も支払いも残りません。</div>';
+    } else {
+      if (r.partnerPayAmount !== null && r.partnerPayAmount !== undefined) {
+        h += '<div class="kv"><div class="k">依頼先へ払う金額（税込）</div><div class="v">' + CT.fmtMoney(r.partnerPayAmount) + '</div></div>';
+      }
+      if (r.cashHandling === 'deduct') h += '<div class="note">相手が受け取った現金は、支払いから引きます。</div>';
+      if (r.cashHandling === 'collectLater') h += '<div class="note">相手が受け取った現金は、別に受け取ります。</div>';
+    }
+  }
+  if (r.stage === 'done' && r.payPattern === 'collect' && r.cashHandling !== 'partnerSales' && (isMine(r) || r.createdBy === meId)) {
+    var cr = r.cashReceived || null;
+    h += '<h2 class="sec">現金</h2>';
+    if (cr) h += '<div class="note" style="font-weight:800;">現金を受け取りました（' + CT.fmtMoney(cr.amount) + (cr.at ? '・' + esc(cr.at) : '') + '）</div>';
+    h += '<label class="fl">受け取った金額（税込・円）</label>' +
+      '<div class="row"><input type="number" id="dCashAmt" inputmode="numeric" value="' + esc(cr ? cr.amount : (r.amount || '')) + '" style="margin-right:9px;">' +
+      '<button class="btn main" id="dCashGo" style="white-space:nowrap;">' + (cr ? '金額を直す' : '現金を受け取った') + '</button></div>';
   }
   h += '<div style="margin-top:14px;">';
   if (r.createdBy === meId && r.stage === 'unrequested') {
@@ -1621,6 +1645,14 @@ function renderDetail() {
     noteSavedFor[r.id] = true;
     CT.logHistory(r, '申し送りを残しました'); CT.save();
     $('dNoteMsg').textContent = '残しました。伝わります。';
+  });
+  var cashGo = $('dCashGo');
+  if (cashGo) cashGo.addEventListener('click', function () {
+    var v = $('dCashAmt').value;
+    if (v === '' || isNaN(+v)) { $('dCashAmt').focus(); return; }
+    r.cashReceived = { amount: +v, at: CT.today(), by: meId };
+    CT.logHistory(r, '現金を受け取りました（' + CT.fmtMoney(+v) + '）');
+    CT.save(); renderDetail();
   });
   if (r.createdBy === meId && r.stage === 'unrequested') renderReqAction(r);
   bindCancelBtns($('view-home'));
@@ -1842,10 +1874,13 @@ function recalcRegAmount() {
   /* 運賃が出ない時（距離制で目安をまだ使っていない時など）でも、
      選んだ介助の分は金額に乗せる。運賃が入っていない事は合計の窓で伝える */
   if (f === null && asum === 0) { updateTotalBar(); return; }
-  var sum = (f || 0) + asum;
+  var other = +($('rgAmtOther') ? $('rgAmtOther').value : (reg.amountOther || 0)) || 0;
+  var sum = (f || 0) + asum + other;
   reg.amount = sum;
   var inp = $('rgAmount');
   if (inp) inp.value = sum;
+  var fi = $('rgAmtFare'); if (fi) fi.value = f || '';
+  var ai2 = $('rgAmtAssist'); if (ai2) ai2.value = asum || '';
   updateTotalBar();
 }
 /* 合計の別窓：金額欄の数字をそのまま映す（食い違わないように、計算は金額欄が正）。
@@ -2165,7 +2200,11 @@ function renderBook() {
     '<label class="fl">行き先</label><input type="text" id="rgTo" value="' + esc(reg.toPlace) + '">' +
     placeCandHtml('to') +
     '<button type="button" class="estbox" id="rgDist" style="display:none;"><span class="estmain"></span><span class="estsub"></span></button>' +
-    '<label class="fl">金額（円）</label><input type="number" id="rgAmount" inputmode="numeric" value="' + esc(reg.amount) + '" placeholder="例：4200">' +
+    '<label class="fl">金額の内訳（税込・円）</label>' +
+    '<div class="row"><span style="margin-right:9px;font-weight:800;white-space:nowrap;">運賃</span><input type="number" id="rgAmtFare" inputmode="numeric" value="' + esc(reg.amountFare || '') + '" placeholder="例：3400"></div>' +
+    '<div class="row" style="margin-top:7px;"><span style="margin-right:9px;font-weight:800;white-space:nowrap;">介助料</span><input type="number" id="rgAmtAssist" inputmode="numeric" value="' + esc(reg.amountAssist || '') + '" placeholder="例：800"></div>' +
+    '<div class="row" style="margin-top:7px;"><span style="margin-right:9px;font-weight:800;white-space:nowrap;">その他</span><input type="number" id="rgAmtOther" inputmode="numeric" value="' + esc(reg.amountOther || '') + '" placeholder="例：0"></div>' +
+    '<label class="fl">合計（税込・円）</label><input type="number" id="rgAmount" inputmode="numeric" value="' + esc(reg.amount) + '" placeholder="例：4200">' +
     fareNoteHtml() +
     assistFeeHtml() +
     '<label class="fl">かかる時間の目安</label><div class="optrow" id="rgDur">' +
@@ -2230,7 +2269,27 @@ function renderBook() {
     });
   }
   /* 金額欄を手で直したら、自動計算より手入力を優先する。別窓の合計も合わせる */
-  $('rgAmount').addEventListener('input', function () { reg.amountManual = true; updateTotalBar(); });
+  function syncAmtFromItems() {
+    var fv = +$('rgAmtFare').value || 0, av = +$('rgAmtAssist').value || 0, ov = +$('rgAmtOther').value || 0;
+    reg.amountFare = fv || ''; reg.amountAssist = av || ''; reg.amountOther = ov || '';
+    var tot = fv + av + ov;
+    $('rgAmount').value = tot || '';
+    reg.amount = tot || '';
+    updateTotalBar();
+  }
+  ['rgAmtFare', 'rgAmtAssist', 'rgAmtOther'].forEach(function (id) {
+    $(id).addEventListener('input', function () { reg.amountManual = true; syncAmtFromItems(); });
+  });
+  $('rgAmount').addEventListener('input', function () {
+    reg.amountManual = true;
+    var tot = +this.value || 0;
+    var fv = +$('rgAmtFare').value || 0, av = +$('rgAmtAssist').value || 0;
+    var ov = tot - fv - av;
+    if (ov < 0) { ov = tot; $('rgAmtFare').value = ''; $('rgAmtAssist').value = ''; reg.amountFare = ''; reg.amountAssist = ''; }
+    $('rgAmtOther').value = ov || '';
+    reg.amountOther = ov || '';
+    updateTotalBar();
+  });
   /* 距離と時間の目安は、押して採用する */
   $('rgDist').addEventListener('click', adoptEstimate);
   /* 迎え場所・行き先が決まったら、およその距離と時間を出す */
@@ -2267,6 +2326,11 @@ function renderBook() {
     reg.fromPlace = $('rgFrom').value.trim();
     reg.toPlace = $('rgTo').value.trim();
     reg.amount = $('rgAmount').value === '' ? null : +$('rgAmount').value;
+    var amtFare = +$('rgAmtFare').value || 0, amtAssist = +$('rgAmtAssist').value || 0, amtOther = +$('rgAmtOther').value || 0;
+    var amtItems = [];
+    if (amtFare) amtItems.push({ kind: 'fare', label: '運賃', amount: amtFare });
+    if (amtAssist) amtItems.push({ kind: 'assist', label: '介助料', amount: amtAssist });
+    if (amtOther || !amtItems.length) amtItems.push({ kind: 'other', label: 'その他', amount: reg.amount === null ? 0 : (amtOther || reg.amount) });
     var r = {
       id: CT.newId('rv'), patientId: reg.patientId, date: reg.date, time: reg.time,
       durationMin: reg.durationMin, jobType: reg.jobType,
@@ -2276,6 +2340,7 @@ function renderBook() {
       assistItems: reg.assistSel.map(function (s) { return { name: s.name, price: s.price || 0 }; }),
       breakdown: reg.amountManual ? '' : regBreakdown(),
       amount: reg.amount,
+      amountItems: amtItems,
       payPattern: reg.payPattern,
       billKind: reg.payPattern === 'bill' ? (reg.billKind || 'self') : null,
       billToId: (reg.payPattern === 'bill' && reg.billKind === 'payer') ? reg.billToId : null,
@@ -2370,11 +2435,46 @@ function renderReqAction(r) {
     var target = CT.contractor(cid);
     var isSelf = cid === 'self';
     var cf = $('reqConfirm');
-    cf.innerHTML = '<div class="row" style="margin-top:6px;"><span class="grow" style="font-weight:800;">' +
+    var cashOpts = [['partnerSales', '現金は依頼先の売上になる'], ['deduct', '支払いから引く'], ['collectLater', '別に受け取る']];
+    cf.innerHTML = '<div style="margin-top:6px;"><span style="font-weight:800;">' +
       (isSelf ? '自社で行きますか' : esc(target.name) + 'さんに依頼しますか') + '</span>' +
-      '<button class="btn main" id="reqYes">' + (isSelf ? '自社で行く' : '依頼する') + '</button>' +
-      '<button class="btn" id="reqNo">キャンセル</button></div>';
+      (isSelf ? '' :
+        '<label class="fl">依頼先へ払う金額（税込・円）</label>' +
+        '<input type="number" id="reqPayAmt" inputmode="numeric" value="' + esc(r.partnerPayAmount !== null && r.partnerPayAmount !== undefined ? r.partnerPayAmount : (r.amount || '')) + '" placeholder="例：3500">' +
+        (r.payPattern === 'collect'
+          ? '<label class="fl">現金の扱い</label><div class="optrow" id="reqCash">' +
+            cashOpts.map(function (o) { return '<button class="opt' + ((r.cashHandling || 'deduct') === o[0] ? ' on' : '') + '" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>' +
+            '<div class="note">「現金は依頼先の売上になる」を選ぶと、こちらには売上も支払いも残りません。</div>'
+          : '') +
+        '<div id="reqErr" style="color:#a33b3b;font-weight:800;margin-top:7px;"></div>') +
+      '<div class="row" style="margin-top:10px;">' +
+      '<button class="btn main grow" id="reqYes" style="margin-right:9px;">' + (isSelf ? '自社で行く' : '依頼する') + '</button>' +
+      '<button class="btn" id="reqNo">キャンセル</button></div></div>';
+    var cashSel = r.cashHandling || 'deduct';
+    var cashBox = $('reqCash');
+    if (cashBox) {
+      var cbs = cashBox.querySelectorAll('.opt');
+      for (var ci = 0; ci < cbs.length; ci++) cbs[ci].addEventListener('click', function () {
+        cashSel = this.getAttribute('data-v');
+        var sib = cashBox.querySelectorAll('.opt');
+        for (var cj = 0; cj < sib.length; cj++) sib[cj].classList.remove('on');
+        this.classList.add('on');
+      });
+    }
     $('reqYes').addEventListener('click', function () {
+      if (!isSelf) {
+        var handling = (r.payPattern === 'collect') ? cashSel : null;
+        var payV = $('reqPayAmt').value;
+        if (handling === 'partnerSales') {
+          r.partnerPayAmount = null;
+        } else if (payV === '' || isNaN(+payV)) {
+          $('reqErr').textContent = '払う金額を入れてください。入っていないと、後で支払いに入れられません。';
+          $('reqPayAmt').focus(); return;
+        } else {
+          r.partnerPayAmount = +payV;
+        }
+        r.cashHandling = handling;
+      }
       r.contractorId = cid;
       if (isSelf) { r.createdBy = meId; CT.setStage(r, 'fixed', '自社で受ける事にしました'); }
       else { CT.setStage(r, 'waiting', target.name + 'さんに依頼しました'); }
@@ -2856,6 +2956,27 @@ function renderKartePt() {
   var wd = (p.usualWeekdays || []).map(function (n) { return '月火水木金土日'.charAt((n + 6) % 7) + '曜'; }).join('・');
   if (wd) h += '<div class="kv"><div class="k">普段の曜日</div><div class="v">' + wd + '</div></div>';
   if (p.usualTimes && p.usualTimes.length) h += '<div class="kv"><div class="k">普段の時刻</div><div class="v">' + esc(p.usualTimes.join('、')) + '</div></div>';
+  if (ownPt) {
+    var cm = CT.careManagerOf ? CT.careManagerOf(p) : null;
+    h += '<h2 class="sec">担当のケアマネージャーさん</h2>';
+    h += '<div class="kv"><div class="k">今の担当</div><div class="v">' + (cm ? esc(cm.name) + 'さん' : 'まだ決まっていません') + '</div></div>';
+    var cms = CT.contactsByRole ? CT.contactsByRole('careManager') : [];
+    if (cms.length) {
+      h += '<label class="fl">登録している方から選ぶ</label><div class="optrow" id="kCmPick">' +
+        cms.map(function (c) { return '<button class="opt' + (p.careManagerId === c.id ? ' on' : '') + '" data-v="' + c.id + '">' + esc(c.name) + 'さん</button>'; }).join('') + '</div>';
+    }
+    h += '<label class="fl">新しい方を登録する</label>' +
+      '<input type="text" id="kCmName" placeholder="例：山田花子">' +
+      '<label class="fl">名前の読み仮名</label><input type="text" id="kCmKana" placeholder="例：やまだはなこ">' +
+      '<div style="margin-top:10px;"><button class="btn main" id="kCmGo">この方を担当にする</button></div>';
+    var hist = (p.careManagerHistory || []).slice().reverse();
+    if (hist.length) {
+      h += '<div class="note" style="margin-top:10px;">これまでの担当<br>' + hist.map(function (hh) {
+        var hc = CT.contact ? CT.contact(hh.contactId) : null;
+        return esc(hc ? hc.name : '') + 'さん（' + esc(hh.from || '') + '〜' + esc(hh.to || '今') + '）';
+      }).join('<br>') + '</div>';
+    }
+  }
   h += '<h2 class="sec">お金の決め方</h2><div id="kMoneyBody"></div>';
   var done = S.reservations.filter(function (r) { return r.patientId === p.id && r.stage === 'done'; });
   done.sort(function (a, b) { return a.date < b.date ? 1 : -1; });
@@ -2881,6 +3002,32 @@ function renderKartePt() {
   h += '</div>';
   $('view-menu').innerHTML = h;
   $('kBack').addEventListener('click', function () { karteId = null; menuMode = 'karte'; render(); });
+  function setCareManager(contactId) {
+    if (p.careManagerId === contactId) return;
+    if (!Array.isArray(p.careManagerHistory)) p.careManagerHistory = [];
+    var today = CT.today();
+    p.careManagerHistory.forEach(function (hh) { if (!hh.to) hh.to = today; });
+    if (p.careManagerId && !p.careManagerHistory.some(function (hh) { return hh.contactId === p.careManagerId; })) {
+      p.careManagerHistory.push({ contactId: p.careManagerId, from: '', to: today });
+    }
+    p.careManagerId = contactId;
+    p.careManagerHistory.push({ contactId: contactId, from: today, to: null });
+    CT.save(); renderKartePt();
+  }
+  var cmPick = $('kCmPick');
+  if (cmPick) {
+    var cmBs = cmPick.querySelectorAll('.opt');
+    for (var cmi = 0; cmi < cmBs.length; cmi++) cmBs[cmi].addEventListener('click', function () { setCareManager(this.getAttribute('data-v')); });
+  }
+  var cmGo = $('kCmGo');
+  if (cmGo) cmGo.addEventListener('click', function () {
+    var nm = $('kCmName').value.trim();
+    if (!nm) { $('kCmName').focus(); return; }
+    if (!Array.isArray(S.contacts)) S.contacts = [];
+    var nc = { id: CT.newId('ct'), name: nm, kana: $('kCmKana').value.trim(), roles: ['careManager'], personName: '', phone: '', email: '', address: '', partnerId: null, memo: '' };
+    S.contacts.push(nc);
+    setCareManager(nc.id);
+  });
   renderKarteMoney(p);
 }
 function renderKarteMoney(p) {
@@ -3073,11 +3220,16 @@ function billTosHtml() {
   if (billToFormOpen) {
     h += '<div class="card flat">' +
       '<label class="fl" style="margin-top:0;">請求先の名前</label><input type="text" id="btName" placeholder="例：○○病院">' +
+      '<label class="fl">メールアドレス（書類の送り先）</label><input type="email" id="btEmail" placeholder="例：info@example.jp">' +
+      '<label class="fl">住所（請求書の宛名に使います）</label><input type="text" id="btAddr" placeholder="例：広島市中区○○町1-2-3">' +
       '<div style="margin-top:12px;"><button class="btn main" id="btGo">登録する</button></div></div>';
   }
   h += payers.map(function (bt) {
+    var bc = CT.billToContact ? CT.billToContact(bt) : null;
     return '<div class="card flat">' +
       '<div style="font-size:17px;font-weight:900;">' + esc(bt.name) + '</div>' +
+      (bc && bc.email ? '<div class="sub">' + esc(bc.email) + '</div>' : '') +
+      (bc && bc.address ? '<div class="sub">' + esc(bc.address) + '</div>' : '') +
       '<div class="sub">締め日と請求日は、カルテで患者さんごとに決めます。</div></div>';
   }).join('');
   h += '<div class="note">本人あて・家族あての請求は、カルテの「お金の決め方」で患者さんごとに決めます。</div>';
@@ -3090,7 +3242,12 @@ function bindBillTos() {
   var nb = $('btGo');
   if (nb) nb.addEventListener('click', function () {
     var name = $('btName').value.trim(); if (!name) { $('btName').focus(); return; }
-    S.billTos.push({ id: CT.newId('bt'), name: name });
+    if (!Array.isArray(S.contacts)) S.contacts = [];
+    var bc2 = { id: CT.newId('ct'), name: name, kana: '', roles: ['billTo'], personName: '', phone: '',
+      email: ($('btEmail') ? $('btEmail').value.trim() : ''), address: ($('btAddr') ? $('btAddr').value.trim() : ''),
+      partnerId: null, memo: '' };
+    S.contacts.push(bc2);
+    S.billTos.push({ id: CT.newId('bt'), name: name, contactId: bc2.id });
     CT.save(); billToFormOpen = false; renderMoney();
   });
 }
