@@ -51,7 +51,7 @@ window.CT_RICH_SEED = function () {
         { label: '広島大学病院', note: '広島市南区霞1丁目2番3号／救急入口側から入ります' }
       ],
       usualWeekdays: [], usualTimes: ['10:00'],
-      usualJob: '転院・退院の送迎', billKind: 'payer', billToId: 'bt-3', payPattern: 'bill'
+      usualJob: '転院・退院の送迎', billKind: null, billToId: null, payPattern: 'bill'
     },
     {
       id: 'pt-4', name: '高橋美代', furigana: 'たかはしみよ', birth: '1939-08-19',
@@ -160,15 +160,15 @@ window.CT_RICH_SEED = function () {
     { handoverNote: '眼科は混んでいて、帰りが30分遅れました。', history: [{ at: d(-34), text: '終わりました' }] });
   /* 鈴木さん：転院・退院 */
   add('pt-3', -8, '10:00', 120, '退院の送迎', '広島大学病院', '介護施設ひだまり', 8600,
-    '運賃 5,800円 ＋ ストレッチャー料 2,000円 ＋ 介助料 800円', 'bill', 'bt-3', 'self', 'done',
+    '運賃 5,800円 ＋ ストレッチャー料 2,000円 ＋ 介助料 800円', 'bill', null, 'self', 'done',
     { conditions: ['ストレッチャーが必要', '酸素を使っている'], equipment: ['ストレッチャー', '酸素ボンベ'],
       handoverNote: '施設の受付に声をかけてから入ると早いです。', history: [{ at: d(-8), text: '終わりました' }] });
   add('pt-3', -38, '09:30', 120, '入院の送迎', '介護施設ひだまり', '広島大学病院', 9800,
-    '運賃 6,800円 ＋ ストレッチャー料 2,000円 ＋ 介助料 1,000円', 'bill', 'bt-3', 'self', 'done',
+    '運賃 6,800円 ＋ ストレッチャー料 2,000円 ＋ 介助料 1,000円', 'bill', null, 'self', 'done',
     { conditions: ['ストレッチャーが必要', '酸素を使っている'], equipment: ['ストレッチャー', '酸素ボンベ'],
       history: [{ at: d(-38), text: '終わりました' }] });
   add('pt-3', -66, '11:00', 120, '退院の送迎', '広島大学病院', '介護施設ひだまり', 8600,
-    '運賃 5,800円 ＋ ストレッチャー料 2,000円 ＋ 介助料 800円', 'bill', 'bt-3', 'self', 'done',
+    '運賃 5,800円 ＋ ストレッチャー料 2,000円 ＋ 介助料 800円', 'bill', null, 'self', 'done',
     { conditions: ['ストレッチャーが必要', '酸素を使っている'], equipment: ['ストレッチャー', '酸素ボンベ'],
       history: [{ at: d(-66), text: '終わりました' }] });
   /* 高橋さん：受診の往復（現地で集金） */
@@ -215,7 +215,7 @@ window.CT_RICH_SEED = function () {
     { conditions: ['認知症', '歩く事はできるが介助が要る'], equipment: ['折りたたみ杖'] });
   /* 鈴木さん：明日の転院 */
   add('pt-3', 1, '10:00', 120, '転院', '介護施設ひだまり', '広島大学病院', 9800,
-    '運賃 6,800円 ＋ ストレッチャー料 2,000円 ＋ 介助料 1,000円', 'bill', 'bt-3', null, 'unrequested',
+    '運賃 6,800円 ＋ ストレッチャー料 2,000円 ＋ 介助料 1,000円', 'bill', null, null, 'unrequested',
     { conditions: ['ストレッチャーが必要', '寝たきり', '酸素を使っている'], equipment: ['ストレッチャー', '酸素ボンベ'] });
   /* 伊藤さん：明日の買い物、行きと帰り（帰りは時刻未定） */
   add('pt-5', 1, '11:00', 120, '買い物の付き添い（行き）', '自宅', 'イオンモール広島府中', 5600,
@@ -228,10 +228,7 @@ window.CT_RICH_SEED = function () {
 
   return {
     patients: patients,
-    /* 請求先は実名の宛先だけ。本人・家族は種類なので、ここには入れない */
-    billTos: [
-      { id: 'bt-3', name: '介護施設ひだまり', closeDay: 10 }
-    ],
+    billTos: [],
     contractors: [],
     reservations: reservations,
     privatePlans: [],
