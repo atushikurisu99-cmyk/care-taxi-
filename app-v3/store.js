@@ -75,8 +75,8 @@
     insurance: '介護保険の介助分あり',
     welfare: '生活保護の移送費の手続きあり'
   };
-  /* 協力業者さんの「できる事」の選択肢（対応できる範囲。本人が選ぶ） */
-  var CANDO_OPTS = ['車椅子', 'リクライニング車椅子', 'ストレッチャー', '酸素', '認知症', '階段の介助', '付き添い', '待機'];
+  /* 協力業者さんの「対応可能」の選択肢（対応できる範囲。本人が選ぶ） */
+  var CANDO_OPTS = ['車椅子', 'リクライニング車椅子', 'ストレッチャー', '酸素', '認知症', '階段の介助', '付き添い'];
 
   /* ---------- データの読み書き（この端末の控え） ---------- */
   function seedKind() {
@@ -118,6 +118,10 @@
     st.billTos = st.billTos.filter(function (b) { return b.id !== 'bt-3'; });
     st.patients.forEach(function (pt) { if (pt.billToId === 'bt-3') { pt.billToId = null; if (pt.billKind === 'payer') pt.billKind = null; } });
     st.reservations.forEach(function (r) { if (r.billToId === 'bt-3') r.billToId = null; });
+    /* 「対応可能」の選択肢に無い物（前の「待機」等）は残さない */
+    st.contractors.forEach(function (ct) {
+      if (Array.isArray(ct.canDo)) ct.canDo = ct.canDo.filter(function (c) { return CANDO_OPTS.indexOf(c) >= 0; });
+    });
     return st;
   }
   var state = normalizeState(loadLocal());
@@ -385,7 +389,7 @@
       return { ok: false, reason: j.reason || 'error' };
     }).catch(function () { return { ok: false, reason: 'offline' }; });
   }
-  /* 登録済みの協力業者さんが、自分の情報（フリガナ・電話番号・できる事）を直す。
+  /* 登録済みの協力業者さんが、自分の情報（フリガナ・電話番号・対応可能）を直す。
      成功したら、新しい状態を取り込み直してから返す。 */
   function updateContractorProfile(payload) {
     return apiFetch('/update-profile', 'POST', payload).then(function (res) {
@@ -699,7 +703,7 @@
   }
 
   /* ---------- 依頼できるかの判定（条件・時間の重なり・移動時間） ---------- */
-  /* その仕事に必要な「できる事」。資機材と、状態・介助のうち「できる事」の
+  /* その仕事に必要な「対応可能」。資機材と、状態・介助のうち「対応可能」の
      選択肢に対応する物だけを数える。 */
   function jobRequirements(r) {
     var req = [];
@@ -713,10 +717,9 @@
       else if (c === '酸素を使っている') add('酸素');
     });
     if (r.attendant) add('付き添い');
-    if (r.time === '未定') add('待機');
     return req;
   }
-  /* その業者さんに足りない「できる事」 */
+  /* その業者さんに足りない「対応可能」 */
   function missingCanDo(r, ct) {
     var have = (ct && ct.canDo) || [];
     return jobRequirements(r).filter(function (x) { return have.indexOf(x) < 0; });

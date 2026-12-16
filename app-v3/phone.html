@@ -525,7 +525,7 @@
 </div>
 <script src="dummy-data.js?v=20261203b"></script>
 <script src="dummy-data-rich.js?v=20261203b"></script>
-<script src="store.js?v=20261215nobill"></script>
+<script src="store.js?v=20261216taiou"></script>
 <script>
 'use strict';
 var S = CT.state;
@@ -570,6 +570,28 @@ function $(id) { return document.getElementById(id); }
 function esc(s) {
   return String(s === null || s === undefined ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+/* 患者さんのお名前は苗字と名前を別に入れる。表示と今までの記録は
+   「苗字 名前」の1つの名前（name / furigana）で持ち、分け方も
+   lastName / firstName / lastKana / firstKana に残す。今までの記録で
+   分け方が無い物は、空白で分けて読む。空白が無ければ全部を苗字に入れる */
+function splitNameParts(full, last, first) {
+  if (last || first) return { last: last || '', first: first || '' };
+  var t = String(full || '').trim().replace(/[\u3000\s]+/g, ' ');
+  if (!t) return { last: '', first: '' };
+  var ix = t.indexOf(' ');
+  if (ix < 0) return { last: t, first: '' };
+  return { last: t.slice(0, ix), first: t.slice(ix + 1) };
+}
+function joinNameParts(last, first) {
+  return [String(last || '').trim(), String(first || '').trim()].filter(Boolean).join(' ');
+}
+function nameFieldsHtml(prefix, lastLabel, firstLabel, lastVal, firstVal, lastPh, firstPh) {
+  return '<div class="prgrid">' +
+    '<div><label class="fl">' + lastLabel + '</label>' +
+    '<input type="text" id="' + prefix + 'Last" placeholder="' + lastPh + '" value="' + esc(lastVal) + '"></div>' +
+    '<div><label class="fl">' + firstLabel + '</label>' +
+    '<input type="text" id="' + prefix + 'First" placeholder="' + firstPh + '" value="' + esc(firstVal) + '"></div></div>';
 }
 function chip(stage) {
   if (stage === 'unrequested') return '<span class="chip st-unreq">' + CT.STAGE[stage] + '</span>';
@@ -891,7 +913,7 @@ function renderExpired() {
 }
 var regCanDo = [];
 /* 登録フォームの下書き。描き直されても、入力した読み仮名・電話番号と
-   「できる事」の選択が消えないようにする（対象の業者さんが変わったら入れ直す） */
+   「対応可能」の選択が消えないようにする（対象の業者さんが変わったら入れ直す） */
 var regDraft = { forId: null, kana: '', phone: '' };
 function renderRegForm() {
   var ct = entryContractor();
@@ -907,7 +929,7 @@ function renderRegForm() {
     '<div class="kv"><div class="k">業者さん</div><div class="v">' + esc(ct.name) + '</div></div>' +
     '<label class="fl">名前の読み仮名（フリガナ）</label><input type="text" id="rgKana" value="' + esc(regDraft.kana) + '" placeholder="例：たかぎ">' +
     '<label class="fl">電話番号（入れなくても大丈夫です）</label><input type="tel" id="rgPhone" value="' + esc(regDraft.phone) + '" placeholder="例：090-0000-0000">' +
-    '<label class="fl">できる事（当てはまる物を全部選んでください）</label><div class="optrow" id="rgCan">' +
+    '<label class="fl">対応可能（当てはまる物を全部選んでください）</label><div class="optrow" id="rgCan">' +
     CT.CANDO_OPTS.map(function (c) { return '<button class="opt' + (regCanDo.indexOf(c) >= 0 ? ' on' : '') + '" data-v="' + c + '">' + c + '</button>'; }).join('') + '</div>' +
     '<div class="note" style="margin-top:5px;">仕事に合う依頼が届くように伝わります。後から「自社設定」で変えられます。</div>' +
     (entryErr ? '<div style="color:#a33b3b;font-weight:800;margin-top:10px;">' + esc(entryErr) + '</div>' : '') +
@@ -1033,7 +1055,7 @@ function renderMe() {
     '<span class="mtx"><span class="mt">料金設定</span></span><span class="arr">›</span></button>' +
     '<label class="fl">名前の読み仮名（フリガナ）</label><input type="text" id="meKana" value="' + esc(kanaVal) + '" placeholder="例：たかぎ">' +
     '<label class="fl">電話番号（入れなくても大丈夫です）</label><input type="tel" id="mePhone" value="' + esc(phoneVal) + '" placeholder="例：090-0000-0000">' +
-    '<label class="fl">できる事（当てはまる物を全部選んでください）</label><div class="optrow" id="meCan">' +
+    '<label class="fl">対応可能（当てはまる物を全部選んでください）</label><div class="optrow" id="meCan">' +
     CT.CANDO_OPTS.map(function (c) { return '<button class="opt' + (meCanDo.indexOf(c) >= 0 ? ' on' : '') + '" data-v="' + c + '">' + c + '</button>'; }).join('') + '</div>' +
     '<div class="note" style="margin-top:5px;">仕事に合う依頼が届くように伝わります。</div>' +
     '<h2 class="sec">地図アプリ</h2>' +
@@ -2400,15 +2422,17 @@ function renderBook() {
   }
   if (reg.step === 'newpatient') {
     h += '<h2 class="sec" style="margin-top:0;">新しい患者さん</h2>';
-    h += '<label class="fl" style="margin-top:0;">お名前</label><input type="text" id="nbName" placeholder="例：山田太郎">' +
+    h += nameFieldsHtml('nb', '苗字（必ず）', '名前', '', '', '例：山田', '例：太郎') +
       '<div class="note" style="margin-top:8px;">読み仮名や詳しい事は、後からカルテで足せます。</div>' +
       '<div style="margin-top:14px;"><button class="btn main big" id="nbGo" style="width:100%;">この名前で進む</button></div>' +
       '<div style="margin-top:9px;"><button class="btn" id="nbBack">← 患者さんを選ぶ画面へ戻る</button></div></div>';
     $('view-home').innerHTML = h;
     $('nbGo').addEventListener('click', function () {
-      var name = $('nbName').value.trim(); if (!name) { $('nbName').focus(); return; }
+      var lastName = $('nbLast').value.trim(), firstName = $('nbFirst').value.trim();
+      if (!lastName) { $('nbLast').focus(); return; }
       var np = {
-        id: CT.newId('pt'), name: name, furigana: '',
+        id: CT.newId('pt'), name: joinNameParts(lastName, firstName),
+        lastName: lastName, firstName: firstName, furigana: '', lastKana: '', firstKana: '',
         phone: '', address: '', caution: '',
         conditions: [], equipment: [],
         usualPlaces: [], usualWeekdays: [], usualTimes: [], usualJob: '',
@@ -2959,7 +2983,7 @@ function renderGroupDetail() {
     '<span class="grow"></span><span class="regok">繋がっています</span></div>' +
     (ct.kana && ct.kana !== ct.name ? '<div class="kv"><div class="k">フリガナ</div><div class="v">' + esc(ct.kana) + '</div></div>' : '') +
     (ct.vehicle ? '<div class="kv"><div class="k">車両</div><div class="v">' + esc(ct.vehicle) + '</div></div>' : '') +
-    (ct.canDo && ct.canDo.length ? '<div class="kv"><div class="k">できる事</div><div class="v">' + esc(ct.canDo.join('、')) + '</div></div>' : '') +
+    (ct.canDo && ct.canDo.length ? '<div class="kv"><div class="k">対応可能</div><div class="v">' + esc(ct.canDo.join('、')) + '</div></div>' : '') +
     '</div>';
   if (multi) {
     h += '<h2 class="sec">相手の予定</h2><div class="card flat">' +
@@ -3221,7 +3245,7 @@ var patientFormOpen = false;
 /* 患者さんの登録の下書き。入力した物はここに写しておき、相手の変更の
    取り込みで描き直されても消えないようにする */
 function npBlank() {
-  return { name: '', kana: '', birth: '', phone: '', addr: '', caution: '',
+  return { lastName: '', firstName: '', lastKana: '', firstKana: '', birth: '', phone: '', addr: '', caution: '',
     conditions: [], equipment: [], usualJob: '', usualHospital: '',
     weekdays: [], usualTime: '', placeLabel: '', placeNote: '',
     familyName: '', familyRelation: '', familyPhone: '',
@@ -3293,8 +3317,8 @@ function renderKarteList() {
     h += '<div class="card flat">' +
       '<div style="font-size:17px;font-weight:900;margin-bottom:2px;">新しい患者さん</div>' +
       '<div class="note">お名前だけでも登録できます。ほかの事は、後からカルテで足せます。</div>' +
-      '<label class="fl">お名前（必ず）</label><input type="text" id="npName" placeholder="例：山田太郎" value="' + esc(d.name) + '">' +
-      '<label class="fl">フリガナ</label><input type="text" id="npKana" placeholder="例：やまだたろう" value="' + esc(d.kana) + '">' +
+      nameFieldsHtml('np', '苗字（必ず）', '名前', d.lastName, d.firstName, '例：山田', '例：太郎') +
+      nameFieldsHtml('npKana', '苗字のフリガナ', '名前のフリガナ', d.lastKana, d.firstKana, '例：やまだ', '例：たろう') +
       '<label class="fl">生年月日</label><input type="date" id="npBirth" value="' + esc(d.birth) + '">' +
       '<label class="fl">電話番号</label><input type="tel" id="npPhone" placeholder="例：090-0000-0000" value="' + esc(d.phone) + '">' +
       '<label class="fl">住所</label><input type="text" id="npAddr" placeholder="例：広島市中区○○町1-2-3" value="' + esc(d.addr) + '">' +
@@ -3344,7 +3368,7 @@ function renderKarteList() {
   bindFolds($('view-menu'), npOpenFolds);
   var addBtn = $('ptAddBtn');
   if (addBtn) addBtn.addEventListener('click', function () { patientFormOpen = true; renderKarteList(); });
-  [['npName', 'name'], ['npKana', 'kana'], ['npBirth', 'birth'], ['npPhone', 'phone'], ['npAddr', 'addr'],
+  [['npLast', 'lastName'], ['npFirst', 'firstName'], ['npKanaLast', 'lastKana'], ['npKanaFirst', 'firstKana'], ['npBirth', 'birth'], ['npPhone', 'phone'], ['npAddr', 'addr'],
    ['npCaution', 'caution'], ['npJob', 'usualJob'], ['npHosp', 'usualHospital'], ['npTime', 'usualTime'],
    ['npPlace', 'placeLabel'], ['npPlaceNote', 'placeNote'], ['npFamName', 'familyName'],
    ['npFamRel', 'familyRelation'], ['npFamPhone', 'familyPhone'], ['npCmName', 'cmName'], ['npCmKana', 'cmKana'],
@@ -3379,13 +3403,17 @@ function renderKarteList() {
   var ng = $('npGo');
   if (ng) ng.addEventListener('click', function () {
     var d2 = npDraft;
-    var name = d2.name.trim(); if (!name) { $('npName').focus(); return; }
+    var lastName = d2.lastName.trim(), firstName = d2.firstName.trim();
+    if (!lastName) { $('npLast').focus(); return; }
     var addr = d2.addr.trim();
     var places = [];
     if (addr) places.push({ label: '自宅', note: addr });
     if (d2.placeLabel.trim()) places.push({ label: d2.placeLabel.trim(), note: d2.placeNote.trim() });
     var np = {
-      id: CT.newId('pt'), name: name, furigana: d2.kana.trim(), birth: d2.birth || '',
+      id: CT.newId('pt'), name: joinNameParts(lastName, firstName),
+      lastName: lastName, firstName: firstName,
+      furigana: joinNameParts(d2.lastKana, d2.firstKana),
+      lastKana: d2.lastKana.trim(), firstKana: d2.firstKana.trim(), birth: d2.birth || '',
       phone: d2.phone.trim(), address: addr, caution: d2.caution.trim(),
       conditions: d2.conditions.slice(), equipment: d2.equipment.slice(),
       usualPlaces: places,
@@ -3429,7 +3457,11 @@ function karteDraftOf(p) {
   if (karteDraft && karteDraft.id === p.id) return karteDraft;
   karteDraft = {
     id: p.id,
-    basic: { name: p.name || '', kana: p.furigana || '', birth: p.birth || '',
+    basic: { lastName: splitNameParts(p.name, p.lastName, p.firstName).last,
+      firstName: splitNameParts(p.name, p.lastName, p.firstName).first,
+      lastKana: splitNameParts(p.furigana, p.lastKana, p.firstKana).last,
+      firstKana: splitNameParts(p.furigana, p.lastKana, p.firstKana).first,
+      birth: p.birth || '',
       phone: p.phone || '', addr: p.address || '', caution: p.caution || '' },
     conditions: (p.conditions || []).slice(),
     equipment: (p.equipment || []).slice(),
@@ -3464,8 +3496,8 @@ function renderKartePt() {
   if (ownPt) {
     h += foldHtml('kBasic', '基本の事',
       [p.phone, p.address].filter(Boolean).join('　') || 'まだ入れていません',
-      '<label class="fl">お名前（必ず）</label><input type="text" id="kName" value="' + esc(kd.basic.name) + '">' +
-      '<label class="fl">フリガナ</label><input type="text" id="kKana" value="' + esc(kd.basic.kana) + '">' +
+      nameFieldsHtml('k', '苗字（必ず）', '名前', kd.basic.lastName, kd.basic.firstName, '例：山田', '例：太郎') +
+      nameFieldsHtml('kKana', '苗字のフリガナ', '名前のフリガナ', kd.basic.lastKana, kd.basic.firstKana, '例：やまだ', '例：たろう') +
       '<label class="fl">生年月日</label><input type="date" id="kBirth" value="' + esc(kd.basic.birth) + '">' +
       '<label class="fl">電話番号</label><input type="tel" id="kPhone" value="' + esc(kd.basic.phone) + '">' +
       '<label class="fl">住所</label><input type="text" id="kAddr" value="' + esc(kd.basic.addr) + '">' +
@@ -3561,7 +3593,8 @@ function renderKartePt() {
   });
 
   if (ownPt) {
-    [['kName', kd.basic, 'name'], ['kKana', kd.basic, 'kana'], ['kBirth', kd.basic, 'birth'],
+    [['kLast', kd.basic, 'lastName'], ['kFirst', kd.basic, 'firstName'],
+     ['kKanaLast', kd.basic, 'lastKana'], ['kKanaFirst', kd.basic, 'firstKana'], ['kBirth', kd.basic, 'birth'],
      ['kPhone', kd.basic, 'phone'], ['kAddr', kd.basic, 'addr'], ['kCaution', kd.basic, 'caution'],
      ['kJob', kd.usual, 'job'], ['kHosp', kd.usual, 'hospital'], ['kTime', kd.usual, 'time'],
      ['kFamName', kd.family, 'name'], ['kFamRel', kd.family, 'relation'], ['kFamPhone', kd.family, 'phone']
@@ -3589,8 +3622,11 @@ function renderKartePt() {
     function afterSave() { karteDraft = null; CT.save(); renderKartePt(); }
     var basicGo = $('kBasicGo');
     if (basicGo) basicGo.addEventListener('click', function () {
-      if (!kd.basic.name.trim()) { $('kName').focus(); return; }
-      p.name = kd.basic.name.trim(); p.furigana = kd.basic.kana.trim();
+      if (!kd.basic.lastName.trim()) { $('kLast').focus(); return; }
+      p.lastName = kd.basic.lastName.trim(); p.firstName = kd.basic.firstName.trim();
+      p.name = joinNameParts(p.lastName, p.firstName);
+      p.lastKana = kd.basic.lastKana.trim(); p.firstKana = kd.basic.firstKana.trim();
+      p.furigana = joinNameParts(p.lastKana, p.firstKana);
       p.birth = kd.basic.birth || ''; p.phone = kd.basic.phone.trim();
       p.address = kd.basic.addr.trim(); p.caution = kd.basic.caution.trim();
       afterSave();
@@ -4188,12 +4224,12 @@ function renderPrice() {
   if (!rates.assistItems.length) {
     h += '<div class="empty">介助の項目は、まだ登録されていません。</div>';
   }
+  /* 介助の項目は、名前・料金を直したらその場で決まる。
+     「残す」「消す」の操作は置かない（基本的にしない操作のため） */
   h += rates.assistItems.map(function (it, ix) {
     return '<div class="row" style="margin-bottom:8px;">' +
-      '<input type="text" class="grow" id="prName' + ix + '" value="' + esc(it.name) + '" placeholder="項目の名前">' +
-      '<input type="number" id="prPrice' + ix + '" inputmode="numeric" value="' + it.price + '" style="width:104px;flex:none;" placeholder="円">' +
-      '<button class="btn small" data-prsave="' + ix + '" style="flex:none;">残す</button>' +
-      '<button class="btn small danger" data-prdel="' + ix + '" style="flex:none;">消す</button></div>';
+      '<input type="text" class="grow" id="prName' + ix + '" data-pritem="' + ix + '" value="' + esc(it.name) + '" placeholder="項目の名前">' +
+      '<input type="number" id="prPrice' + ix + '" data-pritem="' + ix + '" inputmode="numeric" value="' + it.price + '" style="width:120px;flex:none;" placeholder="円"></div>';
   }).join('');
   h += '<div class="card flat"><label class="fl" style="margin-top:0;">項目を足す</label>' +
     '<div class="row"><input type="text" class="grow" id="prNewName" placeholder="例：院内の付き添い">' +
@@ -4292,28 +4328,20 @@ function renderPrice() {
     priceMsg = '料金を決めました';
     renderPrice();
   });
-  var sv = $('view-menu').querySelectorAll('[data-prsave]');
-  for (var i = 0; i < sv.length; i++) sv[i].addEventListener('click', function () {
-    var ix = +this.getAttribute('data-prsave');
+  /* 介助の項目：直したらその場で決める。描き直さないので、
+     入力中の文字やカーソルはそのまま残る。
+     名前が空の間は決めない（消す操作にはしない） */
+  var prItems = $('view-menu').querySelectorAll('[data-pritem]');
+  for (var i = 0; i < prItems.length; i++) prItems[i].addEventListener('input', function () {
+    var ix = +this.getAttribute('data-pritem');
     var nm = $('prName' + ix).value.trim();
-    if (!nm) { $('prName' + ix).focus(); return; }
+    if (!nm) return;
     var pr = parseInt($('prPrice' + ix).value, 10);
     var r3 = myRates();
     if (ix < r3.assistItems.length) {
       r3.assistItems[ix] = { name: nm, price: isNaN(pr) ? 0 : Math.max(0, pr) };
       saveRates(r3);
     }
-    priceMsg = '項目を決めました';
-    renderPrice();
-  });
-  var dl = $('view-menu').querySelectorAll('[data-prdel]');
-  for (var j = 0; j < dl.length; j++) dl[j].addEventListener('click', function () {
-    var ix2 = +this.getAttribute('data-prdel');
-    var r4 = myRates();
-    r4.assistItems.splice(ix2, 1);
-    saveRates(r4);
-    priceMsg = '消しました';
-    renderPrice();
   });
   $('prAdd').addEventListener('click', function () {
     var nm2 = $('prNewName').value.trim();
@@ -4450,7 +4478,7 @@ function checkNotifySounds() {
 /* ---------- 初期の流れ（?first=1 の時だけ開く、試作用の独立した入り口） ----------
    設計：first-run-design-20261207＋あつの実機フィードバック（firstrun-feedback-20261207）。
    共有サーバー（store.js の先）には一切書かない。状態はこの端末の中（localStorage）だけ。
-   流れは「自分の事だけ（名前→料金→できる事→車両情報）→完了の画面→通常の画面」。
+   流れは「自分の事だけ（名前→料金→対応可能→車両情報）→完了の画面→通常の画面」。
    設定が終わったら first-run を抜けて、通常モードのタブ付き画面その物へ入る。
    患者さんと予約は初期設定に組み込まず、通常画面の既存の導線から入れる。
    後で項目と試しの予約の入口だけ、通常ホームに小さい枠で残す（通過した端末のみ） */
@@ -4466,7 +4494,7 @@ var FR = {
   vehicleDone: false, carType: '', carRide: '',
   graduated: false, dismissed: {},
   patients: [], reservations: [], invites: [],
-  ptDraft: { name: '', kana: '', phone: '' },
+  ptDraft: { lastName: '', firstName: '', lastKana: '', firstKana: '', phone: '' },
   karteId: null, bk: null, lastResId: null, returnRes: null
 };
 /* 地域ごとの料金の例（試作用）。料金画面では、選んだ地域の数字が最初から入る */
@@ -4644,9 +4672,9 @@ function frViewRegion() {
   $('frRegionBack').addEventListener('click', function () { frGo('s-price'); });
 }
 
-/* 段階2-3：できる事と資機材。選ぶだけ。「後で」も選べる */
+/* 段階2-3：対応可能と資機材。選ぶだけ。「後で」も選べる */
 function frViewSetupCando() {
-  var h = '<h2 class="sec">できる事を選んでください</h2>' +
+  var h = '<h2 class="sec">対応可能を選んでください</h2>' +
     '<div class="note" style="font-size:15px;margin-bottom:6px;">車に積んでいる物と、できる介助を全部選んでください。後から変えられます。</div>' +
     '<div class="optrow" id="frCandoRow">' +
     CT.CANDO_OPTS.map(function (c) { return '<button type="button" class="opt' + (FR.cando.indexOf(c) >= 0 ? ' on' : '') + '" data-v="' + c + '">' + c + '</button>'; }).join('') + '</div>' +
@@ -4711,7 +4739,7 @@ function frViewDone() {
     '<div class="kv"><div class="k">名前</div><div class="v">' + esc(FR.name) + 'さん</div></div>' +
     (FR.shop ? '<div class="kv"><div class="k">屋号</div><div class="v">' + esc(FR.shop) + '</div></div>' : '') +
     '<div class="kv"><div class="k">料金</div><div class="v">' + (FR.priceDone ? esc(FR.region) + '／' + FR.priceMin + '分ごとに ' + frYen(FR.priceYen) : 'まだ入れていません') + '</div></div>' +
-    '<div class="kv"><div class="k">できる事</div><div class="v">' + (FR.candoDone && FR.cando.length ? esc(FR.cando.join('、')) : 'まだ選んでいません') + '</div></div>' +
+    '<div class="kv"><div class="k">対応可能</div><div class="v">' + (FR.candoDone && FR.cando.length ? esc(FR.cando.join('、')) : 'まだ選んでいません') + '</div></div>' +
     '<div class="kv"><div class="k">車</div><div class="v">' + (FR.vehicleDone ? esc(FR.carType || '') + (FR.carRide ? '／車いすのまま' + esc(FR.carRide) : '') : 'まだ入れていません') + '</div></div>' +
     '<div style="margin-top:16px;"><button type="button" class="btn main big" id="frDoneGo">アプリを開く</button></div>';
   frSet('最初の設定', h);
@@ -4739,7 +4767,7 @@ function frExtrasHtml() {
     if (!d) return '';
     var items = [];
     if (!d.priceDone) items.push({ k: 'price', label: '料金を入れる' });
-    if (!d.candoDone) items.push({ k: 'cando', label: 'できる事を選ぶ' });
+    if (!d.candoDone) items.push({ k: 'cando', label: '対応可能を選ぶ' });
     if (!d.vehicleDone) items.push({ k: 'car', label: '車の事を入れる' });
     items = items.filter(function (x) { return !(d.dismissed && d.dismissed[x.k]); }).slice(0, 4);
     var showTrial = !(d.dismissed && d.dismissed.trial);
@@ -4797,7 +4825,7 @@ function frViewHome() {
     h += '<h2 class="sec">最初にやる事</h2>';
     if (todos.indexOf('pt') >= 0) h += '<button type="button" class="btn main big" id="frTodoPt" style="margin-bottom:10px;">患者さんを登録する</button>';
     if (todos.indexOf('price') >= 0) h += '<button type="button" class="pick" data-fr="price"><span class="n">料金を入れる</span><span class="s">広島市の料金が入っています。確かめてください</span></button>';
-    if (todos.indexOf('cando') >= 0) h += '<button type="button" class="pick" data-fr="cando"><span class="n">できる事を選ぶ</span><span class="s">車に積んでいる物と、できる介助です</span></button>';
+    if (todos.indexOf('cando') >= 0) h += '<button type="button" class="pick" data-fr="cando"><span class="n">対応可能を選ぶ</span><span class="s">車に積んでいる物と、できる介助です</span></button>';
     if (todos.indexOf('connect') >= 0) {
       var pend = FR.invites.filter(function (v) { return v.sent && !v.joined; }).length;
       h += '<button type="button" class="pick" data-fr="connect"><span class="n">業者さんと繋がる</span><span class="s">' + (pend ? '招待した相手は、まだ入っていません' : 'リンクをLINEで送ります') + '</span></button>';
@@ -4860,24 +4888,32 @@ function frViewHome() {
 /* 段階3：最初の患者さん。打つのは名前とフリガナだけ（電話番号は任意） */
 function frViewPtNew() {
   var d = FR.ptDraft;
+  /* 前の版の下書き（名前が1つの欄）は、空白で分けて読み直す */
+  if (d.name && !d.lastName) { var sp = splitNameParts(d.name); d.lastName = sp.last; d.firstName = sp.first; }
+  if (d.kana && !d.lastKana) { var sk = splitNameParts(d.kana); d.lastKana = sk.last; d.firstKana = sk.first; }
   var h = '<h2 class="sec">患者さんを登録します</h2>' +
-    '<label class="fl">名前</label><input type="text" id="frPtName" value="' + esc(d.name) + '" placeholder="例：田中 健一">' +
-    '<label class="fl">フリガナ</label><input type="text" id="frPtKana" value="' + esc(d.kana) + '" placeholder="例：タナカ ケンイチ">' +
+    nameFieldsHtml('frPt', '苗字（必ず）', '名前', d.lastName, d.firstName, '例：田中', '例：健一') +
+    nameFieldsHtml('frPtKana', '苗字のフリガナ', '名前のフリガナ', d.lastKana, d.firstKana, '例：タナカ', '例：ケンイチ') +
     '<label class="fl">電話番号（入れなくても大丈夫です）</label><input type="tel" id="frPtPhone" value="' + esc(d.phone) + '">' +
     frErrHtml() +
     '<div style="margin-top:16px;"><button type="button" class="btn main big" id="frPtGo">登録する</button></div>' +
     '<div style="margin-top:10px;"><button type="button" class="btn" id="frPtBack">戻る</button></div>';
   frSet('患者さんの登録', h);
-  $('frPtName').addEventListener('input', function () { FR.ptDraft.name = this.value; });
-  $('frPtKana').addEventListener('input', function () { FR.ptDraft.kana = this.value; });
+  $('frPtLast').addEventListener('input', function () { FR.ptDraft.lastName = this.value; });
+  $('frPtFirst').addEventListener('input', function () { FR.ptDraft.firstName = this.value; });
+  $('frPtKanaLast').addEventListener('input', function () { FR.ptDraft.lastKana = this.value; });
+  $('frPtKanaFirst').addEventListener('input', function () { FR.ptDraft.firstKana = this.value; });
   $('frPtPhone').addEventListener('input', function () { FR.ptDraft.phone = this.value; });
   $('frPtBack').addEventListener('click', function () { frGo('home'); });
   $('frPtGo').addEventListener('click', function () {
-    var nm = FR.ptDraft.name.trim(), kn = FR.ptDraft.kana.trim();
-    if (!nm || !kn) { FR.err = '名前とフリガナを入れてください。'; frSave(); renderFirstRun(); return; }
-    var p = { id: frId('frpt'), name: nm, kana: kn, phone: FR.ptDraft.phone.trim(), caution: '', places: [] };
+    var ln = (FR.ptDraft.lastName || '').trim(), fn = (FR.ptDraft.firstName || '').trim();
+    var lk = (FR.ptDraft.lastKana || '').trim(), fk = (FR.ptDraft.firstKana || '').trim();
+    if (!ln || !lk) { FR.err = '苗字と苗字のフリガナを入れてください。'; frSave(); renderFirstRun(); return; }
+    var p = { id: frId('frpt'), name: joinNameParts(ln, fn), lastName: ln, firstName: fn,
+      kana: joinNameParts(lk, fk), lastKana: lk, firstKana: fk,
+      phone: FR.ptDraft.phone.trim(), caution: '', places: [] };
     FR.patients.push(p);
-    FR.ptDraft = { name: '', kana: '', phone: '' };
+    FR.ptDraft = { lastName: '', firstName: '', lastKana: '', firstKana: '', phone: '' };
     FR.karteId = p.id;
     frGo('karte');
   });
