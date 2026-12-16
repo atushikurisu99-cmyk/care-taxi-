@@ -256,7 +256,6 @@
   }
   .planrow > * + * { margin-left: 9px; }
   .docimg { display: block; max-width: 200px; max-height: 140px; border: 2px solid #a8cfcb; border-radius: 10px; margin-top: 5px; }
-  .missing { font-size: 13.5px; font-weight: 800; color: #a35b00; margin-top: 3px; }
   .gpsline { font-size: 15.5px; font-weight: 800; color: #14424a; margin: 2px 0 10px; line-height: 1.5; }
   /* 距離と時間の目安（候補）。押すと採用され、金額と時間の目安に使われる */
   .estbox {
@@ -1017,15 +1016,13 @@ function shrinkImage(file, done) {
 function docBlock(dateLabel, imgLabel, dateVal, imgVal, dateId, fileId, delId) {
   var h = '<label class="fl">' + dateLabel + '</label>' +
     '<input type="date" id="' + dateId + '" value="' + esc(dateVal || '') + '">' +
-    (dateVal ? '' : '<div class="missing">まだ入れていません</div>') +
     '<label class="fl">' + imgLabel + '（入れなくても大丈夫です）</label>';
   if (imgVal) {
     h += '<img class="docimg" src="' + imgVal + '" alt="">' +
       '<div class="row" style="margin-top:7px;"><label class="btn small" for="' + fileId + '">写真を付け直す</label>' +
       '<button class="btn danger small" id="' + delId + '">写真を外す</button></div>';
   } else {
-    h += '<div class="missing">まだ入れていません</div>' +
-      '<div style="margin-top:5px;"><label class="btn small" for="' + fileId + '">写真を付ける</label></div>';
+    h += '<div style="margin-top:5px;"><label class="btn small" for="' + fileId + '">写真を付ける</label></div>';
   }
   h += '<input type="file" class="hiddenfile" id="' + fileId + '" accept="image/*">';
   return h;
@@ -3334,7 +3331,7 @@ function weekdayText(list) {
     .map(function (n) { return '月火水木金土日'.charAt((n + 6) % 7) + '曜'; }).join('・');
 }
 function kvHtml(k, v) {
-  return '<div class="kv"><div class="k">' + esc(k) + '</div><div class="v">' + (v ? esc(v) : '<span style="color:#7a8a82;">まだ入れていません</span>') + '</div></div>';
+  return '<div class="kv"><div class="k">' + esc(k) + '</div><div class="v">' + (v ? esc(v) : '') + '</div></div>';
 }
 
 function renderKarteList() {
@@ -3356,11 +3353,11 @@ function renderKarteList() {
       '<label class="fl">注意点</label><textarea id="npCaution" placeholder="例：玄関前に段差があります">' + esc(d.caution) + '</textarea>' +
       '</div>';
     h += foldHtml('npState', '状態と資機材',
-      (d.conditions.concat(d.equipment).join('、') || 'まだ入れていません'),
+      (d.conditions.concat(d.equipment).join('、') || ''),
       '<label class="fl">状態（当てはまる物を全部選んでください）</label>' + chipRow('npCond', COND_OPTS, d.conditions) +
       '<label class="fl">資機材</label>' + chipRow('npEquip', EQUIP_OPTS, d.equipment), npOpenFolds);
     h += foldHtml('npUsual', '普段の事',
-      (d.usualJob || d.usualHospital || weekdayText(d.weekdays) || 'まだ入れていません'),
+      (d.usualJob || d.usualHospital || weekdayText(d.weekdays) || ''),
       '<label class="fl">普段の仕事</label><input type="text" id="npJob" placeholder="例：透析の送迎" value="' + esc(d.usualJob) + '">' +
       '<label class="fl">かかりつけの病院</label><input type="text" id="npHosp" placeholder="例：広島市民病院" value="' + esc(d.usualHospital) + '">' +
       '<label class="fl">普段の曜日</label>' + chipRow('npWd', WEEKDAY_OPTS, d.weekdays) +
@@ -3368,7 +3365,7 @@ function renderKarteList() {
       '<label class="fl">よく行く場所の名前</label><input type="text" id="npPlace" placeholder="例：広島市民病院" value="' + esc(d.placeLabel) + '">' +
       '<label class="fl">その場所のメモ（入口や受付など）</label><input type="text" id="npPlaceNote" placeholder="例：正面入口・1階受付" value="' + esc(d.placeNote) + '">', npOpenFolds);
     h += foldHtml('npFamily', '家族の方',
-      (d.familyName || 'まだ入れていません'),
+      (d.familyName || ''),
       '<div class="note" style="margin-top:12px;">連絡先として残します。請求書の宛名は、登録の後でカルテの「お金の決め方」で決めます。</div>' +
       '<label class="fl">お名前</label><input type="text" id="npFamName" placeholder="例：山田花子" value="' + esc(d.familyName) + '">' +
       '<label class="fl">続柄</label><input type="text" id="npFamRel" placeholder="例：娘さん" value="' + esc(d.familyRelation) + '">' +
@@ -3519,13 +3516,12 @@ function renderKartePt() {
   h += '<div style="font-size:21px;font-weight:900;margin-bottom:2px;">' + esc(p.name) + 'さん</div>';
   var headSub = [p.furigana, (p.conditions || []).join('、')].filter(Boolean).join('　');
   if (headSub) h += '<div class="note" style="margin-bottom:8px;">' + esc(headSub) + '</div>';
-  /* 注意点だけは、畳まずにいつも出す */
-  h += '<div class="caution"><span class="ct">注意点</span>' +
-    (p.caution ? esc(p.caution) : '<span style="color:#7a8a82;">まだ入れていません。「基本の事」を開いて入れられます。</span>') + '</div>';
+  /* 注意点は、入っている時だけ畳まずに出す。空でも必須扱いはしない */
+  if (p.caution) h += '<div class="caution"><span class="ct">注意点</span>' + esc(p.caution) + '</div>';
 
   if (ownPt) {
     h += foldHtml('kBasic', '基本の事',
-      [p.phone, p.address].filter(Boolean).join('　') || 'まだ入れていません',
+      [p.phone, p.address].filter(Boolean).join('　') || '',
       nameFieldsHtml('k', '苗字（必ず）', '名前', kd.basic.lastName, kd.basic.firstName, '例：山田', '例：太郎') +
       nameFieldsHtml('kKana', '苗字のフリガナ', '名前のフリガナ', kd.basic.lastKana, kd.basic.firstKana, '例：やまだ', '例：たろう') +
       '<label class="fl">電話番号</label><input type="tel" id="kPhone" value="' + esc(kd.basic.phone) + '">' +
@@ -3533,7 +3529,7 @@ function renderKartePt() {
       '<label class="fl">注意点</label><textarea id="kCaution">' + esc(kd.basic.caution) + '</textarea>' +
       '<div style="margin-top:12px;"><button class="btn main" id="kBasicGo">この内容にする</button></div>', karteOpenFolds);
     h += foldHtml('kState', '状態と資機材',
-      (p.conditions || []).concat(p.equipment || []).join('、') || 'まだ入れていません',
+      (p.conditions || []).concat(p.equipment || []).join('、') || '',
       '<label class="fl">状態（当てはまる物を全部選んでください）</label>' + chipRow('kCond', COND_OPTS, kd.conditions) +
       '<label class="fl">資機材</label>' + chipRow('kEquip', EQUIP_OPTS, kd.equipment) +
       '<div style="margin-top:12px;"><button class="btn main" id="kStateGo">この内容にする</button></div>', karteOpenFolds);
@@ -3542,7 +3538,7 @@ function renderKartePt() {
         '<label class="fl">その場所のメモ（入口や受付など）</label><input type="text" data-kplacenote="' + xi + '" placeholder="例：正面入口・1階受付" value="' + esc(x.note) + '">';
     }).join('');
     h += foldHtml('kUsual', '普段の事',
-      [p.usualJob, p.usualHospital, weekdayText(p.usualWeekdays), (p.usualTimes || []).join('、')].filter(Boolean).join('　') || 'まだ入れていません',
+      [p.usualJob, p.usualHospital, weekdayText(p.usualWeekdays), (p.usualTimes || []).join('、')].filter(Boolean).join('　') || '',
       '<label class="fl">普段の仕事</label><input type="text" id="kJob" placeholder="例：透析の送迎" value="' + esc(kd.usual.job) + '">' +
       '<label class="fl">かかりつけの病院</label><input type="text" id="kHosp" placeholder="例：広島市民病院" value="' + esc(kd.usual.hospital) + '">' +
       '<label class="fl">普段の曜日</label>' + chipRow('kWd', WEEKDAY_OPTS, kd.usual.weekdays) +
@@ -3551,7 +3547,7 @@ function renderKartePt() {
       '<div style="margin-top:10px;"><button class="btn" id="kPlaceAdd">＋ 場所を足す</button></div>' +
       '<div style="margin-top:12px;"><button class="btn main" id="kUsualGo">この内容にする</button></div>', karteOpenFolds);
     h += foldHtml('kFamily', '家族の方',
-      [p.familyName, p.familyRelation, p.familyPhone].filter(Boolean).join('　') || 'まだ入れていません',
+      [p.familyName, p.familyRelation, p.familyPhone].filter(Boolean).join('　') || '',
       '<div class="note" style="margin-top:12px;">連絡先として残します。請求書の宛名は「お金の決め方」で決めます。</div>' +
       '<label class="fl">お名前</label><input type="text" id="kFamName" value="' + esc(kd.family.name) + '">' +
       '<label class="fl">続柄</label><input type="text" id="kFamRel" placeholder="例：娘さん" value="' + esc(kd.family.relation) + '">' +
@@ -3586,7 +3582,7 @@ function renderKartePt() {
         return esc(hc ? hc.name : '') + 'さん（' + esc(hh.from || '') + '〜' + esc(hh.to || '今') + '）';
       }).join('<br>') + '</div>';
     }
-    h += foldHtml('kCm', '担当のケアマネージャーさん', cm ? cm.name + 'さん' : 'まだ決まっていません', cmBody, karteOpenFolds);
+    h += foldHtml('kCm', '担当のケアマネージャーさん', cm ? cm.name + 'さん' : '', cmBody, karteOpenFolds);
     h += foldHtml('kMoney', 'お金の決め方', [moneyBaseLabel(p), moneyExtraText(p)].filter(Boolean).join('　'),
       '<div id="kMoneyBody" style="margin-top:12px;"></div>', karteOpenFolds);
   }
@@ -4771,9 +4767,9 @@ function frViewDone() {
     '<div class="note" style="font-size:15px;margin-bottom:12px;">自分の設定は、ひと通り終わりました。患者さんや予約は、これから自分のタイミングで入れてください。</div>' +
     '<div class="kv"><div class="k">名前</div><div class="v">' + esc(FR.name) + 'さん</div></div>' +
     (FR.shop ? '<div class="kv"><div class="k">屋号</div><div class="v">' + esc(FR.shop) + '</div></div>' : '') +
-    '<div class="kv"><div class="k">料金</div><div class="v">' + (FR.priceDone ? esc(FR.region) + '／' + FR.priceMin + '分ごとに ' + frYen(FR.priceYen) : 'まだ入れていません') + '</div></div>' +
-    '<div class="kv"><div class="k">対応可能</div><div class="v">' + (FR.candoDone && FR.cando.length ? esc(FR.cando.join('、')) : 'まだ選んでいません') + '</div></div>' +
-    '<div class="kv"><div class="k">車</div><div class="v">' + (FR.vehicleDone ? esc(FR.carType || '') + (FR.carRide ? '／車いすのまま' + esc(FR.carRide) : '') : 'まだ入れていません') + '</div></div>' +
+    '<div class="kv"><div class="k">料金</div><div class="v">' + (FR.priceDone ? esc(FR.region) + '／' + FR.priceMin + '分ごとに ' + frYen(FR.priceYen) : '<span style="color:#7a8a82;">後で</span>') + '</div></div>' +
+    '<div class="kv"><div class="k">対応可能</div><div class="v">' + (FR.candoDone && FR.cando.length ? esc(FR.cando.join('、')) : '<span style="color:#7a8a82;">後で</span>') + '</div></div>' +
+    '<div class="kv"><div class="k">車</div><div class="v">' + (FR.vehicleDone ? esc(FR.carType || '') + (FR.carRide ? '／車いすのまま' + esc(FR.carRide) : '') : '<span style="color:#7a8a82;">後で</span>') + '</div></div>' +
     '<div style="margin-top:16px;"><button type="button" class="btn main big" id="frDoneGo">アプリを開く</button></div>';
   frSet('最初の設定', h);
   $('frDoneGo').addEventListener('click', function () { frEnterNormal(); });
