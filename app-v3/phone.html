@@ -211,6 +211,14 @@
     background: #fff; font-size: 15.5px; font-weight: 800; cursor: pointer; font-family: inherit; color: #1c2b26;
   }
   .opt.on { background: #12838b; border-color: #12838b; color: #fff; }
+  /* 料金設定：見出しの右に距離制・時間制の切り替え。選んだ方だけ出す */
+  .prhead { display: flex; align-items: center; justify-content: space-between; margin: 16px 0 8px; }
+  .prhead h2.sec { margin: 0; }
+  .prhead .optrow { margin-bottom: 0; flex: none; }
+  .prhead .optrow > * { margin: 0 0 0 7px; }
+  .prgrid { display: grid; grid-template-columns: 1fr 1fr; }
+  .prgrid > div { padding-right: 8px; }
+  .prgrid > div:nth-child(even) { padding-right: 0; padding-left: 8px; }
   .note { font-size: 13.5px; color: #7a8a82; line-height: 1.55; }
   /* カルテの畳み：項目は充実させ、見出しの行だけを並べる。押すと開く */
   .fold { background:#fff; border:1px solid #dde6ea; border-radius:14px; margin-bottom:10px; box-shadow:0 2px 8px rgba(18,50,60,.07); overflow:hidden; }
@@ -521,6 +529,11 @@
 <script>
 'use strict';
 var S = CT.state;
+/* お金のボタン操作の順序（2026-12-16設計）
+   1段目：残りの払い方を1つ選ぶ（当日現金払い／請求書払い）
+   2段目：使う物に印を付ける（福祉タクシー券・障害者割引・介護保険の介助分・生活保護の移送費）
+   券の分を除いた残りが、1段目の払い方になる。
+   現場の細かい裁量（自治体ごとの券の条件、事前調整の有無など）は仕組みに入れない。 */
 var MEKEY = 'caretaxi-v3-me';
 var meId = null;
 try { meId = localStorage.getItem(MEKEY); } catch (e) {}
@@ -623,6 +636,114 @@ function sortedRes(list) {
     if (a.date !== b.date) return a.date < b.date ? -1 : 1;
     return CT.timeToMin(a.time) - CT.timeToMin(b.time);
   });
+}
+/* ---------- 割引とタクシー券（お金の別に重ねる物） ----------
+   金額 amount は割引後の合計で、タクシー券の分も含む。
+   現金や月締めで受け取る残りは、合計から券の分を引いた額。
+   券の分は発行元へ月ごとにまとめて換金請求する。 */
+function discountAmountOf(r) {
+  if (!r) return 0;
+  if (typeof r.discountAmount === 'number') return Math.max(0, r.discountAmount);
+  var items = (CT.amountItemsOf ? CT.amountItemsOf(r) : []) || [];
+  for (var i = 0; i < items.length; i++) {
+    if (items[i].kind === 'discount') return Math.abs(+items[i].amount || 0);
+  }
+  return 0;
+}
+function ticketAmountOf(r) {
+  if (!r || !r.taxiTicket) return 0;
+  var v = Math.max(0, +r.ticketAmount || 0);
+  var total = Math.max(0, +r.amount || 0);
+  return total ? Math.min(v, total) : v;
+}
+function dueAmountOf(r) {
+  return Math.max(0, (+((r && r.amount) || 0)) - ticketAmountOf(r));
+}
+function ticketIssuerOf(r) {
+  if (!r) return '';
+  if (r.ticketIssuer) return String(r.ticketIssuer).trim();
+  var pt = r.patientId ? CT.patient(r.patientId) : null;
+  return pt && pt.ticketIssuer ? String(pt.ticketIssuer).trim() : '';
+}
+function ticketGroupKey(r) { return 'ticket:' + ticketIssuerOf(r); }
+function ticketGroupLabel(r) {
+  var issuer = ticketIssuerOf(r);
+  return issuer ? issuer + 'の福祉タクシー券' : '福祉タクシー券';
+}
+/* 1段目：残りの払い方。古い記録の介護保険・生活保護は、払い方ではなく2段目の印として読む */
+function moneyBaseOf(x) { return (x && x.payPattern === 'bill') ? 'bill' : 'collect'; }
+function moneyBaseLabel(x) { return moneyBaseOf(x) === 'bill' ? '請求書払い' : '当日現金払い'; }
+/* 2段目：使う物の印 */
+function moneyExtrasOf(x) {
+  x = x || {};
+  return {
+    ticket: !!x.taxiTicket,
+    discount: !!x.disabilityDiscount,
+    insurance: !!x.careInsurance || x.payPattern === 'insurance',
+    welfare: !!x.welfareTransport || x.payPattern === 'welfare'
+  };
+}
+function moneyExtraText(x) {
+  var e = moneyExtrasOf(x), parts = [];
+  if (e.ticket) parts.push('福祉タクシー券');
+  if (e.discount) parts.push('障害者割引');
+  if (e.insurance) parts.push('介護保険の介助分');
+  if (e.welfare) parts.push('生活保護の移送費');
+  return parts.join('・');
+}
+function moneySummary(r) {
+  var due = dueAmountOf(r), ticket = ticketAmountOf(r), disc = discountAmountOf(r);
+  var e = moneyExtrasOf(r);
+  var head = moneyBaseOf(r) === 'collect' ? (due ? '現金 ' + CT.fmtMoney(due) : '')
+    : '請求書 ' + CT.fmtMoney(due);
+  var parts = head ? [head] : [];
+  if (ticket) parts.push('福祉タクシー券 ' + CT.fmtMoney(ticket));
+  if (disc) parts.push('障害者割引 −' + CT.fmtMoney(disc));
+  if (e.insurance) parts.push('介護保険の介助分あり');
+  if (e.welfare) parts.push('生活保護の移送費あり');
+  return parts.join('　');
+}
+/* 請求書の宛て先の名前（本人・家族・施設など） */
+function billDestNameOf(r) {
+  var pt = r.patientId ? CT.patient(r.patientId) : null;
+  var d = CT.billDestOfRes(r);
+  if (d.kind === 'family') return d.billName || '家族';
+  if (d.kind === 'payer') { var b = CT.billTo(d.billToId); if (b) return b.name; }
+  return pt ? pt.name : '本人';
+}
+/* 終わった仕事の金額を、請求先ごとに分けて出す行 */
+function claimLinesHtml(r) {
+  var due = dueAmountOf(r), ticket = ticketAmountOf(r), e = moneyExtrasOf(r);
+  var lines = [];
+  if (ticket) lines.push('福祉タクシー券　' + CT.fmtMoney(ticket) + '　→　' + esc(ticketIssuerOf(r) || '券の発行元') + 'へ換金請求');
+  if (due > 0 && moneyBaseOf(r) === 'collect') lines.push('現金　' + CT.fmtMoney(due) + '　→　当日受け取る');
+  if (due > 0 && moneyBaseOf(r) === 'bill') lines.push('請求書　' + CT.fmtMoney(due) + '　→　' + esc(billDestNameOf(r)) + 'へ請求');
+  if (e.insurance) lines.push('介護保険の介助分　→　国保連へ請求（介助の分だけ）');
+  if (e.welfare) lines.push('生活保護の移送費　→　決めた手続きのとおり');
+  return lines;
+}
+/* お金のボタン（1段目・2段目）。sel は payPattern と印を持つ物。
+   宛て先の選択は画面ごとに違うため、ここには入れない */
+function moneyStep1Html(prefix, sel) {
+  return '<label class="fl">1．残りの払い方（1つ選ぶ）</label><div class="optrow" id="' + prefix + 'Pay">' +
+    [['collect', '当日現金払い'], ['bill', '請求書払い']].map(function (k) {
+      return '<button type="button" class="opt' + (moneyBaseOf(sel) === k[0] ? ' on' : '') + '" data-v="' + k[0] + '">' + k[1] + '</button>';
+    }).join('') + '</div>';
+}
+function moneyStep2Html(prefix, sel) {
+  var e = moneyExtrasOf(sel);
+  return '<label class="fl">2．使う物（当てはまる物だけ）</label><div class="optrow" id="' + prefix + 'Extras">' +
+    '<button type="button" class="opt' + (e.ticket ? ' on' : '') + '" data-v="ticket">福祉タクシー券</button>' +
+    '<button type="button" class="opt' + (e.discount ? ' on' : '') + '" data-v="discount">障害者割引（運賃1割引）</button>' +
+    '<button type="button" class="opt' + (e.insurance ? ' on' : '') + '" data-v="insurance">介護保険の介助分</button>' +
+    '<button type="button" class="opt' + (e.welfare ? ' on' : '') + '" data-v="welfare">生活保護の移送費</button></div>' +
+    '<div class="note">券の分を除いた残りが、1の払い方になります。</div>';
+}
+function toggleMoneyExtra(sel, v) {
+  if (v === 'ticket') sel.taxiTicket = !sel.taxiTicket;
+  else if (v === 'discount') sel.disabilityDiscount = !sel.disabilityDiscount;
+  else if (v === 'insurance') sel.careInsurance = !moneyExtrasOf(sel).insurance;
+  else if (v === 'welfare') sel.welfareTransport = !moneyExtrasOf(sel).welfare;
 }
 function unreadInst(r) {
   var n = (r.instructions || []).length;
@@ -1310,7 +1431,7 @@ function jobCard(r, withButtons, compact) {
     '<div class="top"><span class="time">' + CT.fmtDateShort(r.date) + ' ' + esc(CT.fmtTime(r)) + '</span>' +
     '<span class="name">' + personIcon() + esc(p ? p.name : '') + 'さん</span><span class="grow"></span>' + chip(r.stage) + '</div>' +
     kindPill(r.jobType) + routeLines(r);
-  if (r.payPattern === 'collect') h += '<div class="sub strong" style="color:#7a5410;">当日現金払いで ' + CT.fmtMoney(r.amount) + ' を受け取ります</div>';
+  if (moneyBaseOf(r) === 'collect') h += '<div class="sub strong" style="color:#7a5410;">当日、' + esc(moneySummary(r)) + 'を受け取ります</div>';
   h += instLine(r);
   if (withButtons) {
     var aIss = acceptIssues(r);
@@ -1331,7 +1452,7 @@ function heroCard(r, isDoing) {
     '<div class="hname">' + personIcon() + esc(p ? p.name : '') + 'さん</div>' +
     kindPill(r.jobType) + routeLines(r);
   if (p && p.caution) h += '<div class="hcaution">気をつける事：' + esc(p.caution) + '</div>';
-  if (r.payPattern === 'collect') h += '<div class="hsub" style="font-weight:800;color:#7a5410;">当日現金払いで ' + CT.fmtMoney(r.amount) + ' を受け取ります</div>';
+  if (moneyBaseOf(r) === 'collect') h += '<div class="hsub" style="font-weight:800;color:#7a5410;">当日、' + esc(moneySummary(r)) + 'を受け取ります</div>';
   h += instLine(r);
   h += arrivalLines(r);
   if (isDoing && gpsNextTarget(r)) h += '<div class="hsub" id="gpsLine"></div>';
@@ -1537,11 +1658,9 @@ function renderDetail() {
   if (r.conditions && r.conditions.length) h += '<div class="kv"><div class="k">状態</div><div class="v">' + esc(r.conditions.join('、')) + '</div></div>';
   if (r.equipment && r.equipment.length) h += '<div class="kv"><div class="k">資機材</div><div class="v">' + esc(r.equipment.join('、')) + '</div></div>';
   if (r.attendant) h += '<div class="kv"><div class="k">付き添い</div><div class="v">' + esc(r.attendant) + '</div></div>';
-  if (r.payPattern === 'collect') {
-    h += '<div class="collectbox"><div class="lab">当日現金払いの金額（税込）</div><div class="amt">' + CT.fmtMoney(r.amount) + '</div></div>';
-  } else {
-    h += '<div class="kv"><div class="k">金額（税込）</div><div class="v">' + CT.fmtMoney(r.amount) + '</div></div>';
-  }
+  h += '<div class="collectbox"><div class="lab">' + (r.stage === 'done' ? '終わった仕事のお金（税込）' : 'お金（税込）') + '</div>' +
+    '<div class="amt" style="font-size:21px;">合計 ' + CT.fmtMoney(r.amount) + '</div>' +
+    '<div class="note" style="font-size:15px;line-height:1.7;">' + claimLinesHtml(r).join('<br>') + '</div></div>';
   var amtItems = CT.amountItemsOf ? CT.amountItemsOf(r) : [];
   if (amtItems.length > 1 || (amtItems.length === 1 && amtItems[0].kind !== 'other')) {
     h += '<div class="kv"><div class="k">内訳</div><div class="v">' +
@@ -1558,12 +1677,12 @@ function renderDetail() {
       if (r.cashHandling === 'collectLater') h += '<div class="note">相手が受け取った現金は、別に受け取ります。</div>';
     }
   }
-  if (r.stage === 'done' && r.payPattern === 'collect' && r.cashHandling !== 'partnerSales' && (isMine(r) || r.createdBy === meId)) {
+  if (r.stage === 'done' && moneyBaseOf(r) === 'collect' && dueAmountOf(r) > 0 && r.cashHandling !== 'partnerSales' && (isMine(r) || r.createdBy === meId)) {
     var cr = r.cashReceived || null;
     h += '<h2 class="sec">現金</h2>';
     if (cr) h += '<div class="note" style="font-weight:800;">現金を受け取りました（' + CT.fmtMoney(cr.amount) + (cr.at ? '・' + esc(cr.at) : '') + '）</div>';
     h += '<label class="fl">受け取った金額（税込・円）</label>' +
-      '<div class="row"><input type="number" id="dCashAmt" inputmode="numeric" value="' + esc(cr ? cr.amount : (r.amount || '')) + '" style="margin-right:9px;">' +
+      '<div class="row"><input type="number" id="dCashAmt" inputmode="numeric" value="' + esc(cr ? cr.amount : (dueAmountOf(r) || '')) + '" style="margin-right:9px;">' +
       '<button class="btn main" id="dCashGo" style="white-space:nowrap;">' + (cr ? '金額を直す' : '現金を受け取った') + '</button></div>';
   }
   h += '<div style="margin-top:14px;">';
@@ -1686,6 +1805,8 @@ function startBook(presetDate) {
     jobType: '', fromPlace: '', toPlace: '', conditions: [], equipment: [], attendant: '',
     assistSel: [], estKm: null, estMin: null, estCandKm: null, estCandMin: null, estAdopted: false, amountManual: false,
     amount: '', payPattern: 'collect', billKind: null, billToId: null, durationMin: 60,
+    taxiTicket: false, ticketAmount: '', ticketIssuer: '', disabilityDiscount: false,
+    careInsurance: false, welfareTransport: false,
     doneId: null
   };
   homeMode = 'book';
@@ -1719,10 +1840,17 @@ function choosePatient(p) {
   reg.jobType = (last && last.jobType) || p.usualJob || '';
   reg.conditions = ((last && last.conditions) || p.conditions || []).slice();
   reg.equipment = ((last && last.equipment) || p.equipment || []).slice();
-  reg.payPattern = (last && last.payPattern) || p.payPattern || 'collect';
+  /* お金はカルテの普段の決め方を自動で入れる。違う日だけ予約画面で変える */
+  reg.payPattern = moneyBaseOf(p.payPattern ? p : (last || p));
+  reg.taxiTicket = !!p.taxiTicket;
+  reg.ticketIssuer = p.ticketIssuer || (last && last.ticketIssuer) || '';
+  reg.ticketAmount = p.ticketAmount || (last && last.taxiTicket ? last.ticketAmount : '') || '';
+  reg.disabilityDiscount = !!p.disabilityDiscount;
+  reg.careInsurance = moneyExtrasOf(p).insurance;
+  reg.welfareTransport = moneyExtrasOf(p).welfare;
   var pdest = CT.billDestOfPatient(p);
-  reg.billKind = (last && last.billKind) || pdest.kind;
-  reg.billToId = (last && last.billToId) || pdest.billToId;
+  reg.billKind = pdest.kind || (last && last.billKind) || null;
+  reg.billToId = pdest.billToId || (last && last.billToId) || null;
   reg.fromPlace = (last && last.fromPlace) || '';
   reg.toPlace = (last && last.toPlace) || '';
   if (!last) {
@@ -1741,9 +1869,10 @@ function choosePatient(p) {
     CT.amountItemsOf(last).forEach(function (it) {
       if (it.kind === 'fare') reg.amountFare = it.amount || '';
       else if (it.kind === 'assist') reg.amountAssist = it.amount || '';
-      else reg.amountOther = it.amount || '';
+      else if (it.kind !== 'discount') reg.amountOther = it.amount || '';
     });
-    reg.amount = last.amount;
+    var grossLast = (+reg.amountFare || 0) + (+reg.amountAssist || 0) + (+reg.amountOther || 0);
+    reg.amount = grossLast ? grossLast - (reg.disabilityDiscount ? Math.floor((+reg.amountFare || 0) * 0.1) : 0) : last.amount;
     reg.amountManual = true;
   }
   /* 日付は普段の曜日の次の日。決まっていなければ空のまま（推測で埋めない） */
@@ -1862,32 +1991,119 @@ function saveRates(rates) {
   CT.save();
 }
 /* ---------- 地域の運賃表（料金設定の初期値の元） ----------
-   運賃は地域ごとに違うので、初期値は地域の運賃表から入れる。
-   試作では、裏付けの取れた広島の公表値だけを入れる。他の地域は、
-   運賃表が確認できてから足す（無い地域は初期値を出さず、自分で入れる形） */
+   全国対応を初期から想定し、47都道府県・80地区を全部入れる。
+   値は各運輸局の公示（2026年12月1日確認分）の普通車・上限運賃。
+   時間制は30分ごとの額（初乗1時間の地区は30分の加算額）。
+   熊本ブロックは2026年12月21日から適用の額。沖縄離島地区は
+   沖縄総合事務局の公示の額。初期値なので、入れた後は本人が直す */
+var FARE_PREFS = [['01','北海道'], ['02','青森県'], ['03','岩手県'], ['04','宮城県'], ['05','秋田県'], ['06','山形県'], ['07','福島県'], ['08','茨城県'], ['09','栃木県'], ['10','群馬県'], ['11','埼玉県'], ['12','千葉県'], ['13','東京都'], ['14','神奈川県'], ['15','新潟県'], ['16','富山県'], ['17','石川県'], ['18','福井県'], ['19','山梨県'], ['20','長野県'], ['21','岐阜県'], ['22','静岡県'], ['23','愛知県'], ['24','三重県'], ['25','滋賀県'], ['26','京都府'], ['27','大阪府'], ['28','兵庫県'], ['29','奈良県'], ['30','和歌山県'], ['31','鳥取県'], ['32','島根県'], ['33','岡山県'], ['34','広島県'], ['35','山口県'], ['36','徳島県'], ['37','香川県'], ['38','愛媛県'], ['39','高知県'], ['40','福岡県'], ['41','佐賀県'], ['42','長崎県'], ['43','熊本県'], ['44','大分県'], ['45','宮崎県'], ['46','鹿児島県'], ['47','沖縄県']];
 var FARE_TABLES = [
-  { id: 'hiroshima', name: '広島県', prefCode: '34',
-    distance: { baseFare: 800, baseKm: 1.5, addFare: 100, addM: 300 },
-    time: { timeFare: 3600, timeUnitMin: 30 } }
+  { id: '01-1', pref: '01', name: '札幌・小樽地区', baseFare: 600, baseKm: 1.05, addFare: 100, addM: 272, timeFare: 3900 },
+  { id: '01-2', pref: '01', name: '千歳・空知・後志地区', baseFare: 740, baseKm: 1.4, addFare: 100, addM: 293, timeFare: 3620 },
+  { id: '01-3', pref: '01', name: '旭川地区', baseFare: 750, baseKm: 1.31, addFare: 100, addM: 281, timeFare: 4320 },
+  { id: '01-4', pref: '01', name: '函館A地区', baseFare: 700, baseKm: 1.35, addFare: 100, addM: 267, timeFare: 3880 },
+  { id: '01-5', pref: '01', name: '函館B地区', baseFare: 700, baseKm: 1.4, addFare: 100, addM: 276, timeFare: 3710 },
+  { id: '01-6', pref: '01', name: '室蘭地区', baseFare: 700, baseKm: 1.3, addFare: 100, addM: 275, timeFare: 3770 },
+  { id: '01-7', pref: '01', name: '釧路地区', baseFare: 800, baseKm: 1.4, addFare: 100, addM: 259, timeFare: 4020 },
+  { id: '01-8', pref: '01', name: '帯広地区', baseFare: 760, baseKm: 1.4, addFare: 80, addM: 226, timeFare: 3740 },
+  { id: '01-9', pref: '01', name: '北見地区', baseFare: 750, baseKm: 1.4, addFare: 100, addM: 293, timeFare: 3720 },
+  { id: '02-1', pref: '02', name: '青森地区', baseFare: 700, baseKm: 0.9, addFare: 100, addM: 256, timeFare: 3740 },
+  { id: '03-1', pref: '03', name: '岩手A地区', baseFare: 700, baseKm: 1, addFare: 100, addM: 266, timeFare: 3530 },
+  { id: '03-2', pref: '03', name: '岩手B地区', baseFare: 700, baseKm: 1, addFare: 100, addM: 271, timeFare: 3530 },
+  { id: '04-1', pref: '04', name: '仙台地区', baseFare: 700, baseKm: 1.3, addFare: 100, addM: 275, timeFare: 3520 },
+  { id: '04-2', pref: '04', name: '宮城地区', baseFare: 800, baseKm: 1.2, addFare: 100, addM: 254, timeFare: 3980 },
+  { id: '05-1', pref: '05', name: '秋田地区', baseFare: 600, baseKm: 1, addFare: 100, addM: 206, timeFare: 4270 },
+  { id: '06-1', pref: '06', name: '山形地区', baseFare: 700, baseKm: 1.2, addFare: 100, addM: 240, timeFare: 4220 },
+  { id: '07-1', pref: '07', name: '福島地区', baseFare: 700, baseKm: 1, addFare: 100, addM: 260, timeFare: 3670 },
+  { id: '08-1', pref: '08', name: '茨城地区', baseFare: 500, baseKm: 1, addFare: 100, addM: 231, timeFare: 3850 },
+  { id: '09-1', pref: '09', name: '栃木地区', baseFare: 500, baseKm: 0.9, addFare: 100, addM: 221, timeFare: 4140 },
+  { id: '10-1', pref: '10', name: '群馬A地区', baseFare: 600, baseKm: 1.237, addFare: 100, addM: 239, timeFare: 4040 },
+  { id: '10-2', pref: '10', name: '群馬B地区', baseFare: 600, baseKm: 1.1, addFare: 100, addM: 189, timeFare: 4670 },
+  { id: '11-1', pref: '11', name: '埼玉南部地区', baseFare: 500, baseKm: 1.027, addFare: 100, addM: 213, timeFare: 4020 },
+  { id: '11-2', pref: '11', name: '埼玉北部地区', baseFare: 500, baseKm: 0.941, addFare: 100, addM: 233, timeFare: 3990 },
+  { id: '12-1', pref: '12', name: '千葉地区', baseFare: 500, baseKm: 1.06, addFare: 100, addM: 221, timeFare: 4050 },
+  { id: '13-1', pref: '13', name: '特別区・武三地区', baseFare: 500, baseKm: 1, addFare: 100, addM: 232, timeFare: 2700 },
+  { id: '13-2', pref: '13', name: '多摩地区', baseFare: 500, baseKm: 1, addFare: 100, addM: 211, timeFare: 3790 },
+  { id: '13-3', pref: '13', name: '東京島しょ地区', baseFare: 790, baseKm: 2, addFare: 80, addM: 214, timeFare: 3330 },
+  { id: '14-1', pref: '14', name: '京浜地区', baseFare: 500, baseKm: 1, addFare: 100, addM: 214, timeFare: 2730 },
+  { id: '14-2', pref: '14', name: '相模・鎌倉地区', baseFare: 500, baseKm: 1, addFare: 100, addM: 223, timeFare: 4020 },
+  { id: '14-3', pref: '14', name: '小田原地区', baseFare: 600, baseKm: 1.1, addFare: 100, addM: 209, timeFare: 4430 },
+  { id: '15-1', pref: '15', name: '新潟A地区', baseFare: 700, baseKm: 1.01, addFare: 100, addM: 274, timeFare: 3650 },
+  { id: '15-2', pref: '15', name: '新潟B地区', baseFare: 700, baseKm: 1.08, addFare: 100, addM: 226, timeFare: 4150 },
+  { id: '16-1', pref: '16', name: '富山地区', baseFare: 600, baseKm: 0.93, addFare: 100, addM: 195, timeFare: 4400 },
+  { id: '17-1', pref: '17', name: '石川地区', baseFare: 700, baseKm: 1.22, addFare: 100, addM: 226, timeFare: 4350 },
+  { id: '18-1', pref: '18', name: '福井地区', baseFare: 650, baseKm: 1.06, addFare: 100, addM: 233, timeFare: 4300 },
+  { id: '19-1', pref: '19', name: '山梨A地区', baseFare: 600, baseKm: 1.1, addFare: 100, addM: 231, timeFare: 4490 },
+  { id: '19-2', pref: '19', name: '山梨B地区', baseFare: 600, baseKm: 1.2, addFare: 100, addM: 229, timeFare: 4000 },
+  { id: '20-1', pref: '20', name: '長野地区', baseFare: 700, baseKm: 1.06, addFare: 100, addM: 200, timeFare: 4550 },
+  { id: '21-1', pref: '21', name: '岐阜地区', baseFare: 660, baseKm: 1.03, addFare: 100, addM: 227, timeFare: 4450 },
+  { id: '21-2', pref: '21', name: '飛騨地区', baseFare: 650, baseKm: 1.03, addFare: 100, addM: 203, timeFare: 4600 },
+  { id: '22-1', pref: '22', name: '静岡地区', baseFare: 700, baseKm: 1.17, addFare: 100, addM: 285, timeFare: 3850 },
+  { id: '22-2', pref: '22', name: '伊豆地区', baseFare: 700, baseKm: 1.15, addFare: 100, addM: 248, timeFare: 4050 },
+  { id: '22-3', pref: '22', name: '泉地区', baseFare: 600, baseKm: 1.1, addFare: 100, addM: 209, timeFare: 4430 },
+  { id: '23-1', pref: '23', name: '名古屋地区', baseFare: 500, baseKm: 0.91, addFare: 100, addM: 232, timeFare: 4050 },
+  { id: '23-2', pref: '23', name: '尾張・三河地区', baseFare: 650, baseKm: 1.05, addFare: 100, addM: 228, timeFare: 4250 },
+  { id: '24-1', pref: '24', name: '三重地区', baseFare: 700, baseKm: 1.18, addFare: 100, addM: 231, timeFare: 4000 },
+  { id: '24-2', pref: '24', name: '紀宝地区', baseFare: 650, baseKm: 1.2, addFare: 100, addM: 250, timeFare: 3000 },
+  { id: '25-1', pref: '25', name: '滋賀地区', baseFare: 500, baseKm: 0.9, addFare: 100, addM: 218, timeFare: 2850 },
+  { id: '26-1', pref: '26', name: '京都市域地区', baseFare: 500, baseKm: 0.9, addFare: 100, addM: 255, timeFare: 3200 },
+  { id: '26-2', pref: '26', name: '京都北部地区', baseFare: 600, baseKm: 1.2, addFare: 100, addM: 210, timeFare: 2900 },
+  { id: '27-1', pref: '27', name: '大阪地区', baseFare: 600, baseKm: 1.2, addFare: 100, addM: 231, timeFare: 3450 },
+  { id: '28-1', pref: '28', name: '神戸市域地区', baseFare: 700, baseKm: 1.3, addFare: 100, addM: 225, timeFare: 3600 },
+  { id: '28-2', pref: '28', name: '兵庫地区', baseFare: 700, baseKm: 1.2, addFare: 100, addM: 225, timeFare: 3000 },
+  { id: '29-1', pref: '29', name: '奈良地区', baseFare: 750, baseKm: 1.3, addFare: 100, addM: 246, timeFare: 3100 },
+  { id: '30-1', pref: '30', name: '和歌山地区', baseFare: 650, baseKm: 1.2, addFare: 100, addM: 250, timeFare: 3000 },
+  { id: '31-1', pref: '31', name: '鳥取地区', baseFare: 800, baseKm: 1.45, addFare: 100, addM: 275, timeFare: 3700 },
+  { id: '32-1', pref: '32', name: '島根本土地区', baseFare: 800, baseKm: 1.31, addFare: 100, addM: 229, timeFare: 4500 },
+  { id: '32-2', pref: '32', name: '隠岐地区', baseFare: 780, baseKm: 1.5, addFare: 100, addM: 260, timeFare: 3700 },
+  { id: '33-1', pref: '33', name: '岡山地区', baseFare: 700, baseKm: 1.1, addFare: 100, addM: 250, timeFare: 4000 },
+  { id: '34-1', pref: '34', name: '広島市域地区', baseFare: 800, baseKm: 1.45, addFare: 100, addM: 300, timeFare: 3600 },
+  { id: '34-2', pref: '34', name: '広島地区', baseFare: 800, baseKm: 1.42, addFare: 100, addM: 288, timeFare: 3600 },
+  { id: '35-1', pref: '35', name: '山口地区', baseFare: 800, baseKm: 1.42, addFare: 100, addM: 275, timeFare: 3400 },
+  { id: '36-1', pref: '36', name: '徳島地区', baseFare: 750, baseKm: 1.5, addFare: 100, addM: 310, timeFare: 3050 },
+  { id: '37-1', pref: '37', name: '香川地区', baseFare: 800, baseKm: 1.5, addFare: 100, addM: 275, timeFare: 3400 },
+  { id: '37-2', pref: '37', name: '小豆島地区', baseFare: 650, baseKm: 1.5, addFare: 100, addM: 257, timeFare: 2900 },
+  { id: '38-1', pref: '38', name: '愛媛地区', baseFare: 600, baseKm: 1, addFare: 100, addM: 315, timeFare: 3300 },
+  { id: '39-1', pref: '39', name: '高知地区', baseFare: 650, baseKm: 1, addFare: 100, addM: 298, timeFare: 3550 },
+  { id: '40-1', pref: '40', name: '福岡市域ブロック', baseFare: 600, baseKm: 1.1, addFare: 100, addM: 287, timeFare: 2780 },
+  { id: '40-2', pref: '40', name: '北九州市域ブロック', baseFare: 860, baseKm: 1.6, addFare: 80, addM: 253, timeFare: 2570 },
+  { id: '40-3', pref: '40', name: '福岡ブロック', baseFare: 780, baseKm: 1.5, addFare: 80, addM: 255, timeFare: 2470 },
+  { id: '41-1', pref: '41', name: '佐賀ブロック', baseFare: 900, baseKm: 1.5, addFare: 100, addM: 276, timeFare: 2840 },
+  { id: '42-1', pref: '42', name: '長崎本土ブロック', baseFare: 770, baseKm: 1, addFare: 100, addM: 263, timeFare: 2950 },
+  { id: '42-2', pref: '42', name: '長崎離島ブロック', baseFare: 680, baseKm: 1.3, addFare: 100, addM: 309, timeFare: 2390 },
+  { id: '43-1', pref: '43', name: '熊本ブロック', baseFare: 700, baseKm: 1.2, addFare: 100, addM: 312, timeFare: 2640 },
+  { id: '44-1', pref: '44', name: '大分ブロック', baseFare: 650, baseKm: 1, addFare: 100, addM: 299, timeFare: 2960 },
+  { id: '45-1', pref: '45', name: '宮崎ブロック', baseFare: 600, baseKm: 1, addFare: 100, addM: 285, timeFare: 2780 },
+  { id: '46-1', pref: '46', name: '鹿児島ブロック', baseFare: 770, baseKm: 1.3, addFare: 50, addM: 145, timeFare: 2730 },
+  { id: '46-2', pref: '46', name: '奄美ブロック', baseFare: 600, baseKm: 1.3, addFare: 100, addM: 370, timeFare: 2050 },
+  { id: '47-1', pref: '47', name: '沖縄本島地区', baseFare: 650, baseKm: 1.65, addFare: 100, addM: 350, timeFare: 2550 },
+  { id: '47-2', pref: '47', name: '沖縄離島地区', baseFare: 500, baseKm: 1.136, addFare: 100, addM: 463, timeFare: 2200 },
 ];
 function fareTableById(id) {
   for (var i = 0; i < FARE_TABLES.length; i++) if (FARE_TABLES[i].id === id) return FARE_TABLES[i];
   return null;
 }
-/* 座標から地域の運賃表を引く（国土地理院の逆引き。キーは要らない）。
-   市区町村コードの先頭2桁（都道府県）で照らす。合う表が無ければ null */
-function regionFromCoords(lat, lng) {
+function fareTablesByPref(pref) {
+  return FARE_TABLES.filter(function (t) { return t.pref === pref; });
+}
+function farePrefName(pref) {
+  for (var i = 0; i < FARE_PREFS.length; i++) if (FARE_PREFS[i][0] === pref) return FARE_PREFS[i][1];
+  return '';
+}
+/* 座標から都道府県を引く（国土地理院の逆引き。キーは要らない）。
+   市区町村コードの先頭2桁が都道府県。分からなければ null。
+   地区は都道府県だけでは決まらない所があるので、地区は本人が選ぶ */
+function prefFromCoords(lat, lng) {
   var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
   var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 8000) : null;
   var opt = ctrl ? { signal: ctrl.signal } : {};
-  return fetch('https://mreversegeocode.gsi.go.jp/reverse-geocoder/LonLatToAddress?lat=' + lat + '&lon=' + lng, opt)
+  return fetch('https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress?lat=' + lat + '&lon=' + lng, opt)
     .then(function (res) { if (timer) clearTimeout(timer); return res.json(); })
     .then(function (j) {
       var cd = (j && j.results && j.results.muniCd) ? String(j.results.muniCd) : '';
       if (!cd) return null;
       var pref = cd.slice(0, 2);
-      for (var i = 0; i < FARE_TABLES.length; i++) if (FARE_TABLES[i].prefCode === pref) return FARE_TABLES[i];
-      return null;
+      return farePrefName(pref) ? pref : null;
     }).catch(function () { return null; });
 }
 /* 介助の選択肢（自分の料金設定に登録した項目から作る） */
@@ -1915,6 +2131,8 @@ function regBreakdown() {
   reg.assistSel.forEach(function (s) {
     parts.push(s.name + ' ' + (s.price || 0).toLocaleString('ja-JP') + '円');
   });
+  if (reg.disabilityDiscount && f) parts.push('障害者割引 −' + Math.floor(f * 0.1).toLocaleString('ja-JP') + '円');
+  if (reg.taxiTicket && +reg.ticketAmount) parts.push('福祉タクシー券 ' + (+reg.ticketAmount).toLocaleString('ja-JP') + '円');
   return parts.join(' ＋ ');
 }
 /* 金額の自動計算：方式ごとの運賃＋選んだ介助の合計。金額欄を手で直したら、そちらを優先する */
@@ -1927,7 +2145,7 @@ function recalcRegAmount() {
      選んだ介助の分は金額に乗せる。運賃が入っていない事は合計の窓で伝える */
   if (f === null && asum === 0) { updateTotalBar(); return; }
   var other = +($('rgAmtOther') ? $('rgAmtOther').value : (reg.amountOther || 0)) || 0;
-  var sum = (f || 0) + asum + other;
+  var sum = (f || 0) + asum + other - (reg.disabilityDiscount ? Math.floor((f || 0) * 0.1) : 0);
   reg.amount = sum;
   var inp = $('rgAmount');
   if (inp) inp.value = sum;
@@ -1964,8 +2182,32 @@ function updateTotalBar() {
     reg.assistSel.forEach(function (s) { asum += (s.price || 0); });
     if (reg.assistSel.length) parts.push('介助 ' + asum.toLocaleString('ja-JP') + '円');
   }
-  sub.textContent = parts.join('　＋　');
+  var fareInp = $('rgAmtFare');
+  var fareNow = fareInp ? (+fareInp.value || 0) : (farePart() || 0);
+  if (reg.disabilityDiscount) {
+    parts.push(fareNow ? '障害者割引 −' + Math.floor(fareNow * 0.1).toLocaleString('ja-JP') + '円' : '運賃を入れると1割引が出ます');
+  }
+  if (reg.taxiTicket) {
+    var tk = Math.max(0, +reg.ticketAmount || 0);
+    var due = Math.max(0, (+v || 0) - tk);
+    parts.push('福祉タクシー券 ' + tk.toLocaleString('ja-JP') + '円');
+    parts.push((reg.payPattern === 'collect' ? '現金 ' : '請求書 ') + due.toLocaleString('ja-JP') + '円');
+  }
+  sub.textContent = parts.join('　');
   sub.style.display = parts.length ? '' : 'none';
+  var mn = $('rgMoneyNote');
+  if (mn) {
+    var lines = [];
+    if (reg.disabilityDiscount && fareNow) lines.push('障害者割引で、運賃から ' + Math.floor(fareNow * 0.1).toLocaleString('ja-JP') + '円 引いています。介助料は割引の対象にしていません。');
+    if (reg.taxiTicket) {
+      var tk2 = Math.max(0, +reg.ticketAmount || 0);
+      lines.push('福祉タクシー券 ' + tk2.toLocaleString('ja-JP') + '円 は、月ごとにまとめて換金請求します。残り ' +
+        Math.max(0, (+v || 0) - tk2).toLocaleString('ja-JP') + '円 が' +
+        (reg.payPattern === 'collect' ? '現金です。' : '請求書です。'));
+    }
+    mn.textContent = lines.join(' ');
+    mn.style.display = lines.length ? '' : 'none';
+  }
 }
 /* 料金が未設定の時の案内（金額の目安は設定してから出る） */
 function fareNoteHtml() {
@@ -2254,14 +2496,16 @@ function renderBook() {
     '<label class="fl">合計（税込・円）</label><input type="number" id="rgAmount" inputmode="numeric" value="' + esc(reg.amount) + '" placeholder="例：4200">' +
     fareNoteHtml() +
     assistFeeHtml() +
+    '<div class="note" id="rgMoneyNote" style="display:none;"></div>' +
     '<label class="fl">かかる時間の目安</label><div class="optrow" id="rgDur">' +
     [30, 60, 90, 120].map(function (c) { return '<button class="opt' + (reg.durationMin === c ? ' on' : '') + '" data-v="' + c + '">' + c + '分</button>'; }).join('') + '</div>' +
     '<label class="fl">患者さんの状態（当てはまる物を全部）</label><div class="optrow" id="rgCond">' +
     COND_OPTS.map(function (c) { return '<button class="opt' + (reg.conditions.indexOf(c) >= 0 ? ' on' : '') + '" data-v="' + c + '">' + c + '</button>'; }).join('') + '</div>' +
     '<label class="fl">資機材</label><div class="optrow" id="rgEq">' +
     EQUIP_OPTS.map(function (c) { return '<button class="opt' + (reg.equipment.indexOf(c) >= 0 ? ' on' : '') + '" data-v="' + c + '">' + c + '</button>'; }).join('') + '</div>' +
-    '<label class="fl">お金の別</label><div class="optrow" id="rgPay">' +
-    Object.keys(CT.PAYPATTERN).map(function (k) { return '<button class="opt' + (reg.payPattern === k ? ' on' : '') + '" data-v="' + k + '">' + CT.PAYPATTERN[k] + '</button>'; }).join('') + '</div>';
+    '<h2 class="sec">お金の決め方</h2>' +
+    '<div class="note">カルテの決め方が入っています。違う日だけ直してください。</div>' +
+    moneyStep1Html('rg', reg);
   h += '<div id="rgBillTo" style="' + (reg.payPattern === 'bill' ? '' : 'display:none;') + '">' +
     '<label class="fl">請求の宛て先</label><div class="optrow" id="rgBillKind">' +
     [['self', '本人'], ['family', '家族'], ['payer', '請求先から選ぶ']].map(function (k) {
@@ -2270,7 +2514,15 @@ function renderBook() {
     '<div id="rgBillPayer" style="' + (reg.billKind === 'payer' ? '' : 'display:none;') + '">' +
     '<label class="fl">請求先</label><div class="optrow" id="rgBill">' +
     CT.payerBillTos().map(function (b) { return '<button class="opt' + (reg.billToId === b.id ? ' on' : '') + '" data-v="' + b.id + '">' + esc(b.name) + '</button>'; }).join('') + '</div>' +
-    '<div class="row" style="margin-top:6px;"><input type="text" id="rgBillNew" placeholder="請求先を登録（例：○○病院）" value="' + esc(reg.billNewName || '') + '"><button class="btn" id="rgBillAdd" style="white-space:nowrap;">登録</button></div></div></div>';
+    '<div class="row" style="margin-top:6px;"><input type="text" id="rgBillNew" placeholder="請求先を登録（例：○○病院）" value="' + esc(reg.billNewName || '') + '"><button class="btn" id="rgBillAdd" style="white-space:nowrap;">登録</button></div></div></div>' +
+    moneyStep2Html('rg', reg) +
+    '<div id="rgTicketBox" style="' + (reg.taxiTicket ? '' : 'display:none;') + '">' +
+    '<div class="row"><span style="margin-right:9px;font-weight:800;white-space:nowrap;">券の金額（円）</span>' +
+    '<input type="number" id="rgTicketAmt" inputmode="numeric" value="' + esc(reg.ticketAmount || '') + '" placeholder="例：1000"></div>' +
+    (reg.ticketIssuer
+      ? '<div class="note">発行元は ' + esc(reg.ticketIssuer) + ' です。カルテの決め方を使っています。</div>'
+      : '<label class="fl">券の発行元（分かれば）</label><input type="text" id="rgTicketIssuer" value="" placeholder="例：広島市">') +
+    '</div>';
   h += '<div class="row" style="margin-top:14px;"><button class="btn" id="regBack3">← 患者さんを選び直す</button>' +
     '<button class="btn main big grow" id="rgDone" style="margin-left:9px;">この内容で入れる</button></div>' +
     '<div class="totalspace"></div></div>' +
@@ -2319,7 +2571,7 @@ function renderBook() {
   function syncAmtFromItems() {
     var fv = +$('rgAmtFare').value || 0, av = +$('rgAmtAssist').value || 0, ov = +$('rgAmtOther').value || 0;
     reg.amountFare = fv || ''; reg.amountAssist = av || ''; reg.amountOther = ov || '';
-    var tot = fv + av + ov;
+    var tot = fv + av + ov - (reg.disabilityDiscount ? Math.floor(fv * 0.1) : 0);
     $('rgAmount').value = tot || '';
     reg.amount = tot || '';
     updateTotalBar();
@@ -2331,12 +2583,33 @@ function renderBook() {
     reg.amountManual = true;
     var tot = +this.value || 0;
     var fv = +$('rgAmtFare').value || 0, av = +$('rgAmtAssist').value || 0;
-    var ov = tot - fv - av;
+    var ov = tot + (reg.disabilityDiscount ? Math.floor(fv * 0.1) : 0) - fv - av;
     if (ov < 0) { ov = tot; $('rgAmtFare').value = ''; $('rgAmtAssist').value = ''; reg.amountFare = ''; reg.amountAssist = ''; }
     $('rgAmtOther').value = ov || '';
     reg.amountOther = ov || '';
     updateTotalBar();
   });
+  /* 割引と券は押すだけ。カルテの決め方が最初から入っている */
+  var exBox = $('rgExtras');
+  if (exBox) {
+    var exBs = exBox.querySelectorAll('.opt');
+    for (var exi = 0; exi < exBs.length; exi++) exBs[exi].addEventListener('click', function () {
+      var v = this.getAttribute('data-v');
+      toggleMoneyExtra(reg, v);
+      this.classList.toggle('on', moneyExtrasOf(reg)[v]);
+      if (v === 'discount') syncAmtFromItems();
+      if (v === 'ticket') {
+        var tb = $('rgTicketBox');
+        if (tb) tb.style.display = reg.taxiTicket ? '' : 'none';
+        if (reg.taxiTicket && $('rgTicketAmt') && !$('rgTicketAmt').value) $('rgTicketAmt').focus();
+      }
+      updateTotalBar();
+    });
+  }
+  var tkAmt = $('rgTicketAmt');
+  if (tkAmt) tkAmt.addEventListener('input', function () { reg.ticketAmount = this.value; updateTotalBar(); });
+  var tkIss = $('rgTicketIssuer');
+  if (tkIss) tkIss.addEventListener('input', function () { reg.ticketIssuer = this.value; });
   /* 距離と時間の目安は、押して採用する */
   $('rgDist').addEventListener('click', adoptEstimate);
   /* 迎え場所・行き先が決まったら、およその距離と時間を出す */
@@ -2350,6 +2623,7 @@ function renderBook() {
   single('rgPay', function (v) {
     reg.payPattern = v;
     $('rgBillTo').style.display = (v === 'bill') ? '' : 'none';
+    updateTotalBar();
   });
   single('rgBillKind', function (v) {
     reg.billKind = v;
@@ -2377,11 +2651,19 @@ function renderBook() {
     reg.fromPlace = $('rgFrom').value.trim();
     reg.toPlace = $('rgTo').value.trim();
     reg.amount = $('rgAmount').value === '' ? null : +$('rgAmount').value;
+    var ticketAmt = reg.taxiTicket ? Math.max(0, +reg.ticketAmount || 0) : 0;
+    if (reg.taxiTicket && reg.amount !== null && ticketAmt > reg.amount) {
+      $('rgErr').textContent = '券の金額が、合計より大きくなっています。';
+      if ($('rgTicketAmt')) $('rgTicketAmt').focus();
+      return;
+    }
     var amtFare = +$('rgAmtFare').value || 0, amtAssist = +$('rgAmtAssist').value || 0, amtOther = +$('rgAmtOther').value || 0;
     var amtItems = [];
     if (amtFare) amtItems.push({ kind: 'fare', label: '運賃', amount: amtFare });
     if (amtAssist) amtItems.push({ kind: 'assist', label: '介助料', amount: amtAssist });
     if (amtOther || !amtItems.length) amtItems.push({ kind: 'other', label: 'その他', amount: reg.amount === null ? 0 : (amtOther || reg.amount) });
+    var discountAmt = reg.disabilityDiscount ? Math.floor(amtFare * 0.1) : 0;
+    if (discountAmt) amtItems.push({ kind: 'discount', label: '障害者割引', amount: -discountAmt });
     var r = {
       id: CT.newId('rv'), patientId: reg.patientId, date: reg.date, time: reg.time,
       durationMin: reg.durationMin, jobType: reg.jobType || '受診の送迎',
@@ -2393,6 +2675,13 @@ function renderBook() {
       amount: reg.amount,
       amountItems: amtItems,
       payPattern: reg.payPattern,
+      taxiTicket: !!reg.taxiTicket,
+      ticketAmount: ticketAmt,
+      ticketIssuer: reg.taxiTicket ? String(reg.ticketIssuer || '').trim() : '',
+      disabilityDiscount: !!reg.disabilityDiscount,
+      careInsurance: !!reg.careInsurance,
+      welfareTransport: !!reg.welfareTransport,
+      discountAmount: discountAmt,
       billKind: reg.payPattern === 'bill' ? (reg.billKind || 'self') : null,
       billToId: (reg.payPattern === 'bill' && reg.billKind === 'payer') ? reg.billToId : null,
       contractorId: 'self', stage: 'fixed', progress: '', handoverNote: '',
@@ -2501,7 +2790,7 @@ function renderReqAction(r) {
       (isSelf ? '' :
         '<label class="fl">依頼先へ払う金額（税込・円）</label>' +
         '<input type="number" id="reqPayAmt" inputmode="numeric" value="' + esc(r.partnerPayAmount !== null && r.partnerPayAmount !== undefined ? r.partnerPayAmount : (r.amount || '')) + '" placeholder="例：3500">' +
-        (r.payPattern === 'collect'
+        (moneyBaseOf(r) === 'collect'
           ? '<label class="fl">現金の扱い</label><div class="optrow" id="reqCash">' +
             cashOpts.map(function (o) { return '<button class="opt' + ((r.cashHandling || 'deduct') === o[0] ? ' on' : '') + '" data-v="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>' +
             '<div class="note">「現金は依頼先の売上になる」を選ぶと、こちらには売上も支払いも残りません。</div>'
@@ -2523,7 +2812,7 @@ function renderReqAction(r) {
     }
     $('reqYes').addEventListener('click', function () {
       if (!isSelf) {
-        var handling = (r.payPattern === 'collect') ? cashSel : null;
+        var handling = (moneyBaseOf(r) === 'collect') ? cashSel : null;
         var payV = $('reqPayAmt').value;
         if (handling === 'partnerSales') {
           r.partnerPayAmount = null;
@@ -2936,7 +3225,9 @@ function npBlank() {
     conditions: [], equipment: [], usualJob: '', usualHospital: '',
     weekdays: [], usualTime: '', placeLabel: '', placeNote: '',
     familyName: '', familyRelation: '', familyPhone: '',
-    cmName: '', cmKana: '', payPattern: 'collect' };
+    cmName: '', cmKana: '', payPattern: 'collect',
+    taxiTicket: false, ticketIssuer: '', ticketAmount: '', disabilityDiscount: false,
+    careInsurance: false, welfareTransport: false };
 }
 var npDraft = npBlank();
 var npOpenFolds = {};
@@ -3028,14 +3319,16 @@ function renderKarteList() {
       '<label class="fl">続柄</label><input type="text" id="npFamRel" placeholder="例：娘さん" value="' + esc(d.familyRelation) + '">' +
       '<label class="fl">電話番号</label><input type="tel" id="npFamPhone" placeholder="例：090-0000-0000" value="' + esc(d.familyPhone) + '">', npOpenFolds);
     h += foldHtml('npMoney', '担当とお金の決め方',
-      (d.cmName ? d.cmName + 'さん' : '') + (CT.PAYPATTERN[d.payPattern] ? '　' + CT.PAYPATTERN[d.payPattern] : ''),
+      [(d.cmName ? d.cmName + 'さん' : ''), moneyBaseLabel(d), moneyExtraText(d)].filter(Boolean).join('　'),
       '<label class="fl">担当のケアマネージャーさんのお名前</label><input type="text" id="npCmName" placeholder="例：佐藤花子" value="' + esc(d.cmName) + '">' +
       '<label class="fl">その方の読み仮名</label><input type="text" id="npCmKana" placeholder="例：さとうはなこ" value="' + esc(d.cmKana) + '">' +
-      '<label class="fl">お金の別</label><div class="optrow" id="npPay">' +
-      Object.keys(CT.PAYPATTERN).map(function (k) {
-        return '<button type="button" class="opt' + (d.payPattern === k ? ' on' : '') + '" data-v="' + k + '">' + CT.PAYPATTERN[k] + '</button>';
-      }).join('') + '</div>' +
-      '<div class="note" style="margin-top:5px;">請求の宛て先や締め日は、登録の後でカルテで決めます。</div>', npOpenFolds);
+      moneyStep1Html('np', d) +
+      moneyStep2Html('np', d) +
+      (d.taxiTicket
+        ? '<label class="fl">券の発行元（分かれば）</label><input type="text" id="npTicketIssuer" placeholder="例：広島市" value="' + esc(d.ticketIssuer) + '">' +
+          '<label class="fl">券1回分の金額（分かれば・円）</label><input type="number" id="npTicketAmt" inputmode="numeric" placeholder="例：1000" value="' + esc(d.ticketAmount) + '">'
+        : '') +
+      '<div class="note" style="margin-top:5px;">ここで決めた物は、予約の時に自動で入ります。請求の宛て先や締め日は、登録の後でカルテで決めます。</div>', npOpenFolds);
     h += '<div class="row" style="margin-top:4px;">' +
       '<button class="btn" id="npCancel">やめる</button>' +
       '<button class="btn main grow" id="npGo" style="min-height:54px;font-size:17px;">登録する</button></div>';
@@ -3054,7 +3347,8 @@ function renderKarteList() {
   [['npName', 'name'], ['npKana', 'kana'], ['npBirth', 'birth'], ['npPhone', 'phone'], ['npAddr', 'addr'],
    ['npCaution', 'caution'], ['npJob', 'usualJob'], ['npHosp', 'usualHospital'], ['npTime', 'usualTime'],
    ['npPlace', 'placeLabel'], ['npPlaceNote', 'placeNote'], ['npFamName', 'familyName'],
-   ['npFamRel', 'familyRelation'], ['npFamPhone', 'familyPhone'], ['npCmName', 'cmName'], ['npCmKana', 'cmKana']
+   ['npFamRel', 'familyRelation'], ['npFamPhone', 'familyPhone'], ['npCmName', 'cmName'], ['npCmKana', 'cmKana'],
+   ['npTicketIssuer', 'ticketIssuer'], ['npTicketAmt', 'ticketAmount']
   ].forEach(function (pr) {
     var el = $(pr[0]);
     if (el) el.addEventListener('input', function () { npDraft[pr[1]] = this.value; });
@@ -3069,6 +3363,15 @@ function renderKarteList() {
       npDraft.payPattern = this.getAttribute('data-v');
       var all = payBox.querySelectorAll('.opt');
       for (var pj = 0; pj < all.length; pj++) all[pj].classList.toggle('on', all[pj] === this);
+    });
+  }
+  var npEx = $('npExtras');
+  if (npEx) {
+    var npExBs = npEx.querySelectorAll('.opt');
+    for (var nei2 = 0; nei2 < npExBs.length; nei2++) npExBs[nei2].addEventListener('click', function () {
+      toggleMoneyExtra(npDraft, this.getAttribute('data-v'));
+      npOpenFolds.npMoney = true;
+      renderKarteList();
     });
   }
   var cancel = $('npCancel');
@@ -3092,6 +3395,10 @@ function renderKarteList() {
       familyName: d2.familyName.trim(), familyRelation: d2.familyRelation.trim(),
       familyPhone: d2.familyPhone.trim(),
       billKind: d2.payPattern === 'bill' ? 'self' : null, payPattern: d2.payPattern,
+      taxiTicket: !!d2.taxiTicket, ticketIssuer: d2.ticketIssuer.trim(),
+      ticketAmount: d2.taxiTicket && +d2.ticketAmount ? +d2.ticketAmount : '',
+      disabilityDiscount: !!d2.disabilityDiscount,
+      careInsurance: !!d2.careInsurance, welfareTransport: !!d2.welfareTransport,
       createdBy: meId
     };
     if (d2.cmName.trim()) {
@@ -3219,7 +3526,7 @@ function renderKartePt() {
       }).join('<br>') + '</div>';
     }
     h += foldHtml('kCm', '担当のケアマネージャーさん', cm ? cm.name + 'さん' : 'まだ決まっていません', cmBody, karteOpenFolds);
-    h += foldHtml('kMoney', 'お金の決め方', CT.PAYPATTERN[p.payPattern] || '',
+    h += foldHtml('kMoney', 'お金の決め方', [moneyBaseLabel(p), moneyExtraText(p)].filter(Boolean).join('　'),
       '<div id="kMoneyBody" style="margin-top:12px;"></div>', karteOpenFolds);
   }
 
@@ -3347,14 +3654,14 @@ function renderKarteMoney(p) {
     var bt0 = p.billToId ? CT.billTo(p.billToId) : null;
     var dest0 = CT.billDestOfPatient(p);
     sel = karteMoneySel = {
-      payPattern: p.payPattern || 'collect', billKind: dest0.kind, billToId: dest0.billToId, billName: dest0.billName,
-      closeDay: effCloseDay(p, bt0), billDay: effBillDay(p, bt0)
+      payPattern: moneyBaseOf(p), billKind: dest0.kind, billToId: dest0.billToId, billName: dest0.billName,
+      closeDay: effCloseDay(p, bt0), billDay: effBillDay(p, bt0),
+      taxiTicket: !!p.taxiTicket, ticketIssuer: p.ticketIssuer || '',
+      ticketAmount: p.ticketAmount || '', disabilityDiscount: !!p.disabilityDiscount,
+      careInsurance: moneyExtrasOf(p).insurance, welfareTransport: moneyExtrasOf(p).welfare
     };
   }
-  var h = '<label class="fl" style="margin-top:0;">お金の別</label><div class="optrow" id="kPay">' +
-    Object.keys(CT.PAYPATTERN).map(function (k) {
-      return '<button class="opt' + (sel.payPattern === k ? ' on' : '') + '" data-v="' + k + '">' + CT.PAYPATTERN[k] + '</button>';
-    }).join('') + '</div>';
+  var h = moneyStep1Html('k', sel);
   if (sel.payPattern === 'bill') {
     h += '<label class="fl">請求の宛て先</label><div class="optrow" id="kBillKind">' +
       [['self', '本人'], ['family', '家族'], ['payer', '請求先から選ぶ']].map(function (k) {
@@ -3378,9 +3685,16 @@ function renderKarteMoney(p) {
     if (sel.billKind) {
       h += '<label class="fl">請求の締め日</label><div><select id="kCd">' + dayOptsHtml(sel.closeDay, false) + '</select></div>' +
         '<label class="fl">請求日</label><div><select id="kBd">' + dayOptsHtml(sel.billDay, true) + '</select></div>' +
-        '<div class="note">締め日は、この患者さんの請求を区切る日です。</div>';
+        '<div class="note">締め日ごとにまとめて、請求書を作ります。</div>';
     }
   }
+  h += moneyStep2Html('k', sel) +
+    (sel.taxiTicket
+      ? '<label class="fl">券の発行元（分かれば）</label><input type="text" id="kTicketIssuer" placeholder="例：広島市" value="' + esc(sel.ticketIssuer) + '">' +
+        '<label class="fl">券1回分の金額（分かれば・円）</label><input type="number" id="kTicketAmt" inputmode="numeric" placeholder="例：1000" value="' + esc(sel.ticketAmount) + '">' +
+        '<div class="note">券の分は、月ごとにまとめて発行元へ換金請求します。</div>'
+      : '') +
+    '<div class="note">ここで決めた物は、予約の時に自動で入ります。違う日は、予約の画面で押して変えられます。</div>';
   h += '<div style="margin-top:12px;"><button class="btn main" id="kPayGo">この決め方にする</button></div>';
   box.innerHTML = h;
   function single(boxId, fn) {
@@ -3389,6 +3703,18 @@ function renderKarteMoney(p) {
     for (var i = 0; i < bs.length; i++) bs[i].addEventListener('click', function () { fn(this.getAttribute('data-v')); });
   }
   single('kPay', function (v) { sel.payPattern = v; renderKarteMoney(p); });
+  var kEx = $('kExtras');
+  if (kEx) {
+    var kExBs = kEx.querySelectorAll('.opt');
+    for (var kei = 0; kei < kExBs.length; kei++) kExBs[kei].addEventListener('click', function () {
+      toggleMoneyExtra(sel, this.getAttribute('data-v'));
+      renderKarteMoney(p);
+    });
+  }
+  var kTi = $('kTicketIssuer');
+  if (kTi) kTi.addEventListener('input', function () { sel.ticketIssuer = this.value; });
+  var kTa = $('kTicketAmt');
+  if (kTa) kTa.addEventListener('input', function () { sel.ticketAmount = this.value; });
   single('kBillKind', function (v) {
     sel.billKind = v;
     var btK = (v === 'payer' && sel.billToId) ? CT.billTo(sel.billToId) : null;
@@ -3411,6 +3737,12 @@ function renderKarteMoney(p) {
   var go = $('kPayGo');
   if (go) go.addEventListener('click', function () {
     p.payPattern = sel.payPattern;
+    p.taxiTicket = !!sel.taxiTicket;
+    p.ticketIssuer = String(sel.ticketIssuer || '').trim();
+    p.ticketAmount = sel.taxiTicket && +sel.ticketAmount ? +sel.ticketAmount : '';
+    p.disabilityDiscount = !!sel.disabilityDiscount;
+    p.careInsurance = !!sel.careInsurance;
+    p.welfareTransport = !!sel.welfareTransport;
     if (sel.payPattern === 'bill') {
       p.billKind = sel.billKind || 'self';
       p.billToId = (p.billKind === 'payer') ? sel.billToId : null;
@@ -3424,6 +3756,7 @@ function renderKarteMoney(p) {
       p.billToId = null;
       delete p.billName;
     }
+    karteMoneySel = null;
     CT.save(); renderKartePt();
   });
 }
@@ -3469,9 +3802,20 @@ function periodLabelFor(dateStr, cd) {
 function sumOf(list) { return list.reduce(function (a, r) { return a + (r.amount || 0); }, 0); }
 function invList() { return S.invoices || []; }
 function payList() { return S.payouts || []; }
-function billedSet() {
+function claimKindOfIv(iv) { return (iv && iv.claimKind) || 'main'; }
+function claimAmountOf(r, claimKind) {
+  return claimKind === 'ticket' ? ticketAmountOf(r) : dueAmountOf(r);
+}
+function sumClaim(list, claimKind) {
+  return list.reduce(function (a, r) { return a + claimAmountOf(r, claimKind); }, 0);
+}
+/* 同じ仕事でも、請求書と券の換金請求は別々に済ませられる */
+function billedSet(claimKind) {
   var s = {};
-  invList().forEach(function (iv) { iv.items.forEach(function (id) { s[id] = iv; }); });
+  invList().forEach(function (iv) {
+    if (claimKindOfIv(iv) !== (claimKind || 'main')) return;
+    iv.items.forEach(function (id) { s[id] = iv; });
+  });
   return s;
 }
 function paidSet() {
@@ -3482,19 +3826,31 @@ function paidSet() {
 function billGroupKeys(monthLabel) {
   var keys = []; var seen = {};
   S.reservations.forEach(function (r) {
-    if (r.stage !== 'done' || r.payPattern === 'collect') return;
-    if (!isMine(r)) return; /* 請求に載せるのは自分の仕事だけ */
-    var cd = closeDayOfRes(r);
-    if (periodLabelFor(r.date, cd) !== monthLabel) return;
-    var n = CT.billToName(r); var k = n + '|' + cd;
-    if (!seen[k]) { seen[k] = 1; keys.push({ name: n, cd: cd, kind: CT.billDestOfRes(r).kind }); }
+    if (r.stage !== 'done' || !isMine(r)) return; /* 請求に載せるのは自分の仕事だけ */
+    /* 請求書払いの残り（券の分を除く） */
+    if (moneyBaseOf(r) === 'bill' && dueAmountOf(r) > 0) {
+      var cd = closeDayOfRes(r);
+      if (periodLabelFor(r.date, cd) === monthLabel) {
+        var n = billDestNameOf(r); var k = 'main|' + n + '|' + cd;
+        if (!seen[k]) { seen[k] = 1; keys.push({ name: n, label: n, cd: cd, kind: CT.billDestOfRes(r).kind, claimKind: 'main' }); }
+      }
+    }
+    /* 福祉タクシー券は、現金払いの仕事の分も含めて月ごとに換金請求する */
+    if (ticketAmountOf(r) > 0 && CT.monthOf(r.date) === monthLabel) {
+      var tk = ticketGroupKey(r); var kk = 'ticket|' + tk + '|end';
+      if (!seen[kk]) { seen[kk] = 1; keys.push({ name: tk, label: ticketGroupLabel(r), cd: 'end', kind: null, claimKind: 'ticket' }); }
+    }
   });
   return keys;
 }
-function unbilledJobsKey(groupName, cd, monthLabel, bs) {
+function unbilledJobsKey(groupName, cd, monthLabel, bs, claimKind) {
   return sortedRes(S.reservations.filter(function (r) {
-    return r.stage === 'done' && r.payPattern !== 'collect' && isMine(r) && CT.billToName(r) === groupName &&
-      closeDayOfRes(r) === cd && periodLabelFor(r.date, cd) === monthLabel && !bs[r.id];
+    if (r.stage !== 'done' || !isMine(r) || bs[r.id]) return false;
+    if (claimKind === 'ticket') {
+      return ticketAmountOf(r) > 0 && ticketGroupKey(r) === groupName && CT.monthOf(r.date) === monthLabel;
+    }
+    return moneyBaseOf(r) === 'bill' && dueAmountOf(r) > 0 && billDestNameOf(r) === groupName &&
+      closeDayOfRes(r) === cd && periodLabelFor(r.date, cd) === monthLabel;
   }));
 }
 function ivCloseCd(iv) {
@@ -3544,7 +3900,8 @@ function billTosHtml() {
       '<div class="sub">締め日と請求日は、カルテで患者さんごとに決めます。</div></div>';
   }).join('');
   h += '<div class="note">本人あて・家族あての請求は、カルテの「お金の決め方」で患者さんごとに決めます。</div>';
-  h += '<div class="note">介護保険の介助分と生活保護の移送費は、決まった請求先として扱います（この一覧には出ません）。</div>';
+  h += '<div class="note">介護保険の介助分と生活保護の移送費は、仕事ごとに印として残ります。残りは当日現金か請求書かで分かれます。</div>';
+  h += '<div class="note">福祉タクシー券は、発行元ごとに月でまとめて換金請求します（この一覧には出ません）。</div>';
   return h;
 }
 function bindBillTos() {
@@ -3567,10 +3924,10 @@ function bindBillTos() {
 
 /* ---------- 請求と支払 ---------- */
 var moneyMonth = null;
-var moneyPv = null; /* {group, cd} 新規の請求書を見る / {invoiceId} 請求済みを見る */
+var moneyPv = null; /* {group, label, cd, claimKind} 新規を見る / {invoiceId} 請求済みを見る */
 function renderMoney() {
   if (!moneyMonth) moneyMonth = CT.monthOf(CT.today());
-  var bs = billedSet();
+  var bsMain = billedSet('main'), bsTicket = billedSet('ticket');
   /* 集計は自分の仕事だけ（担当が自分・自社確定で作ったのが自分）。
      他の業者さんの仕事は、ここには出さない */
   var monthJobs = S.reservations.filter(function (r) { return r.stage === 'done' && CT.monthOf(r.date) === moneyMonth && isMine(r); });
@@ -3581,36 +3938,44 @@ function renderMoney() {
   h += '<div class="row" style="margin-bottom:14px;"><button class="btn" id="mmPrev">← 前の月</button>' +
     '<span class="grow" style="text-align:center;font-size:21px;font-weight:900;">' + CT.fmtMonth(moneyMonth) + '</span>' +
     '<button class="btn" id="mmNext">次の月 →</button></div>';
+  var monthTicket = monthJobs.reduce(function (a, r) { return a + ticketAmountOf(r); }, 0);
+  var monthDisc = monthJobs.reduce(function (a, r) { return a + discountAmountOf(r); }, 0);
   h += '<div style="font-size:16.5px;font-weight:800;color:#14424a;margin:2px 0 10px;">当月売上　全' + monthJobs.length + '件　' + CT.fmtMoney(sumOf(monthJobs)) + '</div>';
+  if (monthTicket || monthDisc) {
+    h += '<div class="note" style="margin:-4px 0 10px;">' +
+      [monthTicket ? '福祉タクシー券 ' + CT.fmtMoney(monthTicket) : '', monthDisc ? '障害者割引 −' + CT.fmtMoney(monthDisc) : ''].filter(Boolean).join('　') + '</div>';
+  }
   h += '<h2 class="sec">請求</h2>';
-  var collect = monthJobs.filter(function (r) { return r.payPattern === 'collect'; });
+  var collect = monthJobs.filter(function (r) { return moneyBaseOf(r) === 'collect' && dueAmountOf(r) > 0; });
   if (!groups.length && !collect.length) h += '<div class="empty">この月に、終わった仕事はありません。</div>';
   groups.forEach(function (g) {
     var rg = periodRange(moneyMonth, g.cd);
-    var unb = unbilledJobsKey(g.name, g.cd, moneyMonth, bs);
+    var unb = unbilledJobsKey(g.name, g.cd, moneyMonth, g.claimKind === 'ticket' ? bsTicket : bsMain, g.claimKind);
     var ivs = invList().filter(function (iv) {
-      return iv.billToName === g.name && iv.month === moneyMonth && ivCloseCd(iv) === g.cd &&
+      return claimKindOfIv(iv) === g.claimKind && iv.billToName === g.name && iv.month === moneyMonth && ivCloseCd(iv) === g.cd &&
         iv.items.some(function (id) { var r = CT.reservation(id); return r && isMine(r); });
     });
     h += '<div class="card flat">' +
-      '<div style="font-size:17px;font-weight:900;">' + esc(g.name) + ((g.kind === 'self' || g.kind === 'family') ? 'さん' : '') + '</div>' +
-      '<div class="sub">' + mdText(rg.from) + '〜' + mdText(rg.to) + '（' + closeText(g.cd) + '締め）</div>';
+      '<div style="font-size:17px;font-weight:900;">' + esc(g.label) + ((g.kind === 'self' || g.kind === 'family') ? 'さん' : '') + '</div>' +
+      '<div class="sub">' + mdText(rg.from) + '〜' + mdText(rg.to) +
+      (g.claimKind === 'ticket' ? '（月ごとに換金請求）' : '（' + closeText(g.cd) + '締め）') + '</div>';
     if (unb.length) {
-      h += '<div class="row" style="margin-top:8px;"><span class="grow" style="font-weight:800;">請求前　' + unb.length + '件　' + CT.fmtMoney(sumOf(unb)) + '</span>' +
-        '<button class="btn main" data-invoice="' + esc(g.name) + '" data-cd="' + g.cd + '">請求書を作る</button></div>';
+      h += '<div class="row" style="margin-top:8px;"><span class="grow" style="font-weight:800;">請求前　' + unb.length + '件　' + CT.fmtMoney(sumClaim(unb, g.claimKind)) + '</span>' +
+        '<button class="btn main" data-invoice="' + esc(g.name) + '" data-label="' + esc(g.label) + '" data-claim="' + g.claimKind + '" data-cd="' + g.cd + '">' +
+        (g.claimKind === 'ticket' ? '換金の請求を作る' : '請求書を作る') + '</button></div>';
     } else {
       h += '<div class="sub" style="margin-top:6px;">請求前の仕事はありません</div>';
     }
     ivs.forEach(function (iv) {
       h += '<div class="row" style="margin-top:8px;"><span class="grow" style="font-size:16px;font-weight:700;">請求済み　' + iv.items.length + '件　' + CT.fmtMoney(iv.total) + '</span>' +
-        '<button class="btn" data-invview="' + iv.id + '">請求書を見る</button></div>';
+        '<button class="btn" data-invview="' + iv.id + '">' + (g.claimKind === 'ticket' ? '換金の請求を見る' : '請求書を見る') + '</button></div>';
     });
     h += '</div>';
   });
   if (collect.length) {
     h += '<div class="card flat"><div style="font-size:17px;font-weight:900;">当日現金払いの分</div>' +
-      '<div class="sub">請求書には入りません</div>' +
-      '<div style="font-weight:800;margin-top:6px;">' + collect.length + '件　' + CT.fmtMoney(sumOf(collect)) + '</div></div>';
+      '<div class="sub">券の分を除いた現金です。請求書には入りません</div>' +
+      '<div style="font-weight:800;margin-top:6px;">' + collect.length + '件　' + CT.fmtMoney(sumClaim(collect, 'main')) + '</div></div>';
   }
   /* 協力業者さんへの支払いの表示・操作は、スマホ版には置かない
      （支払いの扱いはタブレット側で行う。ここは自分の仕事の集計だけ） */
@@ -3624,7 +3989,8 @@ function renderMoney() {
   var ivb = $('view-menu').querySelectorAll('[data-invoice]');
   for (var i = 0; i < ivb.length; i++) ivb[i].addEventListener('click', function () {
     var cdv = this.getAttribute('data-cd');
-    moneyPv = { group: this.getAttribute('data-invoice'), cd: (cdv === 'end' ? 'end' : +cdv) };
+    moneyPv = { group: this.getAttribute('data-invoice'), label: this.getAttribute('data-label'),
+      claimKind: this.getAttribute('data-claim') || 'main', cd: (cdv === 'end' ? 'end' : +cdv) };
     renderMoney();
   });
   var ivv = $('view-menu').querySelectorAll('[data-invview]');
@@ -3638,36 +4004,57 @@ function renderPv() {
   var area = $('pvArea'); if (!area) return;
   var iv = null;
   if (moneyPv.invoiceId) invList().forEach(function (x) { if (x.id === moneyPv.invoiceId) iv = x; });
-  var groupName, jobs, total, rg, ucd;
+  var groupName, groupLabel, jobs, total, rg, ucd, claimKind;
   if (iv) {
-    groupName = iv.billToName;
+    groupName = iv.billToName; groupLabel = iv.billToLabel || iv.billToName;
+    claimKind = claimKindOfIv(iv);
     jobs = sortedRes(iv.items.map(function (id) { return CT.reservation(id); }).filter(function (r) { return !!r; }));
     total = iv.total; rg = { from: iv.from, to: iv.to }; ucd = ivCloseCd(iv);
   } else {
-    groupName = moneyPv.group; ucd = moneyPv.cd;
-    jobs = unbilledJobsKey(groupName, ucd, moneyMonth, billedSet());
+    groupName = moneyPv.group; groupLabel = moneyPv.label || moneyPv.group; ucd = moneyPv.cd;
+    claimKind = moneyPv.claimKind || 'main';
+    jobs = unbilledJobsKey(groupName, ucd, moneyMonth, billedSet(claimKind), claimKind);
     rg = periodRange(moneyMonth, ucd);
-    total = sumOf(jobs);
+    total = sumClaim(jobs, claimKind);
   }
   var from = invoiceFrom();
-  var noSama = (groupName === '介護保険の介助分' || groupName === '生活保護の移送費');
+  var isTicket = claimKind === 'ticket';
+  var issuer = isTicket && jobs.length ? ticketIssuerOf(jobs[0]) : '';
+  var noSama = false;
   var isPayer = false;
-  if (jobs.length) isPayer = CT.billDestOfRes(jobs[0]).kind === 'payer';
-  else isPayer = CT.payerBillTos().some(function (b) { return b.name === groupName; });
-  var toSuffix = noSama ? '' : (isPayer ? ' 御中' : ' 様');
-  var h = '<div class="paper"><h1>請求書' + (iv ? '<span class="p-stamp">請求済み</span>' : '') + '</h1>' +
-    '<div class="p-to">' + esc(groupName) + toSuffix + '</div>' +
+  if (!isTicket) {
+    if (jobs.length) isPayer = CT.billDestOfRes(jobs[0]).kind === 'payer';
+    else isPayer = CT.payerBillTos().some(function (b) { return b.name === groupName; });
+  }
+  var toName = isTicket ? (issuer || 'タクシー券の発行元') : groupLabel;
+  var toSuffix = noSama ? '' : (isTicket || isPayer ? ' 御中' : ' 様');
+  var h = '<div class="paper"><h1>' + (isTicket ? '福祉タクシー券の換金請求書' : '請求書') + (iv ? '<span class="p-stamp">請求済み</span>' : '') + '</h1>' +
+    '<div class="p-to">' + esc(toName) + toSuffix + '</div>' +
     '<div class="p-side">発行日：' + CT.fmtDate(iv ? iv.createdAt : CT.today()) + '<br>' +
     esc(from.name) + '<br>' + esc(from.address) + '<br>電話 ' + esc(from.phone) + '</div>' +
     '<div class="p-period">対象の期間：' + CT.fmtDate(rg.from) + '〜' + CT.fmtDate(rg.to) + '（' + CT.fmtMonth(moneyMonth) + 'の分）</div>' +
-    '<table><thead><tr><th>日付</th><th>利用者</th><th>内容</th><th class="num">金額</th></tr></thead><tbody>' +
+    '<table><thead><tr><th>日付・利用者</th><th>区間と内訳</th><th class="num">請求額</th></tr></thead><tbody>' +
     jobs.map(function (r) {
       var p = CT.patient(r.patientId);
-      return '<tr><td style="white-space:nowrap;">' + CT.fmtDate(r.date) + '</td><td style="white-space:nowrap;">' + esc(p ? p.name : '') + ' 様</td><td>' + esc(r.jobType) + '</td><td class="num">' + CT.fmtMoney(r.amount) + '</td></tr>';
+      var items = (CT.amountItemsOf ? CT.amountItemsOf(r) : []) || [];
+      var detail = items.map(function (it) {
+        return esc(it.label || 'その他') + ' ' + ((+it.amount || 0) < 0 ? '−' + CT.fmtMoney(Math.abs(+it.amount)) : CT.fmtMoney(it.amount));
+      }).join('<br>');
+      if (!detail) detail = '合計 ' + CT.fmtMoney(r.amount);
+      if (ticketAmountOf(r)) detail += '<br>福祉タクシー券 ' + CT.fmtMoney(ticketAmountOf(r));
+      if (moneyExtrasOf(r).insurance) detail += '<br>介護保険の介助分あり';
+      if (moneyExtrasOf(r).welfare) detail += '<br>生活保護の移送費あり';
+      return '<tr><td style="white-space:nowrap;">' + CT.fmtDate(r.date) + '<br>' + esc(p ? p.name : '') + ' 様</td>' +
+        '<td>' + esc(r.fromPlace) + ' → ' + esc(r.toPlace) + '<br>' + esc(r.jobType) + '<br>' + detail + '</td>' +
+        '<td class="num">' + CT.fmtMoney(claimAmountOf(r, claimKind)) + '</td></tr>';
     }).join('') +
     '</tbody></table>' +
     '<div class="p-total">件数 ' + jobs.length + '件　合計 ' + CT.fmtMoney(total) + '</div>' +
-    '<div class="note" style="margin-top:8px;">この請求書は、上の期間に終わった仕事の分です。当日現金払いの分は入っていません。</div></div>';
+    '<div class="note" style="margin-top:8px;">' +
+    (isTicket
+      ? 'この請求書は、上の期間に受け取った福祉タクシー券の分です。現金や請求書払いの分は入っていません。'
+      : 'この請求書は、上の期間に終わった仕事の分です。福祉タクシー券と当日現金払いの分は入っていません。') +
+    '</div></div>';
   h += '<div class="row" style="margin-bottom:14px;">' +
     (iv ? '<button class="btn danger" id="pvUndo">請求済みを取り消す</button>' : '<button class="btn main" id="pvFinish">この内容で請求を終える</button>') +
     '<button class="btn" id="pvClose">閉じる</button></div>';
@@ -3679,7 +4066,8 @@ function renderPv() {
     if (!jobs.length) { moneyPv = null; renderMoney(); return; }
     S.invoices = invList();
     S.invoices.push({
-      id: CT.newId('iv'), billToName: groupName, month: moneyMonth, closeDay: ucd,
+      id: CT.newId('iv'), billToName: groupName, billToLabel: groupLabel, claimKind: claimKind,
+      month: moneyMonth, closeDay: ucd,
       from: rg.from, to: rg.to,
       items: jobs.map(function (r) { return r.id; }),
       total: total, createdAt: CT.today()
@@ -3702,62 +4090,99 @@ function renderPv() {
 /* ---------- 料金設定（自社設定の中） ---------- */
 var priceMsg = '';
 var priceInitMsg = '';
-var priceFareDraft = null;  /* 地域の運賃表から入れた、保存前の初期値 */
-function applyFareTable(t) {
+var priceFareDraft = null;  /* 地域の運賃表から入れた、決める前の初期値 */
+var pricePref = '';         /* 手で選んだ／場所から分かった都道府県 */
+var priceModeDraft = null;  /* 見出しの右で切り替えた方式（決める前） */
+function priceModeOf(fareSrc) { return priceModeDraft || fareSrc.mode; }
+/* 画面に入っている数字を、切り替えや描き直しで消えないように拾う */
+function capturePriceInputs() {
+  function val(id) { var e = $(id); if (!e) return undefined; var v = e.value.trim(); return v === '' ? null : +v; }
   var cur = priceFareDraft || myRates();
+  var d = {
+    mode: priceModeOf(cur),
+    baseFare: cur.baseFare, baseKm: cur.baseKm, addFare: cur.addFare, addM: cur.addM,
+    timeFare: cur.timeFare, timeUnitMin: cur.timeUnitMin, region: cur.region || null
+  };
+  var v;
+  if ((v = val('prBaseFare')) !== undefined) d.baseFare = v;
+  if ((v = val('prBaseKm')) !== undefined) d.baseKm = v;
+  if ((v = val('prAddFare')) !== undefined) d.addFare = v;
+  if ((v = val('prAddM')) !== undefined) d.addM = v;
+  if ((v = val('prTimeUnit')) !== undefined) d.timeUnitMin = v;
+  if ((v = val('prTimeFare')) !== undefined) d.timeFare = v;
+  return d;
+}
+function applyFareTable(t) {
+  var cur = capturePriceInputs();
   priceFareDraft = {
     mode: cur.mode,
-    baseFare: t.distance.baseFare, baseKm: t.distance.baseKm,
-    addFare: t.distance.addFare, addM: t.distance.addM,
-    timeFare: t.time.timeFare, timeUnitMin: t.time.timeUnitMin,
+    baseFare: t.baseFare, baseKm: t.baseKm,
+    addFare: t.addFare, addM: t.addM,
+    timeFare: t.timeFare !== null ? t.timeFare : cur.timeFare,
+    timeUnitMin: t.timeFare !== null ? 30 : cur.timeUnitMin,
     region: t.id
   };
-  priceInitMsg = t.name + 'の運賃を入れました。直す所があれば直して、保存してください。';
+  pricePref = t.pref;
+  priceInitMsg = farePrefName(t.pref) + '・' + t.name + 'の運賃を入れました。直す所があれば直して、「この料金にする」を押してください。';
   renderPrice();
 }
 function renderPrice() {
   var rates = myRates();
   var fareSrc = priceFareDraft || rates;
+  var mode = priceModeOf(fareSrc);
   var h = '<div class="scroll">' +
     '<div style="margin-bottom:10px;"><button class="btn" id="prBack">← 自社設定へ戻る</button></div>' +
-    '<h2 class="sec">料金設定</h2>';
+    /* 見出しの右に距離制・時間制。選んだ方だけを下に出す */
+    '<div class="prhead"><h2 class="sec">料金設定</h2>' +
+    '<div class="optrow" id="prMode">' +
+    '<button class="opt' + (mode === 'distance' ? ' on' : '') + '" data-v="distance">距離制</button>' +
+    '<button class="opt' + (mode === 'time' ? ' on' : '') + '" data-v="time">時間制</button></div></div>';
   if (priceMsg) { h += '<div class="notice">' + esc(priceMsg) + '</div>'; priceMsg = ''; }
-  var rec = myRateRecord();
-  if (!rec || !rec.rates) {
-    /* 初回だけ：地域の運賃表から初期値を入れる入口を出す */
+  var modeRates = { mode: mode, baseFare: fareSrc.baseFare, baseKm: fareSrc.baseKm, addFare: fareSrc.addFare, addM: fareSrc.addM, timeFare: fareSrc.timeFare, timeUnitMin: fareSrc.timeUnitMin };
+  if (!fareConfigured(modeRates) || priceFareDraft) {
+    /* 選んだ方式の料金がまだ無い時：地域の運賃表から初期値を入れる入口 */
     h += '<h2 class="sec">料金の初期値</h2><div class="card flat">' +
-      '<div class="note" style="font-size:14.5px;">運賃は地域ごとに違います。お住まいの地域の運賃表を、最初の値として入れられます。入れた後は、自分の料金に合わせて直せます。</div>';
+      '<div class="note" style="font-size:14.5px;">運賃は地域ごとに違います。自分の地区の運賃を、最初の値として入れられます。入れた後は、自分の料金に直せます。</div>';
     if (priceInitMsg) { h += '<div style="font-weight:800;margin-top:8px;">' + esc(priceInitMsg) + '</div>'; priceInitMsg = ''; }
     h += '<div style="margin-top:10px;"><button class="btn main" id="prGeo">今いる場所から入れる</button></div>' +
-      '<label class="fl">地域を手で選ぶ</label><div class="optrow" id="prRegion">' +
-      FARE_TABLES.map(function (t) {
-        return '<button class="opt' + (priceFareDraft && priceFareDraft.region === t.id ? ' on' : '') + '" data-region="' + t.id + '">' + esc(t.name) + '</button>';
-      }).join('') +
-      '<button class="opt' + (priceFareDraft && !priceFareDraft.region ? ' on' : '') + '" data-region="">自分で入れる</button></div>' +
+      '<label class="fl">地域を手で選ぶ</label>' +
+      '<select id="prPref"><option value="">都道府県を選ぶ</option>' +
+      FARE_PREFS.map(function (pf) {
+        return '<option value="' + pf[0] + '"' + (pricePref === pf[0] ? ' selected' : '') + '>' + esc(pf[1]) + '</option>';
+      }).join('') + '</select>';
+    if (pricePref) {
+      h += '<label class="fl">地区を選ぶ</label><div class="optrow" id="prRegion">' +
+        fareTablesByPref(pricePref).map(function (t) {
+          return '<button class="opt' + (priceFareDraft && priceFareDraft.region === t.id ? ' on' : '') + '" data-region="' + t.id + '">' + esc(t.name) + '</button>';
+        }).join('') + '</div>';
+    }
+    h += '<div style="margin-top:10px;"><button class="opt' + (priceFareDraft && !priceFareDraft.region ? ' on' : '') + '" id="prManual">自分で入れる</button></div>' +
       '</div>';
   }
   h += '<h2 class="sec">運賃の決め方</h2>' +
-    '<div class="card flat">' +
-    '<label class="fl" style="margin-top:0;">方式</label>' +
-    '<div class="optrow" id="prMode">' +
-    '<button class="opt' + (fareSrc.mode === 'distance' ? ' on' : '') + '" data-v="distance">距離制</button>' +
-    '<button class="opt' + (fareSrc.mode === 'time' ? ' on' : '') + '" data-v="time">時間制</button></div>' +
-    '<div style="font-weight:900;margin-top:12px;">距離制の料金</div>' +
-    '<label class="fl">初乗の料金（円）</label>' +
-    '<input type="number" id="prBaseFare" inputmode="numeric" value="' + (fareSrc.baseFare || '') + '" placeholder="例：800">' +
-    '<label class="fl">初乗で走れる距離（km）</label>' +
-    '<input type="number" id="prBaseKm" inputmode="decimal" value="' + (fareSrc.baseKm || '') + '" placeholder="例：1.5">' +
-    '<label class="fl">加算の料金（円）</label>' +
-    '<input type="number" id="prAddFare" inputmode="numeric" value="' + (fareSrc.addFare || '') + '" placeholder="例：100">' +
-    '<label class="fl">加算の距離（m）</label>' +
-    '<input type="number" id="prAddM" inputmode="numeric" value="' + (fareSrc.addM || '') + '" placeholder="例：300">' +
-    '<div style="font-weight:900;margin-top:14px;">時間制の料金</div>' +
-    '<label class="fl">何分までごとに（分）</label>' +
-    '<input type="number" id="prTimeUnit" inputmode="numeric" value="' + (fareSrc.timeUnitMin || '') + '" placeholder="例：30">' +
-    '<label class="fl">その料金（円）</label>' +
-    '<input type="number" id="prTimeFare" inputmode="numeric" value="' + (fareSrc.timeFare || '') + '" placeholder="例：3600">' +
-    '<div style="margin-top:12px;"><button class="btn main" id="prFareSave">保存する</button></div>' +
-    '<div class="note" style="margin-top:8px;">距離制は「初乗＋距離の加算」、時間制は「かかる時間の目安」から、予約の金額の目安を出します。</div>' +
+    '<div class="card flat">';
+  if (mode === 'distance') {
+    h += '<div class="prgrid">' +
+      '<div><label class="fl" style="margin-top:0;">初乗の料金（円）</label>' +
+      '<input type="number" id="prBaseFare" inputmode="numeric" value="' + (fareSrc.baseFare || '') + '" placeholder="例：800"></div>' +
+      '<div><label class="fl" style="margin-top:0;">初乗で走れる距離（km）</label>' +
+      '<input type="number" id="prBaseKm" inputmode="decimal" value="' + (fareSrc.baseKm || '') + '" placeholder="例：1.45"></div>' +
+      '<div><label class="fl">加算の料金（円）</label>' +
+      '<input type="number" id="prAddFare" inputmode="numeric" value="' + (fareSrc.addFare || '') + '" placeholder="例：100"></div>' +
+      '<div><label class="fl">加算の距離（m）</label>' +
+      '<input type="number" id="prAddM" inputmode="numeric" value="' + (fareSrc.addM || '') + '" placeholder="例：300"></div>' +
+      '</div>' +
+      '<div class="note" style="margin-top:8px;">初乗と加算から、予約の金額の目安を出します。</div>';
+  } else {
+    h += '<div class="prgrid">' +
+      '<div><label class="fl" style="margin-top:0;">何分までごとに（分）</label>' +
+      '<input type="number" id="prTimeUnit" inputmode="numeric" value="' + (fareSrc.timeUnitMin || '') + '" placeholder="例：30"></div>' +
+      '<div><label class="fl" style="margin-top:0;">その料金（円）</label>' +
+      '<input type="number" id="prTimeFare" inputmode="numeric" value="' + (fareSrc.timeFare || '') + '" placeholder="例：3600"></div>' +
+      '</div>' +
+      '<div class="note" style="margin-top:8px;">かかる時間の目安から、予約の金額の目安を出します。</div>';
+  }
+  h += '<div style="margin-top:12px;"><button class="btn main" id="prFareSave">この料金にする</button></div>' +
     '</div>';
   h += '<h2 class="sec">介助の料金</h2>';
   if (!rates.assistItems.length) {
@@ -3778,77 +4203,93 @@ function renderPrice() {
   h += '<div class="note">入れた料金は自分の画面の中だけの物で、他の業者さんに金額が見える事はありません。</div>';
   h += '</div>';
   $('view-menu').innerHTML = h;
-  $('prBack').addEventListener('click', function () { priceFareDraft = null; priceInitMsg = ''; menuMode = 'me'; render(); });
+  $('prBack').addEventListener('click', function () { priceFareDraft = null; priceInitMsg = ''; pricePref = ''; priceModeDraft = null; menuMode = 'me'; render(); });
   var geoBtn = $('prGeo');
   if (geoBtn) geoBtn.addEventListener('click', function () {
     if (!navigator.geolocation) {
-      priceInitMsg = 'この端末では場所が取れませんでした。地域を手で選ぶか、自分で入れてください。';
+      priceInitMsg = 'この端末では場所が取れませんでした。都道府県を選んでください。';
       renderPrice(); return;
     }
     geoBtn.disabled = true; geoBtn.textContent = '場所を調べています…';
     navigator.geolocation.getCurrentPosition(function (pos) {
-      regionFromCoords(pos.coords.latitude, pos.coords.longitude).then(function (t) {
-        if (t) applyFareTable(t);
-        else {
-          priceInitMsg = 'この地域の運賃表は、まだ用意がありません。地域を手で選ぶか、自分で入れてください。';
-          renderPrice();
+      prefFromCoords(pos.coords.latitude, pos.coords.longitude).then(function (pref) {
+        if (!pref) {
+          priceInitMsg = '場所から都道府県が分かりませんでした。都道府県を選んでください。';
+          renderPrice(); return;
         }
+        var tables = fareTablesByPref(pref);
+        if (tables.length === 1) { applyFareTable(tables[0]); return; }
+        pricePref = pref;
+        priceInitMsg = farePrefName(pref) + 'ですね。地区を選んでください。';
+        renderPrice();
       });
     }, function () {
-      priceInitMsg = '場所が取れませんでした。地域を手で選ぶか、自分で入れてください。';
+      priceInitMsg = '場所が取れませんでした。都道府県を選んでください。';
       renderPrice();
     }, { timeout: 10000 });
+  });
+  var prefSel = $('prPref');
+  if (prefSel) prefSel.addEventListener('change', function () {
+    pricePref = this.value;
+    if (!pricePref) { renderPrice(); return; }
+    var tables = fareTablesByPref(pricePref);
+    if (tables.length === 1) { applyFareTable(tables[0]); return; }
+    priceInitMsg = farePrefName(pricePref) + 'の地区を選んでください。';
+    renderPrice();
+  });
+  var manualBtn = $('prManual');
+  if (manualBtn) manualBtn.addEventListener('click', function () {
+    var cur = capturePriceInputs();
+    priceFareDraft = { mode: cur.mode, baseFare: null, baseKm: null, addFare: null, addM: null, timeFare: null, timeUnitMin: null, region: null };
+    priceInitMsg = '初期値なしで、自分で入れます。';
+    renderPrice();
   });
   var rgb = $('prRegion');
   if (rgb) {
     var rbs = rgb.querySelectorAll('[data-region]');
     for (var ri = 0; ri < rbs.length; ri++) rbs[ri].addEventListener('click', function () {
-      var id = this.getAttribute('data-region');
-      if (id) { var t2 = fareTableById(id); if (t2) applyFareTable(t2); }
-      else {
-        priceFareDraft = { mode: (priceFareDraft || rates).mode, baseFare: null, baseKm: null, addFare: null, addM: null, timeFare: null, timeUnitMin: null, region: null };
-        priceInitMsg = '初期値なしで、自分で入れます。';
-        renderPrice();
-      }
+      var t2 = fareTableById(this.getAttribute('data-region'));
+      if (t2) applyFareTable(t2);
     });
   }
   var pm = $('prMode');
   if (pm) {
     var pbs = pm.querySelectorAll('.opt');
     for (var pi = 0; pi < pbs.length; pi++) pbs[pi].addEventListener('click', function () {
-      var sib = pm.querySelectorAll('.opt');
-      for (var pj = 0; pj < sib.length; pj++) sib[pj].classList.remove('on');
-      this.classList.add('on');
+      var v = this.getAttribute('data-v');
+      if (v === priceModeOf(priceFareDraft || rates)) return;
+      priceFareDraft = capturePriceInputs();  /* 入れた数字を消さずに切り替える */
+      priceModeDraft = v;
+      priceFareDraft.mode = v;
+      renderPrice();
     });
   }
   $('prFareSave').addEventListener('click', function () {
-    var mode = 'distance';
-    var onBtn = $('prMode').querySelector('.opt.on');
-    if (onBtn) mode = onBtn.getAttribute('data-v');
-    function val(id) { var v = $(id).value.trim(); return v === '' ? null : +v; }
-    function bad(id) { $(id).focus(); return true; }
-    var r2 = myRates();
-    var baseFare = val('prBaseFare'), baseKm = val('prBaseKm'), addFare = val('prAddFare'), addM = val('prAddM');
-    var timeUnit = val('prTimeUnit'), timeFare = val('prTimeFare');
+    var mode = priceModeOf(priceFareDraft || rates);
+    function bad(id) { var e = $(id); if (e) e.focus(); }
+    var d = capturePriceInputs();
     if (mode === 'distance') {
-      if (!(baseFare > 0)) { bad('prBaseFare'); return; }
-      if (!(baseKm > 0)) { bad('prBaseKm'); return; }
-      if (!(addFare > 0)) { bad('prAddFare'); return; }
-      if (!(addM > 0)) { bad('prAddM'); return; }
+      if (!(d.baseFare > 0)) { bad('prBaseFare'); return; }
+      if (!(d.baseKm > 0)) { bad('prBaseKm'); return; }
+      if (!(d.addFare > 0)) { bad('prAddFare'); return; }
+      if (!(d.addM > 0)) { bad('prAddM'); return; }
     } else {
-      if (!(timeUnit > 0)) { bad('prTimeUnit'); return; }
-      if (!(timeFare > 0)) { bad('prTimeFare'); return; }
+      if (!(d.timeUnitMin > 0)) { bad('prTimeUnit'); return; }
+      if (!(d.timeFare > 0)) { bad('prTimeFare'); return; }
     }
+    var r2 = myRates();
     r2.mode = mode;
-    r2.baseFare = baseFare > 0 ? Math.round(baseFare) : null;
-    r2.baseKm = baseKm > 0 ? baseKm : null;
-    r2.addFare = addFare > 0 ? Math.round(addFare) : null;
-    r2.addM = addM > 0 ? Math.round(addM) : null;
-    r2.timeUnitMin = timeUnit > 0 ? Math.round(timeUnit) : null;
-    r2.timeFare = timeFare > 0 ? Math.round(timeFare) : null;
-    if (priceFareDraft) { r2.region = priceFareDraft.region || null; priceFareDraft = null; }
+    r2.baseFare = d.baseFare > 0 ? Math.round(d.baseFare) : null;
+    r2.baseKm = d.baseKm > 0 ? d.baseKm : null;
+    r2.addFare = d.addFare > 0 ? Math.round(d.addFare) : null;
+    r2.addM = d.addM > 0 ? Math.round(d.addM) : null;
+    r2.timeUnitMin = d.timeUnitMin > 0 ? Math.round(d.timeUnitMin) : null;
+    r2.timeFare = d.timeFare > 0 ? Math.round(d.timeFare) : null;
+    if (priceFareDraft) r2.region = priceFareDraft.region || null;
+    priceFareDraft = null;
+    priceModeDraft = null;
     saveRates(r2);
-    priceMsg = '保存しました';
+    priceMsg = '料金を決めました';
     renderPrice();
   });
   var sv = $('view-menu').querySelectorAll('[data-prsave]');
@@ -3862,7 +4303,7 @@ function renderPrice() {
       r3.assistItems[ix] = { name: nm, price: isNaN(pr) ? 0 : Math.max(0, pr) };
       saveRates(r3);
     }
-    priceMsg = '保存しました';
+    priceMsg = '項目を決めました';
     renderPrice();
   });
   var dl = $('view-menu').querySelectorAll('[data-prdel]');
