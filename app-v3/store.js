@@ -652,12 +652,51 @@
     if (typeof r[latKey] === 'number' && typeof r[lngKey] === 'number') {
       return Promise.resolve({ lat: r[latKey], lng: r[lngKey] });
     }
+    /* 「よく行く場所」に座標が残っていれば、それを使う（引き直さない） */
+    var label2 = which === 'from' ? r.fromPlace : r.toPlace;
+    var p2 = r.patientId ? patient(r.patientId) : null;
+    if (p2 && p2.usualPlaces) {
+      for (var i2 = 0; i2 < p2.usualPlaces.length; i2++) {
+        var up = p2.usualPlaces[i2];
+        if (up.label === label2 && typeof up.lat === 'number' && typeof up.lng === 'number') {
+          r[latKey] = up.lat; r[lngKey] = up.lng; save();
+          return Promise.resolve({ lat: up.lat, lng: up.lng });
+        }
+      }
+    }
     var addr = placeAddress(r, which);
     if (!addr) return Promise.resolve(null);
     return geocode(addr, near || null).then(function (c) {
       if (c) { r[latKey] = c.lat; r[lngKey] = c.lng; save(); }
       return c;
     });
+  }
+  /* 行き先の病院・施設を、サーバー側の厚生労働省オープンデータで探す。
+     アプリにはリストを持たせない。入力の途中でその都度聞く形で、
+     候補は名前＋住所で返る。選ぶのは本人（自動で1件に決めない）。
+     near（患者さんの住所の座標など）と pref（都道府県コード）があれば、
+     近くの候補が先に出る。患者さんの住所そのものは送らない */
+  function searchFacilities(q, opts) {
+    opts = opts || {};
+    var params = ['q=' + encodeURIComponent(String(q || ''))];
+    if (opts.pref) params.push('pref=' + encodeURIComponent(opts.pref));
+    if (opts.near && typeof opts.near.lat === 'number' && typeof opts.near.lng === 'number') {
+      params.push('lat=' + opts.near.lat);
+      params.push('lng=' + opts.near.lng);
+    }
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 9000) : null;
+    var opt = { cache: 'no-store' };
+    if (ctrl) opt.signal = ctrl.signal;
+    return fetch(API_BASE + '/facilities/search?' + params.join('&'), opt)
+      .then(function (res) { if (timer) clearTimeout(timer); return res.json(); })
+      .then(function (j) {
+        return {
+          results: (j && j.results) || [],
+          needsArea: !!(j && j.needsArea),
+          source: (j && j.source) || ''
+        };
+      });
   }
 
   /* ---------- 変更の道具 ---------- */
@@ -1012,6 +1051,7 @@
     geocode: geocode,
     geocodeAll: geocodeAll,
     placeCoords: placeCoords,
+    searchFacilities: searchFacilities,
     lifeRoadUpdate: lifeRoadUpdate,
     lifeRoadReset: lifeRoadReset,
     distanceM: distanceM,
