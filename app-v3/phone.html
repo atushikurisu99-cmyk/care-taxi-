@@ -508,6 +508,9 @@
   .apphead .band-date { font-size: 13px; font-weight: 700; line-height: 1.25; opacity: .88; white-space: nowrap; }
   .apphead .band-time { font-size: 42px; font-weight: 900; line-height: 1.05; letter-spacing: .3px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   @media (max-width: 360px) { .apphead .band-time { font-size: 38px; } .apphead .band-app { font-size: 21px; } }
+  /* 下タブを画面の下端まで下げる（2026-12-16）：高さ100%だけだとiPhone Safariで
+     下のバーの分だけ短くなり、タブの下に緑の帯が残る。ZenNTaxiと同じ100dvhにする */
+  #app { height: 100dvh; }
   .tabbar { height: calc(66px + env(safe-area-inset-bottom)); padding: 4px 5px calc(4px + env(safe-area-inset-bottom)); }
   .tabbar button { padding: 2px; font-size: 13px; font-weight: 900; line-height: 1; border-radius: 14px; }
   .tabbar button + button { margin-left: 5px; }
