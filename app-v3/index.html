@@ -1984,7 +1984,6 @@ function renderPatients() {
   if (karteId) { renderKarte(); return; }
   var list = S.patients.slice().sort(function (a, b) { return (a.furigana || a.name).localeCompare(b.furigana || b.name, 'ja'); });
   var h = '<div class="scroll">';
-  h += '<div style="margin-bottom:10px;"><button class="btn" id="ptBack">← メニューへ戻る</button></div>';
   h += '<div class="row" style="margin-bottom:12px;"><span class="grow" style="font-weight:800;">カルテ（患者さん ' + list.length + '人）</span>' +
     '<button class="btn main" id="ptAddBtn">＋ 患者さんを登録</button></div>';
   if (patientFormOpen) {
@@ -2002,7 +2001,6 @@ function renderPatients() {
   if (!list.length) h += '<div class="empty">患者さんはまだいません。</div>';
   h += '</div>';
   $('view-patients').innerHTML = h;
-  $('ptBack').addEventListener('click', function () { goTab('menu'); });
   $('ptAddBtn').addEventListener('click', function () { patientFormOpen = !patientFormOpen; renderPatients(); });
   var ng = $('npGo');
   if (ng) ng.addEventListener('click', function () {
@@ -2179,7 +2177,6 @@ var contractorFormOpen = false;
 var newCanDo = [];
 function renderContractors() {
   var h = '<div class="scroll">';
-  h += '<div style="margin-bottom:10px;"><button class="btn" id="ctBack">← メニューへ戻る</button></div>';
   h += '<div class="row" style="margin-bottom:12px;"><span class="grow" style="font-weight:800;">' + S.contractors.length + '人の協力業者さん</span>' +
     '<button class="btn main" id="ctAddBtn">＋ 協力業者さんを登録</button></div>';
   if (contractorFormOpen) {
@@ -2246,7 +2243,6 @@ function renderContractors() {
   if (!S.contractors.length && !contractorFormOpen) h += '<div class="empty">協力業者さんはまだいません。上のボタンから登録できます。</div>';
   h += '</div>';
   $('view-contractors').innerHTML = h;
-  $('ctBack').addEventListener('click', function () { goTab('menu'); });
   var dimgs = $('view-contractors').querySelectorAll('[data-docimg]');
   for (var di2 = 0; di2 < dimgs.length; di2++) dimgs[di2].addEventListener('click', function () { openDocImg(this.getAttribute('src')); });
   $('ctAddBtn').addEventListener('click', function () { contractorFormOpen = !contractorFormOpen; renderContractors(); });
@@ -2365,7 +2361,6 @@ function bindBillTos() {
 /* ---------- 設定 ---------- */
 function renderSettings() {
   var h = '<div class="scroll">';
-  h += '<div style="margin-bottom:10px;"><button class="btn" id="stBack">← メニューへ戻る</button></div>';
   h += '<h2 class="sec">自分の名前</h2>' +
     '<div class="card" style="cursor:default;">' +
     '<div class="note" style="margin-bottom:6px;">協力業者さんの画面に、「○○さんからの仕事」と出ます。</div>' +
@@ -2397,7 +2392,6 @@ function renderSettings() {
     '<div class="note" style="margin-top:3px;">使い方や、足りない所を教えてください</div></div></div>';
   h += '</div>';
   $('view-settings').innerHTML = h;
-  $('stBack').addEventListener('click', function () { goTab('menu'); });
   $('setGo').addEventListener('click', function () {
     S.settings.closeDay = $('setClose').value.trim() || S.settings.closeDay;
     S.settings.payDay = $('setPay').value.trim() || S.settings.payDay;
