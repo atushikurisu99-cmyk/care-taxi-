@@ -510,7 +510,9 @@
   @media (max-width: 360px) { .apphead .band-time { font-size: 38px; } .apphead .band-app { font-size: 21px; } }
   /* 下タブを画面の下端まで下げる（2026-12-16）：高さ100%だけだとiPhone Safariで
      下のバーの分だけ短くなり、タブの下に緑の帯が残る。ZenNTaxiと同じ100dvhにする */
-  #app { height: 100dvh; }
+  /* ホーム画面から開いた時は100dvhが実画面より短く数えられ、タブの下に
+     緑の帯が残る（2026-12-16実機）。その時は実画面の高さ(--app-h)を使う */
+  #app { height: var(--app-h, 100dvh); }
   .tabbar { height: calc(66px + env(safe-area-inset-bottom)); padding: 4px 5px calc(4px + env(safe-area-inset-bottom)); }
   .tabbar button { padding: 2px; font-size: 13px; font-weight: 900; line-height: 1; border-radius: 14px; }
   .tabbar button + button { margin-left: 5px; }
@@ -530,6 +532,17 @@
   html { background: #017a87; }
   body, #app { background: linear-gradient(180deg, #017a87 0, #017a87 calc(env(safe-area-inset-top) + 84px), #f0f7f6 calc(env(safe-area-inset-top) + 84px)); }
 </style>
+<script>
+/* ホーム画面から開いた時だけ、実画面の高さをアプリの高さにする。
+   ブラウザで開いた時は下のバーの分があるため、そのまま(100dvh)にする */
+(function () {
+  var standalone = window.navigator.standalone === true ||
+    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  if (standalone && window.screen && window.screen.height) {
+    document.documentElement.style.setProperty('--app-h', window.screen.height + 'px');
+  }
+})();
+</script>
 </head>
 <body>
 <div id="app">
