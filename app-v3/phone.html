@@ -189,6 +189,13 @@
   }
   .instbox .ct { font-size: 12.5px; font-weight: 900; color: #123f7b; display: block; margin-bottom: 1px; }
   .instbox .iat { font-size: 12.5px; font-weight: 700; color: #5f7477; }
+  .handoverbox {
+    background: #eef8f3; border: 2px solid #7fb99a; border-radius: 12px;
+    padding: 9px 11px; margin-bottom: 10px; font-size: 15.5px; font-weight: 700; line-height: 1.5;
+  }
+  .handoverbox .ct { font-size: 12.5px; font-weight: 900; color: #17603f; display: block; margin-bottom: 1px; }
+  .handoverbox .hat { display: block; font-size: 12.5px; font-weight: 700; color: #5f7477; }
+  .handoverbox .hrow { padding: 3px 0; }
   .instbox .irow { padding: 3px 0; }
   .collectbox {
     background: #fff8e1; border: 2px solid #e0a83c; border-radius: 13px;
@@ -463,7 +470,7 @@
   .steps span { border: 1px solid #dde6ea; box-shadow: 0 1px 3px rgba(18,50,60,.05); }
   .notice { background: #fff8e6; border: 1px dashed #d9c48f; border-radius: 14px; color: #6d5410; box-shadow: 0 2px 8px rgba(18,50,60,.05); }
   .lr-banner { background: #fff8e6; border-bottom: 1px dashed #d9c48f; color: #6d5410; }
-  .caution, .instbox, .collectbox, .planrow, .paper, .acc, .duebar, .flowbar, .frx { border-width: 1px; border-radius: 14px; box-shadow: 0 2px 8px rgba(18,50,60,.06); }
+  .caution, .instbox, .handoverbox, .collectbox, .planrow, .paper, .acc, .duebar, .flowbar, .frx { border-width: 1px; border-radius: 14px; box-shadow: 0 2px 8px rgba(18,50,60,.06); }
   .caution { border-color: #e3b3b3; } .instbox { border-color: #b9cfe8; }
   .collectbox, .duebar { border-color: #e3cf9a; background: #fff8e6; }
   .flowbar { border-color: #b7d2d4; background: #eef6f6; }
@@ -1473,7 +1480,7 @@ function heroCard(r, isDoing) {
     '<span class="hdate">' + CT.fmtDate(r.date) + '</span></div>' +
     '<div class="hname">' + personIcon() + esc(p ? p.name : '') + 'さん</div>' +
     kindPill(r.jobType) + routeLines(r);
-  if (p && p.caution) h += '<div class="hcaution">気をつける事：' + esc(p.caution) + '</div>';
+  if (p && p.caution) h += '<div class="hcaution">注意点：' + esc(p.caution) + '</div>';
   if (moneyBaseOf(r) === 'collect') h += '<div class="hsub" style="font-weight:800;color:#7a5410;">当日、' + esc(moneySummary(r)) + 'を受け取ります</div>';
   h += instLine(r);
   h += arrivalLines(r);
@@ -1525,8 +1532,11 @@ function bindJobCards(root) {
     var hero = root.querySelector('.hero');
     var r = hero ? CT.reservation(hero.getAttribute('data-job')) : null;
     if (!r) return;
-    doFlowAction(r, this.getAttribute('data-act'));
-    render();
+    var act2 = this.getAttribute('data-act');
+    doFlowAction(r, act2);
+    /* 終わった直後に申し送りを書けるよう、その仕事の画面を開く */
+    if (act2 === 'finish') openDetail(r.id, 'home');
+    else render();
   });
 }
 
@@ -1653,15 +1663,35 @@ function renderDetail() {
   h += '<div class="row" style="margin-bottom:5px;"><button class="btn small" id="dBack" style="white-space:nowrap;">← 戻る</button>' +
     '<span class="grow"></span>' + chip(r.stage) + '</div>' +
     '<div style="font-size:19px;font-weight:900;margin-bottom:10px;">' + CT.fmtDate(r.date) + ' ' + esc(CT.fmtTime(r)) + '</div>';
-  if (r.stage === 'doing' || r.stage === 'done') {
-    var noteVal = (noteDrafts[r.id] !== undefined) ? noteDrafts[r.id] : (r.handoverNote || '');
-    var noteMsg = (noteSavedFor[r.id] && noteVal === (r.handoverNote || '')) ? '残しました。伝わります。' : '';
-    h += '<h2 class="sec" style="margin-top:0;">申し送り</h2>' +
-      '<div class="note" style="margin-bottom:5px;">患者さんの様子や、次に気をつける事があれば書いてください。書かなくても構いません。</div>' +
-      '<textarea id="dNote" placeholder="例：診察が長引きました">' + esc(noteVal) + '</textarea>' +
-      '<div class="row" style="margin-top:9px;"><button class="btn main" id="dNoteBtn"' + (noteVal.trim() ? '' : ' disabled') + '>申し送りを残す</button><span id="dNoteMsg" class="note">' + noteMsg + '</span></div>';
+  if (p && p.caution && (r.createdBy === meId || r.stage === 'fixed' || r.stage === 'doing' || r.stage === 'done')) h += '<div class="caution"><span class="ct">注意点</span>' + esc(p.caution) + '</div>';
+  /* 申し送りは、注意点とは別に、仕事の完了時に書く物。
+     自社でやった仕事でも、他社へ依頼した仕事でも書ける。
+     依頼した側と行った側の両方が書いても消えないよう、名前付きで積み上がる */
+  var handoverEntries = (r.handoverEntries || []).slice();
+  if (r.handoverNote) handoverEntries.unshift({ byName: '', at: '', text: r.handoverNote });
+  var atFinish = r.stage === 'done' || (r.stage === 'doing' && r.progress === 'destArrived' && isMine(r));
+  if (atFinish || handoverEntries.length) {
+    h += '<h2 class="sec" style="margin-top:0;">申し送り</h2>';
+    if (handoverEntries.length) {
+      h += '<div class="handoverbox">' +
+        handoverEntries.map(function (x) {
+          return '<div class="hrow">' + esc(x.text) +
+            ((x.byName || x.at) ? ' <span class="hat">' + esc(x.byName || '') + (x.at ? '　' + esc(x.at) : '') + '</span>' : '') + '</div>';
+        }).join('') + '</div>';
+    }
+    if (atFinish) {
+      var noteVal = noteDrafts[r.id] || '';
+      var noteMsg = (noteSavedFor[r.id] && !noteVal) ? '残しました。伝わります。' : '';
+      h += '<div class="note" style="margin-bottom:5px;">' +
+        (r.stage === 'done' && !handoverEntries.length
+          ? '仕事が終わりました。患者さんの様子や、次に行く人へ伝える事があれば書いてください。書かなくても構いません。'
+          : '患者さんの様子や、次に行く人へ伝える事があれば書いてください。書かなくても構いません。') + '</div>' +
+        '<textarea id="dNote" placeholder="例：帰りは少し疲れた様子でした。次回は声をかけてから車椅子を動かしてください">' + esc(noteVal) + '</textarea>' +
+        '<div class="row" style="margin-top:9px;"><button class="btn main" id="dNoteBtn"' + (noteVal.trim() ? '' : ' disabled') + '>申し送りを残す</button>' +
+        (r.stage === 'done' && !handoverEntries.length ? '<button class="btn" id="dNoteSkip" style="margin-left:9px;">書かずに戻る</button>' : '') +
+        '<span id="dNoteMsg" class="note" style="margin-left:9px;">' + noteMsg + '</span></div>';
+    }
   }
-  if (p && p.caution && (r.createdBy === meId || r.stage === 'fixed' || r.stage === 'doing' || r.stage === 'done')) h += '<div class="caution"><span class="ct">気をつける事</span>' + esc(p.caution) + '</div>';
   if (insts.length) {
     var unacked = insts.length - (r.instAck || 0);
     h += '<div class="instbox"><span class="ct">指示</span>' +
@@ -1778,7 +1808,7 @@ function renderDetail() {
     noteDrafts[r.id] = this.value;
     var nb2 = $('dNoteBtn');
     if (nb2) nb2.disabled = !this.value.trim();
-    if (this.value !== (r.handoverNote || '')) {
+    if (this.value.trim()) {
       noteSavedFor[r.id] = false;
       var nm = $('dNoteMsg');
       if (nm) nm.textContent = '';
@@ -1786,13 +1816,20 @@ function renderDetail() {
   });
   var nb = $('dNoteBtn');
   if (nb) nb.addEventListener('click', function () {
-    var v = $('dNote').value;
-    if (!v.trim()) return;
-    r.handoverNote = v;
-    noteDrafts[r.id] = v;
+    var v = $('dNote').value.trim();
+    if (!v) return;
+    if (!r.handoverEntries) r.handoverEntries = [];
+    r.handoverEntries.push({ id: CT.newId('ho'), by: meId, byName: me() ? me().name : '', at: stampOf(), text: v });
+    noteDrafts[r.id] = '';
     noteSavedFor[r.id] = true;
     CT.logHistory(r, '申し送りを残しました'); CT.save();
-    $('dNoteMsg').textContent = '残しました。伝わります。';
+    renderDetail();
+  });
+  var nskip = $('dNoteSkip');
+  if (nskip) nskip.addEventListener('click', function () {
+    homeMode = 'list'; detailId = null;
+    if (detailFrom === 'calendar') goTab('calendar');
+    else render();
   });
   var cashGo = $('dCashGo');
   if (cashGo) cashGo.addEventListener('click', function () {
@@ -3245,7 +3282,7 @@ var patientFormOpen = false;
 /* 患者さんの登録の下書き。入力した物はここに写しておき、相手の変更の
    取り込みで描き直されても消えないようにする */
 function npBlank() {
-  return { lastName: '', firstName: '', lastKana: '', firstKana: '', birth: '', phone: '', addr: '', caution: '',
+  return { lastName: '', firstName: '', lastKana: '', firstKana: '', phone: '', addr: '', caution: '',
     conditions: [], equipment: [], usualJob: '', usualHospital: '',
     weekdays: [], usualTime: '', placeLabel: '', placeNote: '',
     familyName: '', familyRelation: '', familyPhone: '',
@@ -3296,11 +3333,6 @@ function weekdayText(list) {
   return (list || []).slice().sort(function (a, b) { return a - b; })
     .map(function (n) { return '月火水木金土日'.charAt((n + 6) % 7) + '曜'; }).join('・');
 }
-function birthText(b) {
-  if (!b) return '';
-  var m = /^(\d+)-0?(\d+)-0?(\d+)$/.exec(b);
-  return m ? m[1] + '年' + m[2] + '月' + m[3] + '日' : b;
-}
 function kvHtml(k, v) {
   return '<div class="kv"><div class="k">' + esc(k) + '</div><div class="v">' + (v ? esc(v) : '<span style="color:#7a8a82;">まだ入れていません</span>') + '</div></div>';
 }
@@ -3319,10 +3351,9 @@ function renderKarteList() {
       '<div class="note">お名前だけでも登録できます。ほかの事は、後からカルテで足せます。</div>' +
       nameFieldsHtml('np', '苗字（必ず）', '名前', d.lastName, d.firstName, '例：山田', '例：太郎') +
       nameFieldsHtml('npKana', '苗字のフリガナ', '名前のフリガナ', d.lastKana, d.firstKana, '例：やまだ', '例：たろう') +
-      '<label class="fl">生年月日</label><input type="date" id="npBirth" value="' + esc(d.birth) + '">' +
       '<label class="fl">電話番号</label><input type="tel" id="npPhone" placeholder="例：090-0000-0000" value="' + esc(d.phone) + '">' +
       '<label class="fl">住所</label><input type="text" id="npAddr" placeholder="例：広島市中区○○町1-2-3" value="' + esc(d.addr) + '">' +
-      '<label class="fl">気をつける事</label><textarea id="npCaution" placeholder="例：玄関前に段差があります">' + esc(d.caution) + '</textarea>' +
+      '<label class="fl">注意点</label><textarea id="npCaution" placeholder="例：玄関前に段差があります">' + esc(d.caution) + '</textarea>' +
       '</div>';
     h += foldHtml('npState', '状態と資機材',
       (d.conditions.concat(d.equipment).join('、') || 'まだ入れていません'),
@@ -3368,7 +3399,7 @@ function renderKarteList() {
   bindFolds($('view-menu'), npOpenFolds);
   var addBtn = $('ptAddBtn');
   if (addBtn) addBtn.addEventListener('click', function () { patientFormOpen = true; renderKarteList(); });
-  [['npLast', 'lastName'], ['npFirst', 'firstName'], ['npKanaLast', 'lastKana'], ['npKanaFirst', 'firstKana'], ['npBirth', 'birth'], ['npPhone', 'phone'], ['npAddr', 'addr'],
+  [['npLast', 'lastName'], ['npFirst', 'firstName'], ['npKanaLast', 'lastKana'], ['npKanaFirst', 'firstKana'], ['npPhone', 'phone'], ['npAddr', 'addr'],
    ['npCaution', 'caution'], ['npJob', 'usualJob'], ['npHosp', 'usualHospital'], ['npTime', 'usualTime'],
    ['npPlace', 'placeLabel'], ['npPlaceNote', 'placeNote'], ['npFamName', 'familyName'],
    ['npFamRel', 'familyRelation'], ['npFamPhone', 'familyPhone'], ['npCmName', 'cmName'], ['npCmKana', 'cmKana'],
@@ -3413,7 +3444,7 @@ function renderKarteList() {
       id: CT.newId('pt'), name: joinNameParts(lastName, firstName),
       lastName: lastName, firstName: firstName,
       furigana: joinNameParts(d2.lastKana, d2.firstKana),
-      lastKana: d2.lastKana.trim(), firstKana: d2.firstKana.trim(), birth: d2.birth || '',
+      lastKana: d2.lastKana.trim(), firstKana: d2.firstKana.trim(),
       phone: d2.phone.trim(), address: addr, caution: d2.caution.trim(),
       conditions: d2.conditions.slice(), equipment: d2.equipment.slice(),
       usualPlaces: places,
@@ -3461,7 +3492,6 @@ function karteDraftOf(p) {
       firstName: splitNameParts(p.name, p.lastName, p.firstName).first,
       lastKana: splitNameParts(p.furigana, p.lastKana, p.firstKana).last,
       firstKana: splitNameParts(p.furigana, p.lastKana, p.firstKana).first,
-      birth: p.birth || '',
       phone: p.phone || '', addr: p.address || '', caution: p.caution || '' },
     conditions: (p.conditions || []).slice(),
     equipment: (p.equipment || []).slice(),
@@ -3487,10 +3517,10 @@ function renderKartePt() {
   var h = '<div class="scroll">';
   h += '<div style="margin-bottom:10px;"><button class="btn" id="kBack">← カルテの一覧へ戻る</button></div>';
   h += '<div style="font-size:21px;font-weight:900;margin-bottom:2px;">' + esc(p.name) + 'さん</div>';
-  var headSub = [p.furigana, birthText(p.birth), (p.conditions || []).join('、')].filter(Boolean).join('　');
+  var headSub = [p.furigana, (p.conditions || []).join('、')].filter(Boolean).join('　');
   if (headSub) h += '<div class="note" style="margin-bottom:8px;">' + esc(headSub) + '</div>';
-  /* 気をつける事だけは、畳まずにいつも出す */
-  h += '<div class="caution"><span class="ct">気をつける事</span>' +
+  /* 注意点だけは、畳まずにいつも出す */
+  h += '<div class="caution"><span class="ct">注意点</span>' +
     (p.caution ? esc(p.caution) : '<span style="color:#7a8a82;">まだ入れていません。「基本の事」を開いて入れられます。</span>') + '</div>';
 
   if (ownPt) {
@@ -3498,10 +3528,9 @@ function renderKartePt() {
       [p.phone, p.address].filter(Boolean).join('　') || 'まだ入れていません',
       nameFieldsHtml('k', '苗字（必ず）', '名前', kd.basic.lastName, kd.basic.firstName, '例：山田', '例：太郎') +
       nameFieldsHtml('kKana', '苗字のフリガナ', '名前のフリガナ', kd.basic.lastKana, kd.basic.firstKana, '例：やまだ', '例：たろう') +
-      '<label class="fl">生年月日</label><input type="date" id="kBirth" value="' + esc(kd.basic.birth) + '">' +
       '<label class="fl">電話番号</label><input type="tel" id="kPhone" value="' + esc(kd.basic.phone) + '">' +
       '<label class="fl">住所</label><input type="text" id="kAddr" value="' + esc(kd.basic.addr) + '">' +
-      '<label class="fl">気をつける事</label><textarea id="kCaution">' + esc(kd.basic.caution) + '</textarea>' +
+      '<label class="fl">注意点</label><textarea id="kCaution">' + esc(kd.basic.caution) + '</textarea>' +
       '<div style="margin-top:12px;"><button class="btn main" id="kBasicGo">この内容にする</button></div>', karteOpenFolds);
     h += foldHtml('kState', '状態と資機材',
       (p.conditions || []).concat(p.equipment || []).join('、') || 'まだ入れていません',
@@ -3577,7 +3606,11 @@ function renderKartePt() {
           return '<div class="sub" style="font-size:14px;color:#44564d;padding:3px 0;border-bottom:1px solid #dfecea;">' +
             CT.fmtDate(r.date) + ' ' + esc(CT.fmtTime(r)) + '　' + esc(r.jobType) + '<br>' +
             esc(r.fromPlace) + ' → ' + esc(r.toPlace) + '　' + CT.fmtMoney(r.amount) +
-            (c ? '　行く人：' + esc(c.name) + ((c && !c.self) ? 'さん' : '') : '') + '</div>';
+            (c ? '　行く人：' + esc(c.name) + ((c && !c.self) ? 'さん' : '') : '') +
+            ((r.handoverNote || (r.handoverEntries && r.handoverEntries.length))
+              ? '<br><span style="font-weight:800;color:#17603f;">申し送り：</span>' +
+                esc([r.handoverNote].concat((r.handoverEntries || []).map(function (x) { return x.text; })).filter(Boolean).join('／'))
+              : '') + '</div>';
         }).join('');
     }).join('');
   } else {
@@ -3594,7 +3627,7 @@ function renderKartePt() {
 
   if (ownPt) {
     [['kLast', kd.basic, 'lastName'], ['kFirst', kd.basic, 'firstName'],
-     ['kKanaLast', kd.basic, 'lastKana'], ['kKanaFirst', kd.basic, 'firstKana'], ['kBirth', kd.basic, 'birth'],
+     ['kKanaLast', kd.basic, 'lastKana'], ['kKanaFirst', kd.basic, 'firstKana'],
      ['kPhone', kd.basic, 'phone'], ['kAddr', kd.basic, 'addr'], ['kCaution', kd.basic, 'caution'],
      ['kJob', kd.usual, 'job'], ['kHosp', kd.usual, 'hospital'], ['kTime', kd.usual, 'time'],
      ['kFamName', kd.family, 'name'], ['kFamRel', kd.family, 'relation'], ['kFamPhone', kd.family, 'phone']
@@ -3627,7 +3660,7 @@ function renderKartePt() {
       p.name = joinNameParts(p.lastName, p.firstName);
       p.lastKana = kd.basic.lastKana.trim(); p.firstKana = kd.basic.firstKana.trim();
       p.furigana = joinNameParts(p.lastKana, p.firstKana);
-      p.birth = kd.basic.birth || ''; p.phone = kd.basic.phone.trim();
+      p.phone = kd.basic.phone.trim();
       p.address = kd.basic.addr.trim(); p.caution = kd.basic.caution.trim();
       afterSave();
     });
@@ -4920,13 +4953,13 @@ function frViewPtNew() {
 }
 
 /* 段階3の続き：登録が終わったら、その人のカルテが開く。
-   「気をつける事」は、開いた直後の先頭に空のまま大きく置く */
+   「注意点」は、開いた直後の先頭に空のまま大きく置く */
 function frViewKarte() {
   var p = frPatient(FR.karteId);
   if (!p) { frGo('home'); return; }
   var h = '<button type="button" class="btn small" id="frKBack">← ホームへ戻る</button>' +
     '<h2 class="sec" style="margin-top:12px;">' + esc(p.name) + 'さん</h2>' +
-    '<label class="fl">気をつける事</label>' +
+    '<label class="fl">注意点</label>' +
     '<textarea id="frCaution" placeholder="例：階段はゆっくり。帰りは特に声をかけてください">' + esc(p.caution || '') + '</textarea>' +
     '<div class="note" style="margin-top:4px;">大事な事は、ここに入れてください。仕事の画面で、いつも出ます。</div>' +
     '<div class="kv" style="margin-top:8px;"><div class="k">フリガナ</div><div class="v">' + esc(p.kana) + '</div></div>' +
