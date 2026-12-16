@@ -538,6 +538,20 @@
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     height: 58px; line-height: 1.15; overflow: visible;
   }
+  /* 下タブが緑の帯に隠れる直し（2026-12-17、あつ「緑の帯が上に
+     被ってる」）：ホーム画面から開いた時、描ける範囲の高さは実画面
+     （852px）より59pxほど短い約793pxで、#appをscreen.heightに
+     すると下タブが描ける範囲の下へはみ出し、下の緑の背景に隠れて
+     絵と文字が見えなくなる（実機写真で絵の上端だけ見えた）。
+     高さの数え方に頼らず、下タブは描ける範囲の下端へ固定し、
+     本文側に下タブ分の余白を持たせる。帯は下端まで届き、絵と
+     文字は帯の上に全部見える */
+  :root { --tabbar-h: calc(62px + max(6px, calc(env(safe-area-inset-bottom) - 20px))); }
+  #app { padding-bottom: var(--tabbar-h); }
+  .tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+    max-width: 480px; margin: 0 auto; height: var(--tabbar-h);
+  }
   .apphead { position: relative; z-index: 10; }
 
   /* 画面一番上（時刻が出る所）まで帯と同じ緑（2026-12-12） */
@@ -545,14 +559,19 @@
   body, #app { background: linear-gradient(180deg, #017a87 0, #017a87 calc(env(safe-area-inset-top) + 84px), #f0f7f6 calc(env(safe-area-inset-top) + 84px)); }
 </style>
 <script>
-/* ホーム画面から開いた時だけ、実画面の高さをアプリの高さにする。
-   ブラウザで開いた時は下のバーの分があるため、そのまま(100dvh)にする */
+/* アプリの高さは、実際に描ける範囲の高さ（innerHeight）に合わせる。
+   実画面の高さ（screen.height）は描ける範囲より大きい事があり、
+   その分だけ下タブが下へはみ出して緑の背景に隠れる（2026-12-17実機）。
+   向きや表示範囲が変わったら数え直す */
 (function () {
-  var standalone = window.navigator.standalone === true ||
-    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
-  if (standalone && window.screen && window.screen.height) {
-    document.documentElement.style.setProperty('--app-h', window.screen.height + 'px');
+  function fitAppHeight() {
+    if (window.innerHeight) {
+      document.documentElement.style.setProperty('--app-h', window.innerHeight + 'px');
+    }
   }
+  fitAppHeight();
+  window.addEventListener('resize', fitAppHeight);
+  window.addEventListener('orientationchange', fitAppHeight);
 })();
 </script>
 </head>
