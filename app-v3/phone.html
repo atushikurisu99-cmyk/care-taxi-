@@ -524,6 +524,7 @@
   .tabbar button { color: rgba(255,255,255,.88); }
   .tabbar button:active { background: rgba(255,255,255,.16); }
   .tabbar button.on { color: #087985; background: #ffffff; box-shadow: none; }
+  .apphead { position: relative; z-index: 10; }
 
   /* 画面一番上（時刻が出る所）まで帯と同じ緑（2026-12-12） */
   html { background: #017a87; }
@@ -534,7 +535,7 @@
 <div id="app">
   <div class="apphead">
     <div class="band-clock"><div class="band-date" id="bandDate"></div><div class="band-time" id="bandTime"></div></div>
-    <button type="button" id="forceUpdate" style="position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 18px);background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.55);border-radius:999px;padding:9px 14px;font-size:15px;font-weight:800;">↻ 更新</button>
+    <button type="button" id="forceUpdate" style="position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 18px);z-index:20;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.55);border-radius:999px;padding:9px 14px;font-size:15px;font-weight:800;font-family:inherit;cursor:pointer;touch-action:manipulation;">↻ 更新</button>
   </div>
   <div class="lr-banner" id="lrBanner" style="display:none;">生活道路に入りました<span class="sub2">ゆっくり走ってください</span></div>
   <main>
@@ -807,8 +808,44 @@ var menuMode = 'top';       /* top | karte | kartePt | money | price | me */
 var karteId = null;
 var reqSelId = null;
 
+/* 更新ボタン（2026-12-16直し）：押した反応が見えず、古い画面のまま戻る事があった。
+   押したらすぐ「更新しています」と出し、画面と読み込む物を控えを使わず取り直してから
+   開き直す。取り直せない時は、開き直さずその旨を出して予約だけ取り直す */
 document.getElementById('forceUpdate').addEventListener('click', function () {
-  var u = new URL(location.href); u.searchParams.set('v', Date.now()); location.replace(u.toString());
+  var btn = this;
+  if (btn.disabled) return;
+  btn.disabled = true;
+  btn.textContent = '更新しています';
+  var u = new URL(location.href); u.searchParams.set('v', Date.now());
+  var target = u.toString();
+  var urls = [target];
+  var scripts = document.querySelectorAll('script[src]');
+  for (var i = 0; i < scripts.length; i++) {
+    try {
+      var su = new URL(scripts[i].getAttribute('src'), location.href);
+      if (su.origin === location.origin) urls.push(su.toString());
+    } catch (e) {}
+  }
+  var jobs = urls.map(function (url) {
+    return fetch(url, { cache: 'reload', headers: { 'Cache-Control': 'no-cache' } })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); });
+  });
+  if (window.caches && caches.keys) {
+    jobs.push(caches.keys().then(function (keys) {
+      return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+    }));
+  }
+  var timer = setTimeout(function () { location.replace(target); }, 4000);
+  Promise.all(jobs).then(function () {
+    clearTimeout(timer);
+    location.replace(target);
+  }, function () {
+    clearTimeout(timer);
+    btn.disabled = false;
+    btn.textContent = '更新できませんでした';
+    if (CT.refreshFromServer) CT.refreshFromServer(function () { render(); });
+    setTimeout(function () { btn.textContent = '↻ 更新'; }, 3000);
+  });
 });
 function renderBand() {
   var d = new Date();
