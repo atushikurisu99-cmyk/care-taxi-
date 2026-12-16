@@ -517,6 +517,13 @@
   .tabbar button .tic { height: 36px; margin-bottom: 3px; }
   .tabbar button .tic svg { width: 36px; height: 36px; }
   .tabbar button.on { background: #e8f4f3; box-shadow: none; }
+  /* 緑の帯を上まで伸ばして下タブを入れる（2026-12-16、あつ指示）：
+     iPhone Safariではタブの下に緑の帯が残るため、タブ自体を同じ緑にして
+     下の帯と一続きにする。選んでいるタブは白い丸みで見分ける */
+  .tabbar { background: #017a87; border-top: none; box-shadow: 0 -2px 8px rgba(6,90,100,.18); }
+  .tabbar button { color: rgba(255,255,255,.88); }
+  .tabbar button:active { background: rgba(255,255,255,.16); }
+  .tabbar button.on { color: #087985; background: #ffffff; box-shadow: none; }
 
   /* 画面一番上（時刻が出る所）まで帯と同じ緑（2026-12-12） */
   html { background: #017a87; }
