@@ -553,17 +553,38 @@
     max-width: 480px; margin: 0 auto; height: var(--tabbar-h);
   }
   .apphead { position: relative; z-index: 10; }
+  /* タブをもっと下まで下げる（2026-12-17、あつ指示）：原因は
+     black-translucent＋viewport-fit=coverのホーム画面アプリで、
+     iOSが高さを実画面（852px）より上の余白の分（59px）だけ
+     短く数える事。100dvh・100%・innerHeightは全部793pxになり、
+     下タブの下に59pxの緑の空きが残る（実機写真で実測）。
+     100vhだけが実画面の高さになるため、ホーム画面から開いた
+     時だけ土台（html・body・#app）の高さを100vhにする。
+     描ける範囲が実画面まで広がり、下端に固定した下タブも
+     一緒に下がる。ブラウザで開いた時は今までどおり100dvh。
+     ホーム画面かどうかの判定はCSSのdisplay-modeがiOSで効か
+     ない事があるため、下のスクリプトで印を付ける */
+  html.is-standalone, html.is-standalone body, html.is-standalone #app { height: 100vh; }
 
   /* 画面一番上（時刻が出る所）まで帯と同じ緑（2026-12-12） */
   html { background: #017a87; }
   body, #app { background: linear-gradient(180deg, #017a87 0, #017a87 calc(env(safe-area-inset-top) + 84px), #f0f7f6 calc(env(safe-area-inset-top) + 84px)); }
 </style>
 <script>
-/* アプリの高さは、実際に描ける範囲の高さ（innerHeight）に合わせる。
-   実画面の高さ（screen.height）は描ける範囲より大きい事があり、
-   その分だけ下タブが下へはみ出して緑の背景に隠れる（2026-12-17実機）。
-   向きや表示範囲が変わったら数え直す */
+/* ホーム画面から開いた時は、土台の高さを100vhにして実画面まで
+   広げる（上のCSSの説明どおり。innerHeightは59px短く数えられる
+   ため、ここでは使わない）。ブラウザで開いた時は、実際に描ける
+   範囲の高さ（innerHeight）に合わせ、向きや表示範囲が変わったら
+   数え直す */
 (function () {
+  var standalone = window.navigator.standalone === true ||
+    (window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches ||
+     window.matchMedia('(display-mode: fullscreen)').matches));
+  if (standalone) {
+    document.documentElement.classList.add('is-standalone');
+    document.documentElement.style.setProperty('--app-h', '100vh');
+    return;
+  }
   function fitAppHeight() {
     if (window.innerHeight) {
       document.documentElement.style.setProperty('--app-h', window.innerHeight + 'px');
