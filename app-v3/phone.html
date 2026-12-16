@@ -212,6 +212,15 @@
   }
   .opt.on { background: #12838b; border-color: #12838b; color: #fff; }
   .note { font-size: 13.5px; color: #7a8a82; line-height: 1.55; }
+  /* カルテの畳み：項目は充実させ、見出しの行だけを並べる。押すと開く */
+  .fold { background:#fff; border:1px solid #dde6ea; border-radius:14px; margin-bottom:10px; box-shadow:0 2px 8px rgba(18,50,60,.07); overflow:hidden; }
+  .fold > summary { list-style:none; cursor:pointer; padding:14px 15px; font-size:16.5px; font-weight:900; color:#12242e; display:flex; align-items:center; }
+  .fold > summary::-webkit-details-marker { display:none; }
+  .fold > summary .fsum { flex:1; min-width:0; font-size:13.5px; font-weight:700; color:#5f7477; margin-left:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:right; }
+  .fold > summary .farr { flex:none; margin-left:8px; color:#12838b; font-size:15px; transition:transform .16s ease; }
+  .fold[open] > summary .farr { transform:rotate(180deg); }
+  .fold .fbody { padding:0 15px 15px; border-top:1px solid #eef3f2; }
+  .fold .fbody > label.fl:first-child { margin-top:12px; }
   .notice {
     background: #fff3a6; border: 3px solid #d8c400; border-radius: 13px;
     padding: 11px 12px; margin-bottom: 10px; font-size: 18px; font-weight: 900;
@@ -642,7 +651,7 @@ function goTab(tab) {
   if (typeof entryOpen !== 'undefined') entryOpen = false;
   /* メニューのタブを押した時：既にメニューにいるなら一番上へ戻る。
      別のタブから来た時は今の階層を保つ（カルテの途中などへ戻る） */
-  if (tab === 'menu' && curTab === 'menu') menuMode = 'top';
+  if (tab === 'menu' && (curTab === 'menu' || curTab === 'group')) { menuMode = 'top'; groupDetailId = null; moneyPv = null; }
   curTab = tab;
   if (tab !== 'home') homeMode = 'list';
   var tabs = $('tabbar').querySelectorAll('button');
@@ -896,7 +905,6 @@ function renderMe() {
   var kanaVal = meDraft.kana !== null ? meDraft.kana : (m.kana || '');
   var phoneVal = meDraft.phone !== null ? meDraft.phone : (m.phone || '');
   var h = '<div class="scroll">' +
-    '<div style="margin-bottom:10px;"><button class="btn" id="meBack">← メニューへ戻る</button></div>' +
     '<h2 class="sec">自社設定</h2>' +
     '<div class="kv"><div class="k">業者さん</div><div class="v">' + esc(m.name) + '</div></div>' +
     (m.vehicle ? '<div class="kv"><div class="k">車両</div><div class="v">' + esc(m.vehicle) + '</div></div>' : '') +
@@ -920,7 +928,6 @@ function renderMe() {
     '<div style="margin-top:12px;"><button class="btn main big" id="meSave">この内容にする</button></div>' +
     '</div>';
   $('view-menu').innerHTML = h;
-  $('meBack').addEventListener('click', function () { menuMode = 'top'; render(); });
   $('mePrice').addEventListener('click', function () { menuMode = 'price'; render(); });
   var canBox = $('meCan');
   var cbs = canBox.querySelectorAll('.opt');
@@ -2565,7 +2572,7 @@ function partnerBusyLines(ctId) {
 }
 function renderGroup() {
   if (!me()) {
-    var hh = '<div class="scroll"><div style="margin-bottom:10px;"><button class="btn" id="gpBack0">← メニューへ戻る</button></div>' +
+    var hh = '<div class="scroll">' +
       '<h2 class="sec">協力業者を追加</h2>' +
       '<div class="note" style="font-size:15px;">自分の名前を入れて「追加」を押すと、LINEで送るリンクができます。</div>' +
       '<label class="fl">業者さんのお名前</label><input type="text" id="gpName" placeholder="例：あおば交通">' +
@@ -2573,7 +2580,6 @@ function renderGroup() {
       (inviteErr ? '<div style="color:#a33b3b;font-weight:800;margin-top:10px;">' + esc(inviteErr) + '</div>' : '') +
       '<div style="margin-top:18px;"><button class="btn main big" id="gpAdd" style="width:100%;">＋ 追加</button></div></div>';
     $('view-group').innerHTML = hh;
-    $('gpBack0').addEventListener('click', function () { menuMode = 'top'; goTab('menu'); });
     $('gpAdd').addEventListener('click', function () {
       var name = $('gpName').value.trim(), kana = $('gpKana').value.trim();
       if (!name || !kana) { inviteErr = 'お名前と読み仮名を入れてください。'; renderGroup(); return; }
@@ -2595,7 +2601,6 @@ function renderGroup() {
   if (inviteCodeShown && invitePartnerIds !== linkedPartners().map(function (c) { return c.id; }).join(',')) inviteCodeShown = '';
   if (groupDetailId) { renderGroupDetail(); return; }
   var h = '<div class="scroll">';
-  h += '<div style="margin-bottom:10px;"><button class="btn" id="gpBack">← メニューへ戻る</button></div>';
   h += '<h2 class="sec">協力業者</h2>';
   var m = me();
   var partners = linkedPartners();
@@ -2619,7 +2624,6 @@ function renderGroup() {
   }).join('') : '<div class="empty">繋がっている協力業者さんはまだいません。</div>';
   h += '</div>';
   $('view-group').innerHTML = h;
-  $('gpBack').addEventListener('click', function () { groupDetailId = null; menuMode = 'top'; goTab('menu'); });
   var mk = $('inviteMake');
   if (mk) mk.addEventListener('click', function () {
     mk.disabled = true; mk.textContent = '作っています…';
@@ -2925,136 +2929,388 @@ function renderMenuTop() {
 
 /* ---------- カルテ ---------- */
 var patientFormOpen = false;
-/* 患者さんの登録フォームの下書き。入力欄の値はここに写しておき、相手の変更の
-   取り込みで描き直されても、入力した物が消えないようにする */
-var npDraft = { name: '', kana: '', phone: '', addr: '', caution: '' };
+/* 患者さんの登録の下書き。入力した物はここに写しておき、相手の変更の
+   取り込みで描き直されても消えないようにする */
+function npBlank() {
+  return { name: '', kana: '', birth: '', phone: '', addr: '', caution: '',
+    conditions: [], equipment: [], usualJob: '', usualHospital: '',
+    weekdays: [], usualTime: '', placeLabel: '', placeNote: '',
+    familyName: '', familyRelation: '', familyPhone: '',
+    cmName: '', cmKana: '', payPattern: 'collect' };
+}
+var npDraft = npBlank();
+var npOpenFolds = {};
 var karteMoneySel = null;
+var karteDraft = null; /* { id, basic, conditions, equipment, usual, family } */
+var karteOpenFolds = {};
+
+function foldHtml(key, title, summary, body, openSet) {
+  var open = openSet && openSet[key];
+  return '<details class="fold" data-fold="' + key + '"' + (open ? ' open' : '') + '>' +
+    '<summary>' + esc(title) + '<span class="fsum">' + esc(summary || '') + '</span><span class="farr">▾</span></summary>' +
+    '<div class="fbody">' + body + '</div></details>';
+}
+function bindFolds(root, openSet) {
+  var ds = root.querySelectorAll('details.fold[data-fold]');
+  for (var i = 0; i < ds.length; i++) ds[i].addEventListener('toggle', function () {
+    openSet[this.getAttribute('data-fold')] = this.open;
+  });
+}
+function chipRow(id, opts, selected) {
+  return '<div class="optrow" id="' + id + '">' + opts.map(function (o) {
+    var v = (o && o.v !== undefined) ? o.v : o;
+    var t = (o && o.t !== undefined) ? o.t : o;
+    return '<button type="button" class="opt' + (selected.indexOf(v) >= 0 ? ' on' : '') + '" data-v="' + esc(v) + '">' + esc(t) + '</button>';
+  }).join('') + '</div>';
+}
+function bindChips(id, arr, after) {
+  var box = $(id); if (!box) return;
+  var bs = box.querySelectorAll('.opt');
+  for (var i = 0; i < bs.length; i++) bs[i].addEventListener('click', function () {
+    var raw = this.getAttribute('data-v');
+    var v = /^[0-9]+$/.test(raw) ? +raw : raw;
+    var ix = arr.indexOf(v);
+    if (ix >= 0) { arr.splice(ix, 1); this.classList.remove('on'); }
+    else { arr.push(v); this.classList.add('on'); }
+    if (after) after();
+  });
+}
+var WEEKDAY_OPTS = [{ v: 1, t: '月曜' }, { v: 2, t: '火曜' }, { v: 3, t: '水曜' }, { v: 4, t: '木曜' },
+  { v: 5, t: '金曜' }, { v: 6, t: '土曜' }, { v: 7, t: '日曜' }];
+function weekdayText(list) {
+  return (list || []).slice().sort(function (a, b) { return a - b; })
+    .map(function (n) { return '月火水木金土日'.charAt((n + 6) % 7) + '曜'; }).join('・');
+}
+function birthText(b) {
+  if (!b) return '';
+  var m = /^(\d+)-0?(\d+)-0?(\d+)$/.exec(b);
+  return m ? m[1] + '年' + m[2] + '月' + m[3] + '日' : b;
+}
+function kvHtml(k, v) {
+  return '<div class="kv"><div class="k">' + esc(k) + '</div><div class="v">' + (v ? esc(v) : '<span style="color:#7a8a82;">まだ入れていません</span>') + '</div></div>';
+}
+
 function renderKarteList() {
   var list = myPatients().slice().sort(function (a, b) { return (a.furigana || a.name).localeCompare(b.furigana || b.name, 'ja'); });
   var h = '<div class="scroll">';
-  h += '<div style="margin-bottom:10px;"><button class="btn" id="ptBack">← メニューへ戻る</button></div>';
+  /* 登録の入力窓が開いている間は、同じ意味の登録ボタンは出さない */
   h += '<div class="row" style="margin-bottom:12px;"><h2 class="sec grow" style="margin:0;white-space:nowrap;font-size:17px;">カルテ（患者さん' + list.length + '人）</h2>' +
-    '<button class="btn main" id="ptAddBtn" style="min-height:44px;padding:6px 12px;font-size:15px;white-space:nowrap;">＋ 患者さんを登録</button></div>';
+    (patientFormOpen ? '' :
+      '<button class="btn main" id="ptAddBtn" style="min-height:44px;padding:6px 12px;font-size:15px;white-space:nowrap;">＋ 患者さんを登録</button>') + '</div>';
   if (patientFormOpen) {
+    var d = npDraft;
     h += '<div class="card flat">' +
-      '<label class="fl" style="margin-top:0;">お名前（必ず）</label><input type="text" id="npName" placeholder="例：山田太郎" value="' + esc(npDraft.name) + '">' +
-      '<label class="fl">フリガナ</label><input type="text" id="npKana" placeholder="例：やまだたろう" value="' + esc(npDraft.kana) + '">' +
-      '<label class="fl">電話番号</label><input type="tel" id="npPhone" value="' + esc(npDraft.phone) + '">' +
-      '<label class="fl">住所</label><input type="text" id="npAddr" placeholder="例：広島市中区○○町1-2-3" value="' + esc(npDraft.addr) + '">' +
-      '<label class="fl">気をつける事</label><textarea id="npCaution" placeholder="例：玄関前に段差があります">' + esc(npDraft.caution) + '</textarea>' +
-      '<div style="margin-top:12px;"><button class="btn main" id="npGo">登録する</button></div></div>';
+      '<div style="font-size:17px;font-weight:900;margin-bottom:2px;">新しい患者さん</div>' +
+      '<div class="note">お名前だけでも登録できます。ほかの事は、後からカルテで足せます。</div>' +
+      '<label class="fl">お名前（必ず）</label><input type="text" id="npName" placeholder="例：山田太郎" value="' + esc(d.name) + '">' +
+      '<label class="fl">フリガナ</label><input type="text" id="npKana" placeholder="例：やまだたろう" value="' + esc(d.kana) + '">' +
+      '<label class="fl">生年月日</label><input type="date" id="npBirth" value="' + esc(d.birth) + '">' +
+      '<label class="fl">電話番号</label><input type="tel" id="npPhone" placeholder="例：090-0000-0000" value="' + esc(d.phone) + '">' +
+      '<label class="fl">住所</label><input type="text" id="npAddr" placeholder="例：広島市中区○○町1-2-3" value="' + esc(d.addr) + '">' +
+      '<label class="fl">気をつける事</label><textarea id="npCaution" placeholder="例：玄関前に段差があります">' + esc(d.caution) + '</textarea>' +
+      '</div>';
+    h += foldHtml('npState', '状態と資機材',
+      (d.conditions.concat(d.equipment).join('、') || 'まだ入れていません'),
+      '<label class="fl">状態（当てはまる物を全部選んでください）</label>' + chipRow('npCond', COND_OPTS, d.conditions) +
+      '<label class="fl">資機材</label>' + chipRow('npEquip', EQUIP_OPTS, d.equipment), npOpenFolds);
+    h += foldHtml('npUsual', '普段の事',
+      (d.usualJob || d.usualHospital || weekdayText(d.weekdays) || 'まだ入れていません'),
+      '<label class="fl">普段の仕事</label><input type="text" id="npJob" placeholder="例：透析の送迎" value="' + esc(d.usualJob) + '">' +
+      '<label class="fl">かかりつけの病院</label><input type="text" id="npHosp" placeholder="例：広島市民病院" value="' + esc(d.usualHospital) + '">' +
+      '<label class="fl">普段の曜日</label>' + chipRow('npWd', WEEKDAY_OPTS, d.weekdays) +
+      '<label class="fl">普段の時刻</label><input type="text" id="npTime" placeholder="例：8:30、13:00" value="' + esc(d.usualTime) + '">' +
+      '<label class="fl">よく行く場所の名前</label><input type="text" id="npPlace" placeholder="例：広島市民病院" value="' + esc(d.placeLabel) + '">' +
+      '<label class="fl">その場所のメモ（入口や受付など）</label><input type="text" id="npPlaceNote" placeholder="例：正面入口・1階受付" value="' + esc(d.placeNote) + '">', npOpenFolds);
+    h += foldHtml('npFamily', '家族の方',
+      (d.familyName || 'まだ入れていません'),
+      '<div class="note" style="margin-top:12px;">連絡先として残します。請求書の宛名は、登録の後でカルテの「お金の決め方」で決めます。</div>' +
+      '<label class="fl">お名前</label><input type="text" id="npFamName" placeholder="例：山田花子" value="' + esc(d.familyName) + '">' +
+      '<label class="fl">続柄</label><input type="text" id="npFamRel" placeholder="例：娘さん" value="' + esc(d.familyRelation) + '">' +
+      '<label class="fl">電話番号</label><input type="tel" id="npFamPhone" placeholder="例：090-0000-0000" value="' + esc(d.familyPhone) + '">', npOpenFolds);
+    h += foldHtml('npMoney', '担当とお金の決め方',
+      (d.cmName ? d.cmName + 'さん' : '') + (CT.PAYPATTERN[d.payPattern] ? '　' + CT.PAYPATTERN[d.payPattern] : ''),
+      '<label class="fl">担当のケアマネージャーさんのお名前</label><input type="text" id="npCmName" placeholder="例：佐藤花子" value="' + esc(d.cmName) + '">' +
+      '<label class="fl">その方の読み仮名</label><input type="text" id="npCmKana" placeholder="例：さとうはなこ" value="' + esc(d.cmKana) + '">' +
+      '<label class="fl">お金の別</label><div class="optrow" id="npPay">' +
+      Object.keys(CT.PAYPATTERN).map(function (k) {
+        return '<button type="button" class="opt' + (d.payPattern === k ? ' on' : '') + '" data-v="' + k + '">' + CT.PAYPATTERN[k] + '</button>';
+      }).join('') + '</div>' +
+      '<div class="note" style="margin-top:5px;">請求の宛て先や締め日は、登録の後でカルテで決めます。</div>', npOpenFolds);
+    h += '<div class="row" style="margin-top:4px;">' +
+      '<button class="btn" id="npCancel">やめる</button>' +
+      '<button class="btn main grow" id="npGo" style="min-height:54px;font-size:17px;">登録する</button></div>';
   }
   h += list.map(function (p) {
-    return '<button class="pick" data-pt="' + p.id + '"><span class="n">' + esc(p.name) + 'さん</span></button>';
+    var sub = [p.furigana, (p.conditions || []).join('、'), p.usualJob].filter(Boolean).join('　');
+    return '<button class="pick" data-pt="' + p.id + '"><span class="n">' + esc(p.name) + 'さん</span>' +
+      (sub ? '<span class="s">' + esc(sub) + '</span>' : '') + '</button>';
   }).join('');
   if (!list.length && !patientFormOpen) h += '<div class="empty">患者さんはまだいません。上のボタンから登録できます。</div>';
   h += '</div>';
   $('view-menu').innerHTML = h;
-  $('ptBack').addEventListener('click', function () { menuMode = 'top'; render(); });
-  $('ptAddBtn').addEventListener('click', function () { patientFormOpen = !patientFormOpen; renderKarteList(); });
-  [['npName', 'name'], ['npKana', 'kana'], ['npPhone', 'phone'], ['npAddr', 'addr'], ['npCaution', 'caution']].forEach(function (pr) {
+  bindFolds($('view-menu'), npOpenFolds);
+  var addBtn = $('ptAddBtn');
+  if (addBtn) addBtn.addEventListener('click', function () { patientFormOpen = true; renderKarteList(); });
+  [['npName', 'name'], ['npKana', 'kana'], ['npBirth', 'birth'], ['npPhone', 'phone'], ['npAddr', 'addr'],
+   ['npCaution', 'caution'], ['npJob', 'usualJob'], ['npHosp', 'usualHospital'], ['npTime', 'usualTime'],
+   ['npPlace', 'placeLabel'], ['npPlaceNote', 'placeNote'], ['npFamName', 'familyName'],
+   ['npFamRel', 'familyRelation'], ['npFamPhone', 'familyPhone'], ['npCmName', 'cmName'], ['npCmKana', 'cmKana']
+  ].forEach(function (pr) {
     var el = $(pr[0]);
     if (el) el.addEventListener('input', function () { npDraft[pr[1]] = this.value; });
   });
+  bindChips('npCond', npDraft.conditions);
+  bindChips('npEquip', npDraft.equipment);
+  bindChips('npWd', npDraft.weekdays);
+  var payBox = $('npPay');
+  if (payBox) {
+    var pbs = payBox.querySelectorAll('.opt');
+    for (var pi = 0; pi < pbs.length; pi++) pbs[pi].addEventListener('click', function () {
+      npDraft.payPattern = this.getAttribute('data-v');
+      var all = payBox.querySelectorAll('.opt');
+      for (var pj = 0; pj < all.length; pj++) all[pj].classList.toggle('on', all[pj] === this);
+    });
+  }
+  var cancel = $('npCancel');
+  if (cancel) cancel.addEventListener('click', function () { patientFormOpen = false; renderKarteList(); });
   var ng = $('npGo');
   if (ng) ng.addEventListener('click', function () {
-    var name = $('npName').value.trim(); if (!name) { $('npName').focus(); return; }
-    var addr = $('npAddr').value.trim();
+    var d2 = npDraft;
+    var name = d2.name.trim(); if (!name) { $('npName').focus(); return; }
+    var addr = d2.addr.trim();
+    var places = [];
+    if (addr) places.push({ label: '自宅', note: addr });
+    if (d2.placeLabel.trim()) places.push({ label: d2.placeLabel.trim(), note: d2.placeNote.trim() });
     var np = {
-      id: CT.newId('pt'), name: name, furigana: $('npKana').value.trim(),
-      phone: $('npPhone').value.trim(), address: addr,
-      caution: $('npCaution').value.trim(),
-      conditions: [], equipment: [],
-      usualPlaces: addr ? [{ label: '自宅', note: addr }] : [],
-      usualWeekdays: [], usualTimes: [], usualJob: '受診の送迎',
-      billKind: null, payPattern: 'collect',
+      id: CT.newId('pt'), name: name, furigana: d2.kana.trim(), birth: d2.birth || '',
+      phone: d2.phone.trim(), address: addr, caution: d2.caution.trim(),
+      conditions: d2.conditions.slice(), equipment: d2.equipment.slice(),
+      usualPlaces: places,
+      usualWeekdays: d2.weekdays.slice().sort(function (a, b) { return a - b; }),
+      usualTimes: d2.usualTime.split(/[、,]/).map(function (x) { return x.trim(); }).filter(Boolean),
+      usualJob: d2.usualJob.trim(), usualHospital: d2.usualHospital.trim(),
+      familyName: d2.familyName.trim(), familyRelation: d2.familyRelation.trim(),
+      familyPhone: d2.familyPhone.trim(),
+      billKind: d2.payPattern === 'bill' ? 'self' : null, payPattern: d2.payPattern,
       createdBy: meId
     };
+    if (d2.cmName.trim()) {
+      if (!Array.isArray(S.contacts)) S.contacts = [];
+      var cm = { id: CT.newId('ct'), name: d2.cmName.trim(), kana: d2.cmKana.trim(),
+        roles: ['careManager'], personName: '', phone: '', email: '', address: '', partnerId: null, memo: '' };
+      S.contacts.push(cm);
+      np.careManagerId = cm.id;
+      np.careManagerHistory = [{ contactId: cm.id, from: CT.today(), to: null }];
+    }
     S.patients.push(np); CT.save();
-    npDraft = { name: '', kana: '', phone: '', addr: '', caution: '' };
+    npDraft = npBlank(); npOpenFolds = {};
     patientFormOpen = false;
-    renderKarteList();
+    karteId = np.id; karteDraft = null; karteMoneySel = null; karteOpenFolds = {};
+    menuMode = 'kartePt';
+    render();
   });
   var rows = $('view-menu').querySelectorAll('[data-pt]');
   for (var i = 0; i < rows.length; i++) rows[i].addEventListener('click', function () {
     karteId = this.getAttribute('data-pt');
-    karteMoneySel = null;
+    karteDraft = null; karteMoneySel = null; karteOpenFolds = {};
     menuMode = 'kartePt';
     render();
   });
 }
+
+function karteDraftOf(p) {
+  if (karteDraft && karteDraft.id === p.id) return karteDraft;
+  karteDraft = {
+    id: p.id,
+    basic: { name: p.name || '', kana: p.furigana || '', birth: p.birth || '',
+      phone: p.phone || '', addr: p.address || '', caution: p.caution || '' },
+    conditions: (p.conditions || []).slice(),
+    equipment: (p.equipment || []).slice(),
+    usual: { job: p.usualJob || '', hospital: p.usualHospital || '',
+      weekdays: (p.usualWeekdays || []).slice(),
+      time: (p.usualTimes || []).join('、'),
+      places: (p.usualPlaces || []).map(function (x) { return { label: x.label || '', note: x.note || '' }; }) },
+    family: { name: p.familyName || '', relation: p.familyRelation || '', phone: p.familyPhone || '' }
+  };
+  return karteDraft;
+}
+
 function renderKartePt() {
   var p = CT.patient(karteId);
   if (!p) { menuMode = 'karte'; renderKarteList(); return; }
-  var h = '<div class="scroll">';
-  h += '<div style="margin-bottom:10px;"><button class="btn" id="kBack">← カルテの一覧へ戻る</button></div>';
-  h += '<div style="font-size:21px;font-weight:900;margin-bottom:8px;">' + esc(p.name) + 'さん</div>';
-  if (p.caution) h += '<div class="caution"><span class="ct">気をつける事</span>' + esc(p.caution) + '</div>';
   /* 電話番号と住所は、その患者さんを登録した本人だけに出す（相手に見せるのは
      その仕事に要る分だけ、が決まっている線）。よく行く場所のメモにも住所が
      入っているため、他人の患者さんではメモも出さない（場所の名前だけ）。
      登録した人の印が無い患者さんは、これまでのデータの扱いを壊さないよう、
      今までどおり全部出す */
   var ownPt = !p.createdBy || p.createdBy === meId;
-  h += '<div class="kv"><div class="k">フリガナ</div><div class="v">' + esc(p.furigana || '') + '</div></div>';
-  if (ownPt && p.phone) h += '<div class="kv"><div class="k">電話番号</div><div class="v">' + esc(p.phone) + '</div></div>';
-  if (ownPt && p.address) h += '<div class="kv"><div class="k">住所</div><div class="v">' + esc(p.address) + '</div></div>';
-  if (p.conditions && p.conditions.length) h += '<div class="kv"><div class="k">状態</div><div class="v">' + esc(p.conditions.join('、')) + '</div></div>';
-  if (p.equipment && p.equipment.length) h += '<div class="kv"><div class="k">資機材</div><div class="v">' + esc(p.equipment.join('、')) + '</div></div>';
-  if (p.usualPlaces && p.usualPlaces.length) {
-    h += '<div class="kv"><div class="k">よく行く場所</div><div class="v">' +
-      p.usualPlaces.map(function (x) { return esc(x.label) + (ownPt && x.note ? '（' + esc(x.note) + '）' : ''); }).join('<br>') + '</div></div>';
+  var kd = karteDraftOf(p);
+  var h = '<div class="scroll">';
+  h += '<div style="margin-bottom:10px;"><button class="btn" id="kBack">← カルテの一覧へ戻る</button></div>';
+  h += '<div style="font-size:21px;font-weight:900;margin-bottom:2px;">' + esc(p.name) + 'さん</div>';
+  var headSub = [p.furigana, birthText(p.birth), (p.conditions || []).join('、')].filter(Boolean).join('　');
+  if (headSub) h += '<div class="note" style="margin-bottom:8px;">' + esc(headSub) + '</div>';
+  /* 気をつける事だけは、畳まずにいつも出す */
+  h += '<div class="caution"><span class="ct">気をつける事</span>' +
+    (p.caution ? esc(p.caution) : '<span style="color:#7a8a82;">まだ入れていません。「基本の事」を開いて入れられます。</span>') + '</div>';
+
+  if (ownPt) {
+    h += foldHtml('kBasic', '基本の事',
+      [p.phone, p.address].filter(Boolean).join('　') || 'まだ入れていません',
+      '<label class="fl">お名前（必ず）</label><input type="text" id="kName" value="' + esc(kd.basic.name) + '">' +
+      '<label class="fl">フリガナ</label><input type="text" id="kKana" value="' + esc(kd.basic.kana) + '">' +
+      '<label class="fl">生年月日</label><input type="date" id="kBirth" value="' + esc(kd.basic.birth) + '">' +
+      '<label class="fl">電話番号</label><input type="tel" id="kPhone" value="' + esc(kd.basic.phone) + '">' +
+      '<label class="fl">住所</label><input type="text" id="kAddr" value="' + esc(kd.basic.addr) + '">' +
+      '<label class="fl">気をつける事</label><textarea id="kCaution">' + esc(kd.basic.caution) + '</textarea>' +
+      '<div style="margin-top:12px;"><button class="btn main" id="kBasicGo">この内容にする</button></div>', karteOpenFolds);
+    h += foldHtml('kState', '状態と資機材',
+      (p.conditions || []).concat(p.equipment || []).join('、') || 'まだ入れていません',
+      '<label class="fl">状態（当てはまる物を全部選んでください）</label>' + chipRow('kCond', COND_OPTS, kd.conditions) +
+      '<label class="fl">資機材</label>' + chipRow('kEquip', EQUIP_OPTS, kd.equipment) +
+      '<div style="margin-top:12px;"><button class="btn main" id="kStateGo">この内容にする</button></div>', karteOpenFolds);
+    var placesHtml = kd.usual.places.map(function (x, xi) {
+      return '<label class="fl">場所の名前</label><input type="text" data-kplace="' + xi + '" placeholder="例：広島市民病院" value="' + esc(x.label) + '">' +
+        '<label class="fl">その場所のメモ（入口や受付など）</label><input type="text" data-kplacenote="' + xi + '" placeholder="例：正面入口・1階受付" value="' + esc(x.note) + '">';
+    }).join('');
+    h += foldHtml('kUsual', '普段の事',
+      [p.usualJob, p.usualHospital, weekdayText(p.usualWeekdays), (p.usualTimes || []).join('、')].filter(Boolean).join('　') || 'まだ入れていません',
+      '<label class="fl">普段の仕事</label><input type="text" id="kJob" placeholder="例：透析の送迎" value="' + esc(kd.usual.job) + '">' +
+      '<label class="fl">かかりつけの病院</label><input type="text" id="kHosp" placeholder="例：広島市民病院" value="' + esc(kd.usual.hospital) + '">' +
+      '<label class="fl">普段の曜日</label>' + chipRow('kWd', WEEKDAY_OPTS, kd.usual.weekdays) +
+      '<label class="fl">普段の時刻</label><input type="text" id="kTime" placeholder="例：8:30、13:00" value="' + esc(kd.usual.time) + '">' +
+      '<h2 class="sec" style="font-size:15.5px;margin:16px 0 2px;">よく行く場所</h2>' + placesHtml +
+      '<div style="margin-top:10px;"><button class="btn" id="kPlaceAdd">＋ 場所を足す</button></div>' +
+      '<div style="margin-top:12px;"><button class="btn main" id="kUsualGo">この内容にする</button></div>', karteOpenFolds);
+    h += foldHtml('kFamily', '家族の方',
+      [p.familyName, p.familyRelation, p.familyPhone].filter(Boolean).join('　') || 'まだ入れていません',
+      '<div class="note" style="margin-top:12px;">連絡先として残します。請求書の宛名は「お金の決め方」で決めます。</div>' +
+      '<label class="fl">お名前</label><input type="text" id="kFamName" value="' + esc(kd.family.name) + '">' +
+      '<label class="fl">続柄</label><input type="text" id="kFamRel" placeholder="例：娘さん" value="' + esc(kd.family.relation) + '">' +
+      '<label class="fl">電話番号</label><input type="tel" id="kFamPhone" value="' + esc(kd.family.phone) + '">' +
+      '<div style="margin-top:12px;"><button class="btn main" id="kFamGo">この内容にする</button></div>', karteOpenFolds);
+  } else {
+    h += foldHtml('kBasic', '基本の事', p.furigana || '',
+      kvHtml('フリガナ', p.furigana) + kvHtml('状態', (p.conditions || []).join('、')) +
+      kvHtml('資機材', (p.equipment || []).join('、')), karteOpenFolds);
+    h += foldHtml('kUsual', '普段の事', p.usualJob || '',
+      kvHtml('普段の仕事', p.usualJob) + kvHtml('普段の曜日', weekdayText(p.usualWeekdays)) +
+      kvHtml('普段の時刻', (p.usualTimes || []).join('、')) +
+      kvHtml('よく行く場所', (p.usualPlaces || []).map(function (x) { return x.label; }).join('、')), karteOpenFolds);
   }
-  if (p.usualJob) h += '<div class="kv"><div class="k">普段の仕事</div><div class="v">' + esc(p.usualJob) + '</div></div>';
-  var wd = (p.usualWeekdays || []).map(function (n) { return '月火水木金土日'.charAt((n + 6) % 7) + '曜'; }).join('・');
-  if (wd) h += '<div class="kv"><div class="k">普段の曜日</div><div class="v">' + wd + '</div></div>';
-  if (p.usualTimes && p.usualTimes.length) h += '<div class="kv"><div class="k">普段の時刻</div><div class="v">' + esc(p.usualTimes.join('、')) + '</div></div>';
+
   if (ownPt) {
     var cm = CT.careManagerOf ? CT.careManagerOf(p) : null;
-    h += '<h2 class="sec">担当のケアマネージャーさん</h2>';
-    h += '<div class="kv"><div class="k">今の担当</div><div class="v">' + (cm ? esc(cm.name) + 'さん' : 'まだ決まっていません') + '</div></div>';
     var cms = CT.contactsByRole ? CT.contactsByRole('careManager') : [];
+    var cmBody = kvHtml('今の担当', cm ? cm.name + 'さん' : '');
     if (cms.length) {
-      h += '<label class="fl">登録している方から選ぶ</label><div class="optrow" id="kCmPick">' +
-        cms.map(function (c) { return '<button class="opt' + (p.careManagerId === c.id ? ' on' : '') + '" data-v="' + c.id + '">' + esc(c.name) + 'さん</button>'; }).join('') + '</div>';
+      cmBody += '<label class="fl">登録している方から選ぶ</label><div class="optrow" id="kCmPick">' +
+        cms.map(function (c) { return '<button type="button" class="opt' + (p.careManagerId === c.id ? ' on' : '') + '" data-v="' + c.id + '">' + esc(c.name) + 'さん</button>'; }).join('') + '</div>';
     }
-    h += '<label class="fl">新しい方を登録する</label>' +
+    cmBody += '<label class="fl">新しい方を登録する</label>' +
       '<input type="text" id="kCmName" placeholder="例：山田花子">' +
       '<label class="fl">名前の読み仮名</label><input type="text" id="kCmKana" placeholder="例：やまだはなこ">' +
       '<div style="margin-top:10px;"><button class="btn main" id="kCmGo">この方を担当にする</button></div>';
     var hist = (p.careManagerHistory || []).slice().reverse();
     if (hist.length) {
-      h += '<div class="note" style="margin-top:10px;">これまでの担当<br>' + hist.map(function (hh) {
+      cmBody += '<div class="note" style="margin-top:10px;">これまでの担当<br>' + hist.map(function (hh) {
         var hc = CT.contact ? CT.contact(hh.contactId) : null;
         return esc(hc ? hc.name : '') + 'さん（' + esc(hh.from || '') + '〜' + esc(hh.to || '今') + '）';
       }).join('<br>') + '</div>';
     }
+    h += foldHtml('kCm', '担当のケアマネージャーさん', cm ? cm.name + 'さん' : 'まだ決まっていません', cmBody, karteOpenFolds);
+    h += foldHtml('kMoney', 'お金の決め方', CT.PAYPATTERN[p.payPattern] || '',
+      '<div id="kMoneyBody" style="margin-top:12px;"></div>', karteOpenFolds);
   }
-  h += '<h2 class="sec">お金の決め方</h2><div id="kMoneyBody"></div>';
+
   var done = S.reservations.filter(function (r) { return r.patientId === p.id && r.stage === 'done'; });
   done.sort(function (a, b) { return a.date < b.date ? 1 : -1; });
   var byMonth = {}; var months = [];
   done.forEach(function (r) { var m = CT.monthOf(r.date); if (!byMonth[m]) { byMonth[m] = []; months.push(m); } byMonth[m].push(r); });
-  h += '<h2 class="sec">これまでの記録</h2>';
+  var histBody;
   if (months.length) {
-    h += months.map(function (m) {
+    histBody = months.map(function (m) {
       var rows = byMonth[m];
       var sum = rows.reduce(function (a, r) { return a + (r.amount || 0); }, 0);
-      return '<div class="card flat"><div style="font-weight:900;margin-bottom:4px;">' + CT.fmtMonth(m) + '（' + rows.length + '件　' + CT.fmtMoney(sum) + '）</div>' +
+      return '<div style="font-weight:900;margin:12px 0 4px;">' + CT.fmtMonth(m) + '（' + rows.length + '件　' + CT.fmtMoney(sum) + '）</div>' +
         rows.map(function (r) {
           var c = r.contractorId ? CT.contractor(r.contractorId) : null;
           return '<div class="sub" style="font-size:14px;color:#44564d;padding:3px 0;border-bottom:1px solid #dfecea;">' +
             CT.fmtDate(r.date) + ' ' + esc(CT.fmtTime(r)) + '　' + esc(r.jobType) + '<br>' +
             esc(r.fromPlace) + ' → ' + esc(r.toPlace) + '　' + CT.fmtMoney(r.amount) +
             (c ? '　行く人：' + esc(c.name) + ((c && !c.self) ? 'さん' : '') : '') + '</div>';
-        }).join('') + '</div>';
+        }).join('');
     }).join('');
   } else {
-    h += '<div class="empty">終わった仕事はまだありません。</div>';
+    histBody = '<div class="empty" style="margin-top:8px;">終わった仕事はまだありません。</div>';
   }
+  h += foldHtml('kHist', 'これまでの記録',
+    done.length ? done.length + '件' : 'まだありません', histBody, karteOpenFolds);
   h += '</div>';
   $('view-menu').innerHTML = h;
-  $('kBack').addEventListener('click', function () { karteId = null; menuMode = 'karte'; render(); });
+  bindFolds($('view-menu'), karteOpenFolds);
+  $('kBack').addEventListener('click', function () {
+    karteId = null; karteDraft = null; karteOpenFolds = {}; menuMode = 'karte'; render();
+  });
+
+  if (ownPt) {
+    [['kName', kd.basic, 'name'], ['kKana', kd.basic, 'kana'], ['kBirth', kd.basic, 'birth'],
+     ['kPhone', kd.basic, 'phone'], ['kAddr', kd.basic, 'addr'], ['kCaution', kd.basic, 'caution'],
+     ['kJob', kd.usual, 'job'], ['kHosp', kd.usual, 'hospital'], ['kTime', kd.usual, 'time'],
+     ['kFamName', kd.family, 'name'], ['kFamRel', kd.family, 'relation'], ['kFamPhone', kd.family, 'phone']
+    ].forEach(function (pr) {
+      var el = $(pr[0]);
+      if (el) el.addEventListener('input', function () { pr[1][pr[2]] = this.value; });
+    });
+    var placeEls = $('view-menu').querySelectorAll('[data-kplace]');
+    for (var pei = 0; pei < placeEls.length; pei++) placeEls[pei].addEventListener('input', function () {
+      kd.usual.places[+this.getAttribute('data-kplace')].label = this.value;
+    });
+    var noteEls = $('view-menu').querySelectorAll('[data-kplacenote]');
+    for (var nei = 0; nei < noteEls.length; nei++) noteEls[nei].addEventListener('input', function () {
+      kd.usual.places[+this.getAttribute('data-kplacenote')].note = this.value;
+    });
+    bindChips('kCond', kd.conditions);
+    bindChips('kEquip', kd.equipment);
+    bindChips('kWd', kd.usual.weekdays);
+    var placeAdd = $('kPlaceAdd');
+    if (placeAdd) placeAdd.addEventListener('click', function () {
+      kd.usual.places.push({ label: '', note: '' });
+      karteOpenFolds.kUsual = true;
+      renderKartePt();
+    });
+    function afterSave() { karteDraft = null; CT.save(); renderKartePt(); }
+    var basicGo = $('kBasicGo');
+    if (basicGo) basicGo.addEventListener('click', function () {
+      if (!kd.basic.name.trim()) { $('kName').focus(); return; }
+      p.name = kd.basic.name.trim(); p.furigana = kd.basic.kana.trim();
+      p.birth = kd.basic.birth || ''; p.phone = kd.basic.phone.trim();
+      p.address = kd.basic.addr.trim(); p.caution = kd.basic.caution.trim();
+      afterSave();
+    });
+    var stateGo = $('kStateGo');
+    if (stateGo) stateGo.addEventListener('click', function () {
+      p.conditions = kd.conditions.slice(); p.equipment = kd.equipment.slice();
+      afterSave();
+    });
+    var usualGo = $('kUsualGo');
+    if (usualGo) usualGo.addEventListener('click', function () {
+      p.usualJob = kd.usual.job.trim(); p.usualHospital = kd.usual.hospital.trim();
+      p.usualWeekdays = kd.usual.weekdays.slice().sort(function (a, b) { return a - b; });
+      p.usualTimes = kd.usual.time.split(/[、,]/).map(function (x) { return x.trim(); }).filter(Boolean);
+      p.usualPlaces = kd.usual.places
+        .map(function (x) { return { label: x.label.trim(), note: x.note.trim() }; })
+        .filter(function (x) { return x.label; });
+      afterSave();
+    });
+    var famGo = $('kFamGo');
+    if (famGo) famGo.addEventListener('click', function () {
+      p.familyName = kd.family.name.trim(); p.familyRelation = kd.family.relation.trim();
+      p.familyPhone = kd.family.phone.trim();
+      afterSave();
+    });
+  }
+
   function setCareManager(contactId) {
     if (p.careManagerId === contactId) return;
     if (!Array.isArray(p.careManagerHistory)) p.careManagerHistory = [];
@@ -3081,8 +3337,9 @@ function renderKartePt() {
     S.contacts.push(nc);
     setCareManager(nc.id);
   });
-  renderKarteMoney(p);
+  if (ownPt) renderKarteMoney(p);
 }
+
 function renderKarteMoney(p) {
   var box = $('kMoneyBody'); if (!box) return;
   var sel = karteMoneySel;
@@ -3269,13 +3526,14 @@ function billTosHtml() {
   var payers = CT.payerBillTos();
   var h = '<h2 class="sec">請求先</h2>';
   h += '<div class="row" style="margin-bottom:12px;"><span class="grow" style="font-weight:800;">請求先 ' + payers.length + '件</span>' +
-    '<button class="btn main" id="btAddBtn">＋ 請求先を登録</button></div>';
+    (billToFormOpen ? '' : '<button class="btn main" id="btAddBtn">＋ 請求先を登録</button>') + '</div>';
   if (billToFormOpen) {
     h += '<div class="card flat">' +
       '<label class="fl" style="margin-top:0;">請求先の名前</label><input type="text" id="btName" placeholder="例：○○病院">' +
       '<label class="fl">メールアドレス（書類の送り先）</label><input type="email" id="btEmail" placeholder="例：info@example.jp">' +
       '<label class="fl">住所（請求書の宛名に使います）</label><input type="text" id="btAddr" placeholder="例：広島市中区○○町1-2-3">' +
-      '<div style="margin-top:12px;"><button class="btn main" id="btGo">登録する</button></div></div>';
+      '<div class="row" style="margin-top:12px;"><button class="btn" id="btCancel">やめる</button>' +
+      '<button class="btn main grow" id="btGo">登録する</button></div></div>';
   }
   h += payers.map(function (bt) {
     var bc = CT.billToContact ? CT.billToContact(bt) : null;
@@ -3290,8 +3548,10 @@ function billTosHtml() {
   return h;
 }
 function bindBillTos() {
-  var add = $('btAddBtn'); if (!add) return;
-  add.addEventListener('click', function () { billToFormOpen = !billToFormOpen; renderMoney(); });
+  var add = $('btAddBtn');
+  if (add) add.addEventListener('click', function () { billToFormOpen = true; renderMoney(); });
+  var btCancel = $('btCancel');
+  if (btCancel) btCancel.addEventListener('click', function () { billToFormOpen = false; renderMoney(); });
   var nb = $('btGo');
   if (nb) nb.addEventListener('click', function () {
     var name = $('btName').value.trim(); if (!name) { $('btName').focus(); return; }
@@ -3316,7 +3576,7 @@ function renderMoney() {
   var monthJobs = S.reservations.filter(function (r) { return r.stage === 'done' && CT.monthOf(r.date) === moneyMonth && isMine(r); });
   var groups = billGroupKeys(moneyMonth);
   var h = '<div class="scroll">';
-  h += '<div style="margin-bottom:10px;"><button class="btn" id="mnBack">← メニューへ戻る</button></div>';
+  h += '<h2 class="sec">請求と支払</h2>';
   if (moneyPv) h += '<div id="pvArea"></div>';
   h += '<div class="row" style="margin-bottom:14px;"><button class="btn" id="mmPrev">← 前の月</button>' +
     '<span class="grow" style="text-align:center;font-size:21px;font-weight:900;">' + CT.fmtMonth(moneyMonth) + '</span>' +
@@ -3359,7 +3619,6 @@ function renderMoney() {
   h += '</div>';
   $('view-menu').innerHTML = h;
   bindBillTos();
-  $('mnBack').addEventListener('click', function () { menuMode = 'top'; moneyPv = null; render(); });
   $('mmPrev').addEventListener('click', function () { moneyMonth = CT.addMonths(moneyMonth, -1); moneyPv = null; renderMoney(); });
   $('mmNext').addEventListener('click', function () { moneyMonth = CT.addMonths(moneyMonth, 1); moneyPv = null; renderMoney(); });
   var ivb = $('view-menu').querySelectorAll('[data-invoice]');
