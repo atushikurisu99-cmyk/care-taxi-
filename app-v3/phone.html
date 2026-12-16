@@ -526,6 +526,18 @@
   .tabbar button { color: rgba(255,255,255,.88); }
   .tabbar button:active { background: rgba(255,255,255,.16); }
   .tabbar button.on { color: #087985; background: #ffffff; box-shadow: none; }
+  /* タブの位置を下げる（2026-12-17、あつ「タブの位置がまだ高い」）：
+     実機ではボタンの高さが絵の分（約37px）に潰れて文字が見えず、
+     絵の下に緑の空きが大きく残った。ボタンの高さを58pxと明示して
+     絵と文字を縦に並べ、帯の下寄りに置く。下の空きはsafe-areaの
+     全部（34px）ではなく14px相当まで減らし、ホーム画面から開いた
+     時もブラウザで開いた時（safe-areaが0）も同じ形にする */
+  .tabbar { align-items: flex-end; padding-bottom: max(6px, calc(env(safe-area-inset-bottom) - 20px)); }
+  .tabbar button {
+    -webkit-appearance: none; appearance: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    height: 58px; line-height: 1.15; overflow: visible;
+  }
   .apphead { position: relative; z-index: 10; }
 
   /* 画面一番上（時刻が出る所）まで帯と同じ緑（2026-12-12） */
