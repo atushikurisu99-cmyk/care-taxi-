@@ -345,9 +345,11 @@
     position: absolute; top: 0; font-size: 11.5px; font-weight: 800;
     color: #5f7477; line-height: 1; white-space: nowrap;
   }
+  /* 帯の角は丸めず四角にする（2026-12-19 あつ決定）。帯の中の塊は帯の端から
+     4px 内側の段の中にあるので、四角にしても塊が角に当たって崩れる事はない */
   .htl-body {
     position: relative; background: #fff; border: 1px solid #d3e4e2;
-    border-radius: 10px; padding: 8px 0; overflow: hidden;
+    border-radius: 0; padding: 8px 0; overflow: hidden;
   }
   .htl-grid { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px solid #eaf3f1; }
   .htl-grid.maj { border-left-color: #d9e8e6; }
@@ -387,6 +389,14 @@
   .menucard.r { margin-right: 0; }
   .menucard .mic { display: flex; align-items: center; justify-content: center; height: 34px; color: #12838b; }
   .menucard .mt { display: block; font-size: 20px; font-weight: 900; margin-top: 9px; }
+  /* メニューの並べ替え（長押しで入る。iPhoneのホーム画面と同じ挙動）。
+     並べ替え中はカードが小さく揺れる。間隔は margin のまま変えない */
+  @keyframes menuwiggle { from { transform: rotate(-1.1deg); } to { transform: rotate(1.1deg); } }
+  .menugrid.editing .menucard { animation: menuwiggle .26s ease-in-out infinite alternate; touch-action: none; }
+  .menugrid.editing .menucard:nth-child(even) { animation-delay: -.13s; }
+  .menucard.dragging { position: relative; z-index: 40; animation: none; box-shadow: 0 10px 24px rgba(18,50,60,.28); }
+  .menudonewrap { margin-bottom: 12px; }
+  .menudonewrap .btn { width: 100%; min-height: 58px; font-size: 19px; }
   .regok { font-size: 12px; font-weight: 900; color: #0d5a52; background: #cdeee9; border-radius: 999px; padding: 2px 8px; }
   /* 請求書（画面で見る形） */
   .paper {
@@ -487,7 +497,7 @@
   .day { border: 1px solid #dde6ea; border-radius: 12px; box-shadow: 0 1px 3px rgba(18,50,60,.05); }
   .day.sel { border: 1px solid #087985; background: #e8f4f3; padding: 7px 0 8px; box-shadow: inset 0 0 0 1px #087985; }
   .day.today .dn { color: #087985; }
-  .htl-body { border: 1px solid #dde6ea; border-radius: 14px; box-shadow: 0 2px 8px rgba(18,50,60,.06); }
+  .htl-body { border: 1px solid #dde6ea; border-radius: 0; box-shadow: 0 2px 8px rgba(18,50,60,.06); }
   .htl-blk.own { background: linear-gradient(180deg, #0d8b96, #06707c); }
   .htl-blk.wait { border: 1px solid #d8a400; }
   .htl-blk.plan { border: 1px dashed #b9ccc2; }
@@ -510,7 +520,9 @@
   @media (max-width: 360px) { .apphead .band-time { font-size: 38px; } .apphead .band-app { font-size: 21px; } }
   /* 下タブを画面の下端まで下げる（2026-12-16）：高さ100%だけだとiPhone Safariで
      下のバーの分だけ短くなり、タブの下に緑の帯が残る。ZenNTaxiと同じ100dvhにする */
-  #app { height: 100dvh; }
+  /* ホーム画面から開いた時は100dvhが実画面より短く数えられ、タブの下に
+     緑の帯が残る（2026-12-16実機）。その時は実画面の高さ(--app-h)を使う */
+  #app { height: var(--app-h, 100dvh); }
   .tabbar { height: calc(66px + env(safe-area-inset-bottom)); padding: 4px 5px calc(4px + env(safe-area-inset-bottom)); }
   .tabbar button { padding: 2px; font-size: 13px; font-weight: 900; line-height: 1; border-radius: 14px; }
   .tabbar button + button { margin-left: 5px; }
@@ -524,12 +536,76 @@
   .tabbar button { color: rgba(255,255,255,.88); }
   .tabbar button:active { background: rgba(255,255,255,.16); }
   .tabbar button.on { color: #087985; background: #ffffff; box-shadow: none; }
+  /* タブの位置を下げる（2026-12-17、あつ「タブの位置がまだ高い」）：
+     実機ではボタンの高さが絵の分（約37px）に潰れて文字が見えず、
+     絵の下に緑の空きが大きく残った。ボタンの高さを58pxと明示して
+     絵と文字を縦に並べ、帯の下寄りに置く。下の空きはsafe-areaの
+     全部（34px）ではなく14px相当まで減らし、ホーム画面から開いた
+     時もブラウザで開いた時（safe-areaが0）も同じ形にする */
+  .tabbar { align-items: flex-end; padding-bottom: max(6px, calc(env(safe-area-inset-bottom) - 20px)); }
+  .tabbar button {
+    -webkit-appearance: none; appearance: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    height: 58px; line-height: 1.15; overflow: visible;
+  }
+  /* 下タブが緑の帯に隠れる直し（2026-12-17、あつ「緑の帯が上に
+     被ってる」）：ホーム画面から開いた時、描ける範囲の高さは実画面
+     （852px）より59pxほど短い約793pxで、#appをscreen.heightに
+     すると下タブが描ける範囲の下へはみ出し、下の緑の背景に隠れて
+     絵と文字が見えなくなる（実機写真で絵の上端だけ見えた）。
+     高さの数え方に頼らず、下タブは描ける範囲の下端へ固定し、
+     本文側に下タブ分の余白を持たせる。帯は下端まで届き、絵と
+     文字は帯の上に全部見える */
+  :root { --tabbar-h: calc(62px + max(6px, calc(env(safe-area-inset-bottom) - 20px))); }
+  #app { padding-bottom: var(--tabbar-h); }
+  .tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+    max-width: 480px; margin: 0 auto; height: var(--tabbar-h);
+  }
   .apphead { position: relative; z-index: 10; }
+  /* タブをもっと下まで下げる（2026-12-17、あつ指示）：原因は
+     black-translucent＋viewport-fit=coverのホーム画面アプリで、
+     iOSが高さを実画面（852px）より上の余白の分（59px）だけ
+     短く数える事。100dvh・100%・innerHeightは全部793pxになり、
+     下タブの下に59pxの緑の空きが残る（実機写真で実測）。
+     100vhだけが実画面の高さになるため、ホーム画面から開いた
+     時だけ土台（html・body・#app）の高さを100vhにする。
+     描ける範囲が実画面まで広がり、下端に固定した下タブも
+     一緒に下がる。ブラウザで開いた時は今までどおり100dvh。
+     ホーム画面かどうかの判定はCSSのdisplay-modeがiOSで効か
+     ない事があるため、下のスクリプトで印を付ける */
+  html.is-standalone, html.is-standalone body, html.is-standalone #app { height: 100vh; }
+
 
   /* 画面一番上（時刻が出る所）まで帯と同じ緑（2026-12-12） */
   html { background: #017a87; }
   body, #app { background: linear-gradient(180deg, #017a87 0, #017a87 calc(env(safe-area-inset-top) + 84px), #f0f7f6 calc(env(safe-area-inset-top) + 84px)); }
 </style>
+<script>
+/* ホーム画面から開いた時は、土台の高さを100vhにして実画面まで
+   広げる（上のCSSの説明どおり。innerHeightは59px短く数えられる
+   ため、ここでは使わない）。ブラウザで開いた時は、実際に描ける
+   範囲の高さ（innerHeight）に合わせ、向きや表示範囲が変わったら
+   数え直す */
+(function () {
+  var standalone = window.navigator.standalone === true ||
+    (window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches ||
+     window.matchMedia('(display-mode: fullscreen)').matches));
+  if (standalone) {
+    document.documentElement.classList.add('is-standalone');
+    document.documentElement.style.setProperty('--app-h', '100vh');
+    return;
+  }
+  function fitAppHeight() {
+    if (window.innerHeight) {
+      document.documentElement.style.setProperty('--app-h', window.innerHeight + 'px');
+    }
+  }
+  fitAppHeight();
+  window.addEventListener('resize', fitAppHeight);
+  window.addEventListener('orientationchange', fitAppHeight);
+})();
+</script>
 </head>
 <body>
 <div id="app">
@@ -855,6 +931,8 @@ function renderBand() {
 function goTab(tab) {
   /* 登録の画面が出ていても、下のタブは必ず押せる。タブを押したら登録画面は閉じる */
   if (typeof entryOpen !== 'undefined') entryOpen = false;
+  /* メニューの並べ替え中に他のタブへ移ったら、並べ替えは終えた事にする */
+  if (tab !== 'menu' && tab !== 'group') menuEditing = false;
   /* メニューのタブを押した時：既にメニューにいるなら一番上へ戻る。
      別のタブから来た時は今の階層を保つ（カルテの途中などへ戻る） */
   if (tab === 'menu' && (curTab === 'menu' || curTab === 'group')) { menuMode = 'top'; groupDetailId = null; moneyPv = null; }
@@ -3363,7 +3441,8 @@ function renderGroupDetail() {
 }
 
 /* ---------- カレンダー（週表示） ---------- */
-function weekStartOf(s) { var d = CT.parse(s); var n = (d.getDay() + 6) % 7; return CT.addDays(s, -n); }
+/* 週の始まりは日曜（2026-12-19 あつ決定）。getDay() は日曜が 0 なので、その分だけ戻る */
+function weekStartOf(s) { var d = CT.parse(s); return CT.addDays(s, -d.getDay()); }
 var calAnchor = null;
 var calSel = null;
 var calMode = 'top';   /* top | plans（自分の予定の画面） */
@@ -3390,7 +3469,7 @@ function renderCalendar() {
       }
     });
     return '<button type="button" class="day' + (ds === CT.today() ? ' today' : '') + (ds === calSel ? ' sel' : '') + '" data-day="' + ds + '">' +
-      '<span class="dw">' + '月火水木金土日'.charAt((d.getDay() + 6) % 7) + '</span><span class="dn">' + d.getDate() + '</span>' +
+      '<span class="dw">' + '日月火水木金土'.charAt(d.getDay()) + '</span><span class="dn">' + d.getDate() + '</span>' +
       '<span class="dots">' + dots + '</span></button>';
   }).join('') + '</div>';
   /* 日のタイムラインに出すのは、ドットと同じく自分の仕事だけ（担当が自分・
@@ -3547,6 +3626,32 @@ function renderCalendar() {
 }
 
 /* ---------- メニュー ---------- */
+/* 大きなカードの並び順は、この端末にだけ覚える（localStorage）。
+   カードを長押しすると並べ替えの状態になり、iPhoneのホーム画面と同じく
+   カードが揺れる。引っ張ると他のカードと入れ替わり、「完了」で終える */
+var MENUORDERKEY = 'caretaxi-v3-menu-order';
+var MENU_DEFAULT_ORDER = ['karte', 'money', 'group', 'me'];
+var MENU_CARD_HTML = {
+  karte: '<span class="mic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-1.8-1.4-4.2-2-7-2v14c2.8 0 5.2.6 7 2 1.8-1.4 4.2-2 7-2V4c-2.8 0-5.2.6-7 2Z"/><path d="M12 6v14"/></svg></span><span class="mt">カルテ</span>',
+  money: '<span class="mic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12V20l-2-1.4L14 20l-2-1.4L10 20l-2-1.4L6 20Z"/><path d="M9 8h6M9 11.5h6"/></svg></span><span class="mt">請求と支払</span>',
+  group: '<span class="mic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3 2.7-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.6"/><path d="M16.2 15.1c2.3.2 3.8 1.6 4.3 4.4"/></svg></span><span class="mt">協力業者</span>',
+  me: '<span class="mic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.5-5.4 7-5.4s6.2 1.8 7 5.4"/></svg></span><span class="mt">自社設定</span>'
+};
+var menuEditing = false;
+/* 長押しや並べ替えの直後に届くクリックを1回だけ止めるための締切時刻 */
+var menuClickGuardUntil = 0;
+function menuOrder() {
+  var o = null;
+  try { o = JSON.parse(localStorage.getItem(MENUORDERKEY)); } catch (e) {}
+  if (!o || o.length !== MENU_DEFAULT_ORDER.length) return MENU_DEFAULT_ORDER.slice();
+  var seen = {};
+  for (var i = 0; i < o.length; i++) {
+    if (!MENU_CARD_HTML[o[i]] || seen[o[i]]) return MENU_DEFAULT_ORDER.slice();
+    seen[o[i]] = 1;
+  }
+  return o.slice();
+}
+function saveMenuOrder(o) { try { localStorage.setItem(MENUORDERKEY, JSON.stringify(o)); } catch (e) {} }
 function renderMenuTab() {
   if (menuMode === 'karte') return renderKarteList();
   if (menuMode === 'kartePt') return renderKartePt();
@@ -3557,23 +3662,144 @@ function renderMenuTab() {
 }
 function renderMenuTop() {
   S = CT.normalizeState(CT.state);
-  var h = '<div class="scroll"><div class="menugrid">';
-  h += '<button class="menucard" type="button" data-menu="karte"><span class="mic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-1.8-1.4-4.2-2-7-2v14c2.8 0 5.2.6 7 2 1.8-1.4 4.2-2 7-2V4c-2.8 0-5.2.6-7 2Z"/><path d="M12 6v14"/></svg></span><span class="mt">カルテ</span></button>';
-  h += '<button class="menucard r" type="button" data-menu="money"><span class="mic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12V20l-2-1.4L14 20l-2-1.4L10 20l-2-1.4L6 20Z"/><path d="M9 8h6M9 11.5h6"/></svg></span><span class="mt">請求と支払</span></button>';
-  h += '<button class="menucard" type="button" data-menu="group"><span class="mic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.6-3 2.7-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><circle cx="17" cy="9.5" r="2.6"/><path d="M16.2 15.1c2.3.2 3.8 1.6 4.3 4.4"/></svg></span><span class="mt">協力業者</span></button>';
-  h += '<button class="menucard r" type="button" data-menu="me"><span class="mic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.5-5.4 7-5.4s6.2 1.8 7 5.4"/></svg></span><span class="mt">自社設定</span></button>';
+  var order = menuOrder();
+  var h = '<div class="scroll">';
+  if (menuEditing) h += '<div class="menudonewrap"><button class="btn main" type="button" id="menuDone">完了</button></div>';
+  h += '<div class="menugrid' + (menuEditing ? ' editing' : '') + '" id="menuGrid">';
+  for (var oi = 0; oi < order.length; oi++) {
+    /* 右列のカードだけ margin-right を無くす決めは、位置で付け直す */
+    h += '<button class="menucard' + (oi % 2 === 1 ? ' r' : '') + '" type="button" data-menu="' + order[oi] + '">' + MENU_CARD_HTML[order[oi]] + '</button>';
+  }
   h += '</div>';
   h += '<div class="note">料金は自分の画面の中だけの物です。他の業者さんに金額が見える事はありません。</div>';
   h += '</div>';
   $('view-menu').innerHTML = h;
-  var btns = $('view-menu').querySelectorAll('[data-menu]');
-  for (var i = 0; i < btns.length; i++) btns[i].addEventListener('click', function () {
-    var t = this.getAttribute('data-menu');
-    if (t === 'group') { goTab('group'); return; }
-    menuMode = t;
-    if (t === 'karte') karteId = null;
-    render();
+  var grid = $('menuGrid');
+  var btns = grid.querySelectorAll('[data-menu]');
+  for (var i = 0; i < btns.length; i++) {
+    btns[i].addEventListener('click', menuCardOpen);
+    menuCardPress(btns[i], grid);
+  }
+  if (menuEditing) bindMenuDone();
+}
+function menuCardOpen() {
+  if (menuEditing) return;
+  if (Date.now() < menuClickGuardUntil) return;
+  var t = this.getAttribute('data-menu');
+  if (t === 'group') { goTab('group'); return; }
+  menuMode = t;
+  if (t === 'karte') karteId = null;
+  render();
+}
+function bindMenuDone() {
+  var b = $('menuDone');
+  if (!b) return;
+  b.addEventListener('click', function () {
+    menuEditing = false;
+    menuClickGuardUntil = Date.now() + 400;
+    renderMenuTop();
   });
+}
+/* 長押しで並べ替えに入る。画面は描き直さず、その場で状態だけ変える
+   （描き直すと、押さえている指の下のカードが入れ替わってしまうため） */
+function enterMenuEdit(grid) {
+  if (menuEditing) return;
+  menuEditing = true;
+  menuClickGuardUntil = Date.now() + 700;
+  grid.classList.add('editing');
+  var wrap = document.createElement('div');
+  wrap.className = 'menudonewrap';
+  wrap.innerHTML = '<button class="btn main" type="button" id="menuDone">完了</button>';
+  grid.parentNode.insertBefore(wrap, grid);
+  bindMenuDone();
+}
+function menuOrderFromGrid(grid) {
+  var out = [];
+  var cards = grid.querySelectorAll('.menucard');
+  for (var i = 0; i < cards.length; i++) out.push(cards[i].getAttribute('data-menu'));
+  return out;
+}
+function applyMenuOrder(grid, order) {
+  var byKey = {};
+  var cards = grid.querySelectorAll('.menucard');
+  for (var i = 0; i < cards.length; i++) byKey[cards[i].getAttribute('data-menu')] = cards[i];
+  for (var j = 0; j < order.length; j++) {
+    var el = byKey[order[j]];
+    if (!el) continue;
+    if (j % 2 === 1) el.classList.add('r'); else el.classList.remove('r');
+    grid.appendChild(el);
+  }
+}
+/* カードへの長押しと、並べ替え中の引っ張り（ドラッグ）。
+   長押しは550ミリ秒。途中で指が10px以上動いたら取り消すので、
+   普通のタップやスクロールでは並べ替えに入らない */
+function menuCardPress(card, grid) {
+  var lpTimer = null;
+  var sx = 0, sy = 0;       /* 指を置いた位置 */
+  var dragging = false;
+  var baseL = 0, baseT = 0; /* 引っ張り中のカードの、ずらす前の左上（画面上の位置） */
+  function clearLp() { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } }
+  card.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+  card.addEventListener('pointerdown', function (ev) {
+    sx = ev.clientX; sy = ev.clientY;
+    if (!menuEditing) {
+      clearLp();
+      lpTimer = setTimeout(function () { lpTimer = null; enterMenuEdit(grid); }, 550);
+    }
+  });
+  card.addEventListener('pointermove', function (ev) {
+    var dx = ev.clientX - sx, dy = ev.clientY - sy;
+    if (lpTimer && (dx > 10 || dx < -10 || dy > 10 || dy < -10)) clearLp();
+    if (!menuEditing) return;
+    if (!dragging) {
+      if (dx < 8 && dx > -8 && dy < 8 && dy > -8) return;
+      dragging = true;
+      card.classList.add('dragging');
+      var r0 = card.getBoundingClientRect();
+      baseL = r0.left; baseT = r0.top;
+      if (card.setPointerCapture) { try { card.setPointerCapture(ev.pointerId); } catch (e) {} }
+    }
+    card.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+    /* 引っ張っているカードの中心が他のカードの上に入ったら、その場で入れ替える */
+    var cx = baseL + dx + card.offsetWidth / 2;
+    var cy = baseT + dy + card.offsetHeight / 2;
+    var cards = grid.querySelectorAll('.menucard');
+    for (var i = 0; i < cards.length; i++) {
+      var o = cards[i];
+      if (o === card) continue;
+      var r = o.getBoundingClientRect();
+      if (cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom) {
+        var order = menuOrderFromGrid(grid);
+        var a = order.indexOf(card.getAttribute('data-menu'));
+        var b = order.indexOf(o.getAttribute('data-menu'));
+        if (a < 0 || b < 0) break;
+        var tmp = order[a]; order[a] = order[b]; order[b] = tmp;
+        applyMenuOrder(grid, order);
+        saveMenuOrder(order);
+        /* 入れ替えでカードの並ぶ場所が変わる。見た目の位置が飛ばないよう、
+           指とカードの対応を取り直してから、ずらしを戻す */
+        var visL = baseL + dx, visT = baseT + dy;
+        card.style.transform = 'none';
+        var nr = card.getBoundingClientRect();
+        baseL = nr.left; baseT = nr.top;
+        sx = ev.clientX - (visL - baseL);
+        sy = ev.clientY - (visT - baseT);
+        card.style.transform = 'translate(' + (ev.clientX - sx) + 'px,' + (ev.clientY - sy) + 'px)';
+        break;
+      }
+    }
+  });
+  function pressEnd() {
+    clearLp();
+    if (dragging) {
+      dragging = false;
+      card.classList.remove('dragging');
+      card.style.transform = '';
+      menuClickGuardUntil = Date.now() + 400;
+    }
+  }
+  card.addEventListener('pointerup', pressEnd);
+  card.addEventListener('pointercancel', pressEnd);
 }
 
 /* ---------- カルテ ---------- */
