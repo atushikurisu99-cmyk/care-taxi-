@@ -510,9 +510,7 @@
   @media (max-width: 360px) { .apphead .band-time { font-size: 38px; } .apphead .band-app { font-size: 21px; } }
   /* 下タブを画面の下端まで下げる（2026-12-16）：高さ100%だけだとiPhone Safariで
      下のバーの分だけ短くなり、タブの下に緑の帯が残る。ZenNTaxiと同じ100dvhにする */
-  /* ホーム画面から開いた時は100dvhが実画面より短く数えられ、タブの下に
-     緑の帯が残る（2026-12-16実機）。その時は実画面の高さ(--app-h)を使う */
-  #app { height: var(--app-h, 100dvh); }
+  #app { height: 100dvh; }
   .tabbar { height: calc(66px + env(safe-area-inset-bottom)); padding: 4px 5px calc(4px + env(safe-area-inset-bottom)); }
   .tabbar button { padding: 2px; font-size: 13px; font-weight: 900; line-height: 1; border-radius: 14px; }
   .tabbar button + button { margin-left: 5px; }
@@ -526,75 +524,12 @@
   .tabbar button { color: rgba(255,255,255,.88); }
   .tabbar button:active { background: rgba(255,255,255,.16); }
   .tabbar button.on { color: #087985; background: #ffffff; box-shadow: none; }
-  /* タブの位置を下げる（2026-12-17、あつ「タブの位置がまだ高い」）：
-     実機ではボタンの高さが絵の分（約37px）に潰れて文字が見えず、
-     絵の下に緑の空きが大きく残った。ボタンの高さを58pxと明示して
-     絵と文字を縦に並べ、帯の下寄りに置く。下の空きはsafe-areaの
-     全部（34px）ではなく14px相当まで減らし、ホーム画面から開いた
-     時もブラウザで開いた時（safe-areaが0）も同じ形にする */
-  .tabbar { align-items: flex-end; padding-bottom: max(6px, calc(env(safe-area-inset-bottom) - 20px)); }
-  .tabbar button {
-    -webkit-appearance: none; appearance: none;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    height: 58px; line-height: 1.15; overflow: visible;
-  }
-  /* 下タブが緑の帯に隠れる直し（2026-12-17、あつ「緑の帯が上に
-     被ってる」）：ホーム画面から開いた時、描ける範囲の高さは実画面
-     （852px）より59pxほど短い約793pxで、#appをscreen.heightに
-     すると下タブが描ける範囲の下へはみ出し、下の緑の背景に隠れて
-     絵と文字が見えなくなる（実機写真で絵の上端だけ見えた）。
-     高さの数え方に頼らず、下タブは描ける範囲の下端へ固定し、
-     本文側に下タブ分の余白を持たせる。帯は下端まで届き、絵と
-     文字は帯の上に全部見える */
-  :root { --tabbar-h: calc(62px + max(6px, calc(env(safe-area-inset-bottom) - 20px))); }
-  #app { padding-bottom: var(--tabbar-h); }
-  .tabbar {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
-    max-width: 480px; margin: 0 auto; height: var(--tabbar-h);
-  }
   .apphead { position: relative; z-index: 10; }
-  /* タブをもっと下まで下げる（2026-12-17、あつ指示）：原因は
-     black-translucent＋viewport-fit=coverのホーム画面アプリで、
-     iOSが高さを実画面（852px）より上の余白の分（59px）だけ
-     短く数える事。100dvh・100%・innerHeightは全部793pxになり、
-     下タブの下に59pxの緑の空きが残る（実機写真で実測）。
-     100vhだけが実画面の高さになるため、ホーム画面から開いた
-     時だけ土台（html・body・#app）の高さを100vhにする。
-     描ける範囲が実画面まで広がり、下端に固定した下タブも
-     一緒に下がる。ブラウザで開いた時は今までどおり100dvh。
-     ホーム画面かどうかの判定はCSSのdisplay-modeがiOSで効か
-     ない事があるため、下のスクリプトで印を付ける */
-  html.is-standalone, html.is-standalone body, html.is-standalone #app { height: 100vh; }
 
   /* 画面一番上（時刻が出る所）まで帯と同じ緑（2026-12-12） */
   html { background: #017a87; }
   body, #app { background: linear-gradient(180deg, #017a87 0, #017a87 calc(env(safe-area-inset-top) + 84px), #f0f7f6 calc(env(safe-area-inset-top) + 84px)); }
 </style>
-<script>
-/* ホーム画面から開いた時は、土台の高さを100vhにして実画面まで
-   広げる（上のCSSの説明どおり。innerHeightは59px短く数えられる
-   ため、ここでは使わない）。ブラウザで開いた時は、実際に描ける
-   範囲の高さ（innerHeight）に合わせ、向きや表示範囲が変わったら
-   数え直す */
-(function () {
-  var standalone = window.navigator.standalone === true ||
-    (window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches ||
-     window.matchMedia('(display-mode: fullscreen)').matches));
-  if (standalone) {
-    document.documentElement.classList.add('is-standalone');
-    document.documentElement.style.setProperty('--app-h', '100vh');
-    return;
-  }
-  function fitAppHeight() {
-    if (window.innerHeight) {
-      document.documentElement.style.setProperty('--app-h', window.innerHeight + 'px');
-    }
-  }
-  fitAppHeight();
-  window.addEventListener('resize', fitAppHeight);
-  window.addEventListener('orientationchange', fitAppHeight);
-})();
-</script>
 </head>
 <body>
 <div id="app">
@@ -617,7 +552,7 @@
 </div>
 <script src="dummy-data.js?v=20261203b"></script>
 <script src="dummy-data-rich.js?v=20261203b"></script>
-<script src="store.js?v=20261216facilities"></script>
+<script src="store.js?v=20261216facilities3"></script>
 <script>
 'use strict';
 var S = CT.state;
@@ -1276,7 +1211,7 @@ function renderPlans() {
   h += '<div class="card flat">' +
     '<label class="fl" style="margin-top:0;">日付</label><input type="date" id="plDate" value="' + (planDate || CT.today()) + '">' +
     '<div class="row"><div class="grow"><label class="fl">始め</label><input type="time" id="plStart" value="12:00"></div>' +
-    '<div class="grow"><label class="fl">終わり</label><input type="time" id="plEnd" value="13:00"></div></div>' +
+    '<div class="grow"><label class="fl">終わり（決めていなくても入れられます）</label><input type="time" id="plEnd"></div></div>' +
     '<label class="fl">予定の名前（自分だけに見えます）</label><input type="text" id="plTitle" placeholder="例：私用">' +
     '<div style="margin-top:11px;"><button class="btn main" id="plAdd">予定を入れる</button></div></div>';
   h += '<h2 class="sec">入っている予定</h2>';
@@ -1295,7 +1230,7 @@ function renderPlans() {
   });
   $('plAdd').addEventListener('click', function () {
     var date = $('plDate').value, st = $('plStart').value, en = $('plEnd').value;
-    if (!date || !st || !en) return;
+    if (!date || !st) return; /* 終わり時間は必須にしない */
     planDate = date;
     S.privatePlans.push({ id: CT.newId('pp'), contractorId: meId, date: date, start: st, end: en, title: $('plTitle').value.trim() || '予定' });
     CT.save(); renderPlans();
@@ -1563,8 +1498,7 @@ function emptyHomeHtml() {
     '<path d="M23 60h9l3 9" fill="none" stroke="#3c5a68" stroke-width="2.6" stroke-linecap="round"/>' +
     '</svg>';
   return '<div class="empty-home"><div class="eill">' + ill + '</div><div>' +
-    '<div class="etitle">今日の予約は入っていません。</div>' +
-    '<div class="ebody">予約を受けると、ここに出ます。</div></div></div>';
+    '<div class="etitle">予約未登録</div></div></div>';
 }
 
 function jobCard(r, withButtons, compact) {
@@ -1675,7 +1609,7 @@ function renderHome() {
   }
   var upcoming = hero ? upcomingAll.filter(function (r) { return r.id !== hero.id; }) : upcomingAll;
   var h = '<div class="scroll">';
-  h += '<button class="btn-book" type="button" id="bookStart">＋ 予約を受ける</button>';
+  h += '<button class="btn-book" type="button" id="bookStart">＋ 予約登録</button>';
   /* first-run を通過した端末だけ、ここに小さい枠が出る（通常の利用者には何も出ない） */
   if (typeof frExtrasHtml === 'function') h += frExtrasHtml();
   myNotices().forEach(function (n) {
@@ -1716,7 +1650,7 @@ function renderHome() {
       if (it.p) {
         return '<div class="card flat"><div class="top"><span class="time">' + esc(it.p.start) + '</span>' +
           '<span class="name">予定</span><span class="grow"></span><span class="chip st-unreq">' + esc(it.p.title) + '</span></div>' +
-          '<div class="sub" style="margin-top:9px;">' + esc(it.p.end) + 'まで</div></div>';
+          (it.p.end ? '<div class="sub" style="margin-top:9px;">' + esc(it.p.end) + 'まで</div>' : '') + '</div>';
       }
       var r = it.r;
       var p = CT.patient(r.patientId);
@@ -1982,7 +1916,7 @@ function startBook(presetDate) {
     step: 'patient', patientId: null, date: presetDate || null, time: null,
     jobType: '', fromPlace: '', toPlace: '', toFacility: null, conditions: [], equipment: [], attendant: '',
     assistSel: [], estKm: null, estMin: null, estCandKm: null, estCandMin: null, estAdopted: false, amountManual: false,
-    amount: '', payPattern: 'collect', billKind: null, billToId: null, durationMin: 60,
+    amount: '', payPattern: 'collect', billKind: null, billToId: null, durationMin: null,
     taxiTicket: false, ticketAmount: '', ticketIssuer: '', disabilityDiscount: false,
     careInsurance: false, welfareTransport: false,
     doneId: null
@@ -2047,7 +1981,7 @@ function choosePatient(p) {
       reg.toFacility = { name: x.label, address: (x.note || '').split('／')[0].trim(), lat: x.lat, lng: x.lng };
     }
   });
-  reg.durationMin = (last && last.durationMin) || 60;
+  reg.durationMin = (last && last.durationMin) || null; /* 終わり時間（かかる時間）は必須にしない */
   reg.assistSel = ((last && last.assistItems) || []).map(function (x) { return { name: x.name, price: x.price || 0 }; });
   /* 金額は税込の内訳ごと普段の物を入れる。目安の自動計算で上書きしない */
   reg.amountFare = ''; reg.amountAssist = ''; reg.amountOther = ''; reg.amount = '';
@@ -2172,7 +2106,8 @@ function farePart() {
   var rates = myRates();
   if (!fareConfigured(rates)) return null;
   if (rates.mode === 'time') {
-    return Math.ceil((reg.durationMin || 60) / rates.timeUnitMin) * rates.timeFare;
+    if (!reg.durationMin) return null; /* かかる時間が決まっていない時は、運賃を勝手に出さない */
+    return Math.ceil(reg.durationMin / rates.timeUnitMin) * rates.timeFare;
   }
   /* 距離制は、距離の目安を採用した時だけ運賃を出す（候補のままでは入れない） */
   if (!reg.estAdopted || reg.estKm === null || reg.estKm === undefined) return null;
@@ -2322,7 +2257,7 @@ function regBreakdown() {
   var rates = myRates();
   var f = farePart();
   if (f !== null) {
-    if (rates.mode === 'time') parts.push('時間制の運賃（' + (reg.durationMin || 60) + '分） ' + f.toLocaleString('ja-JP') + '円');
+    if (rates.mode === 'time') parts.push('時間制の運賃（' + reg.durationMin + '分） ' + f.toLocaleString('ja-JP') + '円');
     else parts.push('運賃 ' + f.toLocaleString('ja-JP') + '円');
   }
   reg.assistSel.forEach(function (s) {
@@ -2429,7 +2364,8 @@ function usualPlaceFacility(label) {
 function prefCodeOfAddress(addr) {
   var prefs = ['北海道','青森県','岩手県','宮城県','秋田県','山形県','福島県','茨城県','栃木県','群馬県','埼玉県','千葉県','東京都','神奈川県','新潟県','富山県','石川県','福井県','山梨県','長野県','岐阜県','静岡県','愛知県','三重県','滋賀県','京都府','大阪府','兵庫県','奈良県','和歌山県','鳥取県','島根県','岡山県','広島県','山口県','徳島県','香川県','愛媛県','高知県','福岡県','佐賀県','長崎県','熊本県','大分県','宮崎県','鹿児島県','沖縄県'];
   for (var i = 0; i < prefs.length; i++) {
-    if (String(addr || '').indexOf(prefs[i]) === 0) return ('0' + (i + 1)).slice(-2);
+    /* 住所の先頭でなくてもよい（郵便番号が前に付く事がある） */
+    if (String(addr || '').indexOf(prefs[i]) >= 0) return ('0' + (i + 1)).slice(-2);
   }
   return '';
 }
@@ -2445,7 +2381,13 @@ function regNearCoords() {
     var scratch = { patientId: reg.patientId, fromPlace: reg.fromPlace || '', toPlace: '' };
     addr = CT.placeAddress(scratch, 'from');
   }
-  if (!addr || typeof CT.geocode !== 'function') {
+  if (!addr) {
+    /* 迎え場所が「よく行く場所」で座標が残っていれば、それを近くの目安にする */
+    var usual = usualPlaceFacility(reg.fromPlace || '');
+    reg._nearCoords = usual ? { lat: usual.lat, lng: usual.lng, title: usual.address || '' } : null;
+    return Promise.resolve(reg._nearCoords);
+  }
+  if (typeof CT.geocode !== 'function') {
     reg._nearCoords = null;
     return Promise.resolve(null);
   }
@@ -2480,26 +2422,47 @@ function runFacilitySearch() {
     if (seq !== facSearchSeq || !reg || reg.step !== 'detail') return;
     if (!$('rgTo') || $('rgTo').value.trim() !== q) return;
     if (typeof CT.searchFacilities !== 'function') { hideFacilityBox(); return; }
-    return CT.searchFacilities(q, { pref: pref, near: near }).then(function (res) {
+    /* 住所に県名が無い患者さん（例：「広島市…」）でも、住所から引いた
+       座標の表題（例：「広島県広島市…」）から県を渡す。県が渡らないと
+       近くの範囲だけを探し、少し遠い病院が「見つかりません」になる */
+    var pref2 = pref || prefCodeOfAddress(near && near.title);
+    return CT.searchFacilities(q, { pref: pref2, near: near }).then(function (res) {
       if (seq !== facSearchSeq || !reg || reg.step !== 'detail') return;
       var inp2 = $('rgTo'), box2 = $('rgFac');
       if (!inp2 || !box2 || inp2.value.trim() !== q) return;
-      paintFacilityCandidates(q, res);
+      paintFacilityCandidates(q, res, near);
     });
   }).catch(function () {
     if (seq !== facSearchSeq) return;
-    paintFacilityCandidates(q, { results: [], error: true });
+    paintFacilityCandidates(q, { results: [], error: true }, null);
   });
 }
-function paintFacilityCandidates(q, res) {
+function paintFacilityCandidates(q, res, near) {
   var box = $('rgFac');
   if (!box) return;
   var results = (res && res.results) || [];
+  /* 距離はサーバーの値をそのまま出さず、患者さんの場所から画面側でも
+     計算し直す。直線100kmより遠い候補は出さない（遠い県の同名施設を
+     近い物として見せないための二重の確認） */
+  if (near && typeof CT.distanceM === 'function') {
+    results = results.filter(function (f) {
+      if (typeof f.lat !== 'number' || typeof f.lng !== 'number') return false;
+      var d = CT.distanceM(near, f);
+      if (d === null || d > 100000) return false;
+      f.distanceKm = Math.round(d / 100) / 10;
+      return true;
+    });
+    if (!results.length && res && !res.error && !res.needsArea) {
+      res = { results: [] };
+    }
+  }
   if (!results.length) {
     /* 引けなかった時は、住所を入れると距離の目安が出る事をその場で伝える */
     box.innerHTML =
-      '<div class="facnote">' + (res && res.needsArea
-        ? '患者さんの住所がカルテに入ると、近くの病院・施設から探せます。'
+      '<div class="facnote">' + (res && res.error
+        ? '病院・施設を探せませんでした。通信の状態を確かめて、もう一度入れてみてください。'
+        : res && res.needsArea
+        ? '患者さんの住所が市区町村までカルテに入ると、近くの病院・施設から探せます。'
         : '「' + esc(q) + '」は見つかりませんでした。') +
       '住所を入れると、距離の目安が出ます。</div>' +
       '<div class="row"><input type="text" id="rgFacAddr" placeholder="例：広島市安佐北区亀山南1-2-1">' +
@@ -2872,7 +2835,8 @@ function renderBook() {
     fareNoteHtml() +
     assistFeeHtml() +
     '<div class="note" id="rgMoneyNote" style="display:none;"></div>' +
-    '<label class="fl">かかる時間の目安</label><div class="optrow" id="rgDur">' +
+    '<label class="fl">かかる時間の目安（決めていなくても入れられます）</label><div class="optrow" id="rgDur">' +
+    '<button class="opt' + (!reg.durationMin ? ' on' : '') + '" data-v="">決めていない</button>' +
     [30, 60, 90, 120].map(function (c) { return '<button class="opt' + (reg.durationMin === c ? ' on' : '') + '" data-v="' + c + '">' + c + '分</button>'; }).join('') + '</div>' +
     '<label class="fl">患者さんの状態（当てはまる物を全部）</label><div class="optrow" id="rgCond">' +
     COND_OPTS.map(function (c) { return '<button class="opt' + (reg.conditions.indexOf(c) >= 0 ? ' on' : '') + '" data-v="' + c + '">' + c + '</button>'; }).join('') + '</div>' +
@@ -3004,7 +2968,7 @@ function renderBook() {
   wirePlaceCands('to');
   updateRegEstimate();
   updateTotalBar();
-  single('rgDur', function (v) { reg.durationMin = +v; recalcRegAmount(); });
+  single('rgDur', function (v) { reg.durationMin = v ? +v : null; recalcRegAmount(); });
   single('rgPay', function (v) {
     reg.payPattern = v;
     $('rgBillTo').style.display = (v === 'bill') ? '' : 'none';
@@ -3076,12 +3040,17 @@ function renderBook() {
       createdBy: meId,
       history: [{ at: CT.today(), text: '予約を入れました' }]
     };
-    /* 重なる時は入れずに、その場で理由を出す */
+    /* 重なる時はその場で知らせるが、登録自体は止めない。
+       終わり時間（かかる時間）を入れていない予約の次も入れられるように、
+       もう一度押せばそのまま入る形にする */
     var pIss = CT.patientTimeIssues(r).filter(function (x) { return x.kind === 'overlap'; });
     var sIss = CT.contractorTimeIssues(meId, r).filter(function (x) { return x.kind !== 'travel'; });
-    if (pIss.length || sIss.length) {
+    var overlapSig = [r.patientId, r.date, r.time, r.durationMin || ''].join('|');
+    if ((pIss.length || sIss.length) && reg._overlapSig !== overlapSig) {
+      reg._overlapSig = overlapSig;
       $('rgErr').innerHTML = pIss.map(function (x) { return timeIssueLine(x); })
-        .concat(sIss.map(function (x) { return timeIssueShort(x); })).join('<br>');
+        .concat(sIss.map(function (x) { return timeIssueShort(x); })).join('<br>') +
+        '<br>このまま入れる時は、もう一度「この内容で入れる」を押してください。';
       window.scrollTo(0, 0);
       return;
     }
@@ -3237,9 +3206,9 @@ function partnerBusyLines(ctId) {
       var owner = r.contractorId === 'self' ? r.createdBy : r.contractorId;
       if (owner === ctId && r.date === ds && (r.stage === 'fixed' || r.stage === 'doing' || r.stage === 'waiting') &&
           /^\d{1,2}:\d{2}$/.test(r.time || '')) {
-        var st = CT.timeToMin(r.time), en = st + (r.durationMin || 60);
+        var st = CT.timeToMin(r.time), en = st + (r.durationMin || 0);
         ranges.push(('0' + Math.floor(st / 60)).slice(-2) + ':' + ('0' + (st % 60)).slice(-2) + '〜' +
-          ('0' + Math.floor(en / 60)).slice(-2) + ':' + ('0' + (en % 60)).slice(-2));
+          (r.durationMin ? ('0' + Math.floor(en / 60)).slice(-2) + ':' + ('0' + (en % 60)).slice(-2) : ''));
       }
     });
     S.privatePlans.forEach(function (pl) {
@@ -3444,15 +3413,16 @@ function renderCalendar() {
        公開済みの timeToMin で同じ計算をする（新しい推測は足さない） */
     if (!r.time || !/^\d{1,2}:\d{2}$/.test(r.time)) { blocks.push({ kind: kind, r: r, noslot: true }); return; }
     var s = CT.timeToMin(r.time);
-    blocks.push({ kind: kind, r: r, s: s, e: s + (r.durationMin || 60) });
+    /* 終わり時間が決まっていない予約は、表示の幅だけ30分にする（終わり時間の決め付けではない） */
+    blocks.push({ kind: kind, r: r, s: s, e: s + (r.durationMin || 30) });
   }
   list.forEach(function (r) {
     tlAddJob(r, r.stage === 'waiting' ? 'wait' : (r.stage === 'doing' ? 'doing' : (r.stage === 'done' ? 'done' : 'own')));
   });
   pend.forEach(function (r) { tlAddJob(r, 'own'); });
   dPlans.forEach(function (p) {
-    var ps = CT.timeToMin(p.start), pe = CT.timeToMin(p.end);
-    if (pe <= ps) pe = ps + 60;
+    var ps = CT.timeToMin(p.start), pe = p.end ? CT.timeToMin(p.end) : ps + 30;
+    if (pe <= ps) pe = ps + 30;
     blocks.push({ kind: 'plan', p: p, s: ps, e: pe });
   });
   var onAxis = blocks.filter(function (b) { return !b.noslot; });
@@ -3542,7 +3512,7 @@ function renderCalendar() {
       if (b.p) {
         return '<div class="caljob" data-plan="' + b.p.id + '"><div class="ct2">' + esc(b.p.start) + '</div><div class="cb">' +
           '<span class="cn">予定</span> <span class="chip st-unreq">' + esc(b.p.title) + '</span>' +
-          '<div class="cr">' + esc(b.p.end) + 'まで</div></div></div>';
+          (b.p.end ? '<div class="cr">' + esc(b.p.end) + 'まで</div>' : '') + '</div></div>';
       }
       var r = b.r;
       var pt = CT.patient(r.patientId);
